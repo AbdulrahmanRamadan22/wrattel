@@ -30,7 +30,7 @@ class StudentDrawer extends StatelessWidget {
           // 3. Navigation List
           Expanded(
             child: ListView(
-              padding: EdgeInsets.symmetric(vertical: 12.h),
+              padding: EdgeInsets.symmetric(vertical: 4.h),
 
               // padding: EdgeInsets.symmetric(vertical: AppDimensions.paddingM.h),
               physics: const BouncingScrollPhysics(),

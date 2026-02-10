@@ -10,6 +10,7 @@ class BuildUserQuickInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      margin: EdgeInsets.only(bottom: 8.h),
       padding: EdgeInsets.all(AppDimensions.paddingM.w),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
