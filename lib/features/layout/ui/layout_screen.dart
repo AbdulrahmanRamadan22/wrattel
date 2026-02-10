@@ -4,6 +4,7 @@ import 'package:wrattel/features/layout/ui/widgets/student_drawer.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/custom_app_bar.dart';
+import '../../home/ui/home_screen.dart';
 
 class LayoutScreen extends StatefulWidget {
   const LayoutScreen({super.key});
@@ -17,7 +18,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
   int _selectedIndex = 0;
 
   final List<Widget> _screens = const [
-    // HomeScreen(),
+    HomeScreen(),
     // TeachersScreen(),
     // ScheduleScreen(),
     // QuranScreen(),
