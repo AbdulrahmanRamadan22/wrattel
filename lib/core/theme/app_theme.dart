@@ -115,9 +115,7 @@ class AppTheme {
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: AppColors.backgroundColor,
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.zero,
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       modalBackgroundColor: AppColors.backgroundColor,
     ),
 
@@ -258,8 +256,8 @@ class AppTheme {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppDimensions.radiusS),
       ),
-      titleTextStyle: AppTextStyles.bodyMedium,
-      subtitleTextStyle: AppTextStyles.bodySmall,
+      titleTextStyle: AppTextStyles.bodyMedium.copyWith(fontFamily: "Cairo"),
+      subtitleTextStyle: AppTextStyles.bodySmall.copyWith(fontFamily: "Cairo"),
     ),
 
     /// Chip theme
@@ -267,8 +265,8 @@ class AppTheme {
       backgroundColor: AppColors.surfaceColor,
       deleteIconColor: AppColors.iconSecondary,
       disabledColor: AppColors.disabledColor,
-      selectedColor: AppColors.primaryColor.withOpacity(0.2),
-      secondarySelectedColor: AppColors.secondaryColor.withOpacity(0.2),
+      selectedColor: AppColors.primaryColor.withValues(alpha: 0.2),
+      secondarySelectedColor: AppColors.secondaryColor.withValues(alpha: 0.2),
       labelPadding: EdgeInsets.symmetric(horizontal: AppDimensions.paddingS),
       padding: EdgeInsets.all(AppDimensions.paddingS),
       shape: RoundedRectangleBorder(
