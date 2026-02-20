@@ -106,6 +106,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
           style: AppTextStyles.labelSmall.copyWith(
             color: AppColors.textSecondaryColor,
             height: 1.2,
+            // fontFamily: "Cairo",
           ),
         ),
         Text(
@@ -114,6 +115,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             color: AppColors.textPrimaryColor,
             fontWeight: FontWeight.bold,
             height: 1.2,
+            fontFamily: "Cairo",
           ),
         ),
       ],

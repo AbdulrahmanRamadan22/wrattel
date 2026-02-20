@@ -6,6 +6,7 @@ import 'package:wrattel/features/home/ui/widgets/student_stats.dart';
 import 'package:wrattel/features/layout/data/promo_banner_data.dart';
 import 'dart:async';
 import '../../../core/theme/app_colors.dart';
+import '../../educational_tracks/ui/educational_tracks_screen.dart';
 import 'widgets/educational_tracks_list.dart';
 import 'widgets/elite_teachers_list.dart';
 import 'widgets/live_maqra_card.dart';
@@ -48,9 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // ==================== Build ====================
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
+    return  SafeArea(
         child: RefreshIndicator(
           onRefresh: _handleRefresh,
           color: AppColors.primaryColor,
@@ -97,7 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-      ),
+      
     );
   }
 
@@ -142,7 +141,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Navigates to all educational tracks screen
   void _navigateToAllTracks() {
-    // TODO: Implement navigation
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const EducationalTracksScreen()),
+    );
   }
 
   /// Navigates to all elite teachers screen

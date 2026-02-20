@@ -71,13 +71,15 @@ class AppTheme {
       foregroundColor: AppColors.textOnPrimary,
       elevation: 0,
       toolbarHeight: AppDimensions.appBarHeight,
-      systemOverlayStyle: const SystemUiOverlayStyle(
+      systemOverlayStyle: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
       ),
+
       titleTextStyle: AppTextStyles.titleLarge.copyWith(
         color: AppColors.textOnPrimary,
+        fontFamily: "Cairo",
       ),
       iconTheme: IconThemeData(
         color: AppColors.iconOnPrimary,

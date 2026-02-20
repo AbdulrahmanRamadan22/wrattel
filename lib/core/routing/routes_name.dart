@@ -11,4 +11,9 @@ class RoutesName {
   //layout
   static const String layoutScreen = "/layoutScreen";
   static const String homeScreen = "/homeScreen";
+
+  // Educational Tracks
+  static const String educationalTracksScreen = "/educationalTracksScreen";
+  static const String eliteTeachersScreen = "/eliteTeachersScreen";
+  
 }
