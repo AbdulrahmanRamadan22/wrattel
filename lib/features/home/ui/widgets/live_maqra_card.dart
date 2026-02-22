@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_button.dart';
 
 class LiveMaqraCard extends StatelessWidget {
   const LiveMaqraCard({super.key});
@@ -11,9 +13,7 @@ class LiveMaqraCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: AppColors.lightYellow.withValues(
-          alpha: 0.3,
-        ), // Very light yellow border/bg
+        color: AppColors.lightYellow.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: AppColors.warningLight),
       ),
@@ -23,7 +23,7 @@ class LiveMaqraCard extends StatelessWidget {
             width: 48.w,
             height: 48.w,
             decoration: BoxDecoration(
-              color: Color(0xFF1F2937),
+              color: AppColors.textPrimaryColor,
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Icon(
@@ -39,9 +39,8 @@ class LiveMaqraCard extends StatelessWidget {
               children: [
                 Text(
                   'مقرأة الفجر المباشرة',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14.sp,
+                  style: AppTextStyles.labelMedium.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 SizedBox(height: 4.h),
@@ -49,16 +48,15 @@ class LiveMaqraCard extends StatelessWidget {
                   children: [
                     Text(
                       '432 مشارك الآن',
-                      style: TextStyle(
+                      style: AppTextStyles.caption.copyWith(
                         color: AppColors.textSecondaryColor,
-                        fontSize: 11.sp,
                       ),
                     ),
                     SizedBox(width: 4.w),
                     Container(
                       width: 8.w,
                       height: 8.w,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         color: Colors.redAccent,
                         shape: BoxShape.circle,
                       ),
@@ -68,27 +66,18 @@ class LiveMaqraCard extends StatelessWidget {
               ],
             ),
           ),
-          ElevatedButton(
+          AppButton(
+            buttonText: 'انضم',
             onPressed: () {},
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              elevation: 0,
-              minimumSize: Size(0, 0),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-              side: BorderSide(color: Colors.grey[200]!),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8.r),
-              ),
+            textStyle: AppTextStyles.buttonMedium.copyWith(
+              color: AppColors.primaryColor,
+              height: 1,
             ),
-            child: Text(
-              'انضم',
-              style: TextStyle(
-                color: AppColors.primaryColor,
-                fontWeight: FontWeight.bold,
-                fontSize: 12.sp,
-              ),
-            ),
+            buttonWidth: 80.w,
+            buttonHeight: 32.h,
+            verticalPadding: 0,
+            backgroundColor: AppColors.iconOnPrimary,
+            borderColor: AppColors.borderColor,
           ),
         ],
       ),

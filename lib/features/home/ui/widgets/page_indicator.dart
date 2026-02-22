@@ -4,10 +4,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class PageIndicator extends StatelessWidget {
-  const PageIndicator({
-    super.key,
-    required int currentPromoPage,
-  }) : _currentPromoPage = currentPromoPage;
+  const PageIndicator({super.key, required int currentPromoPage})
+    : _currentPromoPage = currentPromoPage;
 
   final int _currentPromoPage;
 

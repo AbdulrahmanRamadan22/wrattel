@@ -28,8 +28,8 @@ class StatItem extends StatelessWidget {
       ), // Reduced vertical padding
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10.r), // Slightly smaller radius
-        border: Border.all(color: bg, width: 1.5),
+        borderRadius: BorderRadius.circular(12.r), // Slightly smaller radius
+        border: Border.all(color: bg, width: 2),
       ),
       child: Row(
         children: [
