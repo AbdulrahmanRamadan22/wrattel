@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../home/ui/widgets/promo_banner_item.dart';
+import '../ui/widgets/promo_banner_item.dart';
 
 final List<PromoBannerItem> promoBannerData = [
       PromoBannerItem(

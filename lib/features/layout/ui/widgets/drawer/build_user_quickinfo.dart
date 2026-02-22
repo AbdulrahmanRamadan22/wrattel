@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/core/theme/app_dimensions.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../../core/theme/app_colors.dart';
 
 class BuildUserQuickInfo extends StatelessWidget {
   const BuildUserQuickInfo({super.key});
