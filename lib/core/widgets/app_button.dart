@@ -1,42 +1,58 @@
-// ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
 
 class AppButton extends StatelessWidget {
-  final double? borderRadius;
-  final Color? backgroundColor;
-  final Color? borderColor;
-  final double? horizontalPadding;
-  final double? verticalPadding;
-  final double? buttonWidth;
-  final double? buttonHeight;
-  final String buttonText;
-  final TextStyle textStyle;
-  final double borderWidth;
-  final VoidCallback? onPressed;
   const AppButton({
     super.key,
-    this.borderRadius,
-    this.backgroundColor,
-    this.borderColor,
-    this.horizontalPadding,
-    this.verticalPadding,
-    this.buttonWidth,
-    this.buttonHeight,
-    this.borderWidth = 1.0,
     required this.buttonText,
     required this.textStyle,
     this.onPressed,
+    this.backgroundColor,
+    this.borderColor,
+    this.borderRadius,
+    this.borderWidth = 1.0,
+    this.buttonWidth,
+    this.buttonHeight,
+    this.horizontalPadding,
+    this.verticalPadding,
+    this.prefixIcon,      // ✅ قبل النص
+    this.suffixIcon,      // ✅ بعد النص
+    this.iconSpacing,     // ✅ المسافة بين الأيقونة والنص
+    this.isLoading = false, // ✅ loading state
   });
+
+  // ─── Content ───────────────────────────────────────────────────────────────
+  final String buttonText;
+  final TextStyle textStyle;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final double? iconSpacing;
+  final bool isLoading;
+
+  // ─── Style ─────────────────────────────────────────────────────────────────
+  final Color? backgroundColor;
+  final Color? borderColor;
+  final double? borderRadius;
+  final double borderWidth;
+  final double? buttonWidth;
+  final double? buttonHeight;
+  final double? horizontalPadding;
+  final double? verticalPadding;
+
+  // ─── Action ────────────────────────────────────────────────────────────────
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     return TextButton(
+      onPressed: isLoading ? null : onPressed,
       style: ButtonStyle(
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-
-        shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+        backgroundColor: WidgetStatePropertyAll(
+          backgroundColor ?? AppColors.primaryColor,
+        ),
+        shape: WidgetStateProperty.all(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(borderRadius ?? 16.0),
             side: BorderSide(
@@ -45,10 +61,7 @@ class AppButton extends StatelessWidget {
             ),
           ),
         ),
-        backgroundColor: WidgetStatePropertyAll(
-          backgroundColor ?? AppColors.primaryColor,
-        ),
-        padding: WidgetStateProperty.all<EdgeInsets>(
+        padding: WidgetStateProperty.all(
           EdgeInsets.symmetric(
             horizontal: horizontalPadding?.w ?? 12.w,
             vertical: verticalPadding?.h ?? 14.h,
@@ -58,8 +71,34 @@ class AppButton extends StatelessWidget {
           Size(buttonWidth?.w ?? double.maxFinite, buttonHeight ?? 50.h),
         ),
       ),
-      onPressed: onPressed,
-      child: Text(buttonText, style: textStyle),
+      child: isLoading
+          ? _buildLoader()
+          : _buildContent(),
+    );
+  }
+
+  Widget _buildContent() {
+    final spacing = SizedBox(width: iconSpacing?.w ?? 8.w);
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (prefixIcon != null) ...[prefixIcon!, spacing],
+        Text(buttonText, style: textStyle),
+        if (suffixIcon != null) ...[spacing, suffixIcon!],
+      ],
+    );
+  }
+
+  Widget _buildLoader() {
+    return SizedBox(
+      width: 20.w,
+      height: 20.w,
+      child: CircularProgressIndicator(
+        strokeWidth: 2,
+        color: textStyle.color ?? Colors.white,
+      ),
     );
   }
 }

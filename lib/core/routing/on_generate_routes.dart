@@ -11,6 +11,8 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       return MaterialPageRoute(builder: (_) => LayoutScreen());
     case RoutesName.homeScreen:
       return MaterialPageRoute(builder: (_) => HomeScreen());
+       case RoutesName.teacherScreen:
+      return MaterialPageRoute(builder: (_) => HomeScreen());
     default:
       return null;
   }
