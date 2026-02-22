@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/theme/app_text_styles.dart';
+
 class PromoBannerItem extends StatelessWidget {
   const PromoBannerItem({
     super.key,
@@ -18,10 +20,9 @@ class PromoBannerItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 2.w),
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24.r),
+        borderRadius: BorderRadius.circular(16.r),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -37,10 +38,9 @@ class PromoBannerItem extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
+                  style: AppTextStyles.labelMedium.copyWith(
                     color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w700,
                     height: 1.3,
                   ),
                   maxLines: 2,
@@ -49,9 +49,8 @@ class PromoBannerItem extends StatelessWidget {
                 SizedBox(height: 6.h),
                 Text(
                   subtitle,
-                  style: TextStyle(
+                  style: AppTextStyles.caption.copyWith(
                     color: Colors.white.withValues(alpha: 0.95),
-                    fontSize: 10.sp,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

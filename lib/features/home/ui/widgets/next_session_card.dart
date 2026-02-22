@@ -1,32 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_button.dart';
 
 class NextSessionCard extends StatelessWidget {
   const NextSessionCard({
     super.key,
+    required this.sheikhName,
+    required this.sessionTime,
+    this.onJoin,
   });
+
+  final String sheikhName;
+  final String sessionTime;
+  final VoidCallback? onJoin;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D5C4D),
-        borderRadius: BorderRadius.circular(20.r),
+        color: AppColors.primaryColorDark,
+        borderRadius: BorderRadius.circular(12.r),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Text on RIGHT (First in RTL)
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'جلستك القادمة',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.8),
-                  fontSize: 11.sp,
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: Colors.white.withValues(alpha: 0.7),
                 ),
               ),
               SizedBox(height: 4.h),
@@ -34,45 +42,41 @@ class NextSessionCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'الشيخ منصور علي',
-                    style: TextStyle(
+                    sheikhName,
+                    style: AppTextStyles.labelMedium.copyWith(
                       color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
                     ' | ',
-                    style: TextStyle(
+                    style: AppTextStyles.labelSmall.copyWith(
                       color: Colors.white.withValues(alpha: 0.6),
-                      fontSize: 12.sp,
                     ),
                   ),
                   Text(
-                    '12:30 م',
-                    style: TextStyle(
+                    sessionTime,
+                    style: AppTextStyles.labelSmall.copyWith(
                       color: Colors.white.withValues(alpha: 0.9),
-                      fontSize: 12.sp,
                     ),
                   ),
                 ],
               ),
             ],
           ),
-          // Button on LEFT (Last in RTL)
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 10.h),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20.r),
-            ),
-            child: Text(
-              'دخول الآن',
-              style: TextStyle(
-                color: Color(0xFF0D5C4D),
-                fontWeight: FontWeight.bold,
-                fontSize: 12.sp,
-              ),
+
+          AppButton(
+            buttonText: 'دخول الآن',
+            onPressed: onJoin,
+            backgroundColor: Colors.white,
+            borderColor: Colors.transparent,
+            borderRadius: 12.r,
+            buttonWidth: 90.w,
+            buttonHeight: 38.h,
+            verticalPadding: 0,
+            textStyle: AppTextStyles.buttonMedium.copyWith(
+              color: AppColors.primaryColor,
+              // fontWeight: FontWeight.w700,
             ),
           ),
         ],
