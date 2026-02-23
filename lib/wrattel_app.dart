@@ -1,17 +1,22 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:wrattel/core/cache/shared_pref.dart';
+import 'package:wrattel/core/cache/shared_pref_keys.dart';
 
 import 'core/routing/on_generate_routes.dart';
 import 'core/routing/routes_name.dart';
 import 'core/theme/app_theme.dart';
-
 
 class WrattelApp extends StatelessWidget {
   const WrattelApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final String initialRoute =
+        SharedPrefHelper.getData(key: SharedPrefKeys.initialRoute) ??
+        RoutesName.onBoardingScreen;
+
     return ScreenUtilInit(
       designSize: const Size(375, 812),
       minTextAdapt: true,
@@ -30,7 +35,7 @@ class WrattelApp extends StatelessWidget {
           supportedLocales: context.supportedLocales,
           locale: context.locale,
           onGenerateRoute: onGenerateRoutes,
-          initialRoute: RoutesName.layoutScreen,
+          initialRoute: RoutesName.onBoardingScreen,
         );
       },
     );
