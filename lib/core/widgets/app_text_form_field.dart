@@ -21,6 +21,7 @@ class AppTextFormField extends StatelessWidget {
   final TextDirection? textDirection;
   final TextEditingController? controller;
   final Function(String?) validator;
+  final Function(String?)? onChanged; // ← جديد
   void Function()? onTap;
   int? maxLines;
 
@@ -40,6 +41,7 @@ class AppTextFormField extends StatelessWidget {
     this.keyboardType,
     this.controller,
     required this.validator,
+    this.onChanged, // ← جديد
     this.textDirection,
     this.maxLines,
     this.onTap,
@@ -58,12 +60,15 @@ class AppTextFormField extends StatelessWidget {
       keyboardType: keyboardType,
       controller: controller,
       textDirection: textDirection,
+      onChanged: (v) => onChanged?.call(v), // ← جديد
       decoration: InputDecoration(
         border: InputBorder.none,
         isDense: true,
-        contentPadding: contentPadding ??
+        contentPadding:
+            contentPadding ??
             EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
-        focusedBorder: focusedBorder ??
+        focusedBorder:
+            focusedBorder ??
             OutlineInputBorder(
               borderSide: const BorderSide(
                 color: AppColors.primaryColor,
@@ -71,7 +76,8 @@ class AppTextFormField extends StatelessWidget {
               ),
               borderRadius: BorderRadius.circular(10.0),
             ),
-        enabledBorder: enabledBorder ??
+        enabledBorder:
+            enabledBorder ??
             OutlineInputBorder(
               borderSide: const BorderSide(
                 color: AppColors.borderColor,
@@ -80,24 +86,20 @@ class AppTextFormField extends StatelessWidget {
               borderRadius: BorderRadius.circular(10.0),
             ),
         errorBorder: OutlineInputBorder(
-          borderSide: const BorderSide(
-            color: AppColors.errorColor,
-            width: 1.3,
-          ),
+          borderSide: const BorderSide(color: AppColors.errorColor, width: 1.3),
           borderRadius: BorderRadius.circular(10.0),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderSide: const BorderSide(
-            color: AppColors.errorColor,
-            width: 1.3,
-          ),
+          borderSide: const BorderSide(color: AppColors.errorColor, width: 1.3),
           borderRadius: BorderRadius.circular(10.0),
         ),
         errorStyle: AppTextStyles.error,
         prefixStyle: AppTextStyles.error,
         hintStyle: hintStyle ?? AppTextStyles.hint,
         counterStyle: AppTextStyles.caption,
-        labelStyle: AppTextStyles.labelMedium,
+        labelStyle: AppTextStyles.labelMedium.copyWith(
+          color: AppColors.textSecondaryColor,
+        ),
         hintText: hintText,
         suffixIcon: suffixIcon,
         prefixIcon: prefixIcon,
