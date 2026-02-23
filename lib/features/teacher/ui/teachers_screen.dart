@@ -16,7 +16,7 @@ class TeachersScreen extends StatelessWidget {
       length: _tabs.length,
       child: Column(
         children: [
-          SizedBox(height: 10.h),
+          SizedBox(height: 8.h),
 
           AppTabBar(tabs: _tabs),
           AppSearchBar(
