@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
+import 'package:wrattel/features/auth/ui/screens/login_screen.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
 
 import '../../features/home/ui/home_screen.dart';
@@ -8,6 +9,8 @@ import '../../features/onboarding/ui/onboarding_screen.dart';
 
 Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
+    case RoutesName.loginScreen:
+      return MaterialPageRoute(builder: (_) => LoginScreen());
     case RoutesName.layoutScreen:
       return MaterialPageRoute(builder: (_) => LayoutScreen());
     case RoutesName.homeScreen:

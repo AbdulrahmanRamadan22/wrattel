@@ -35,7 +35,7 @@ class WrattelApp extends StatelessWidget {
           supportedLocales: context.supportedLocales,
           locale: context.locale,
           onGenerateRoute: onGenerateRoutes,
-          initialRoute: RoutesName.onBoardingScreen,
+          initialRoute:initialRoute,
         );
       },
     );

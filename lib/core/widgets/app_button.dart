@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:wrattel/core/theme/app_colors.dart';
+
+import '../theme/app_colors.dart';
+import '../theme/app_text_styles.dart';
 
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
     required this.buttonText,
-    required this.textStyle,
+    this.textStyle,
     this.onPressed,
     this.backgroundColor,
     this.borderColor,
@@ -16,15 +18,15 @@ class AppButton extends StatelessWidget {
     this.buttonHeight,
     this.horizontalPadding,
     this.verticalPadding,
-    this.prefixIcon,      // ✅ قبل النص
-    this.suffixIcon,      // ✅ بعد النص
-    this.iconSpacing,     // ✅ المسافة بين الأيقونة والنص
-    this.isLoading = false, // ✅ loading state
+    this.prefixIcon,
+    this.suffixIcon,
+    this.iconSpacing,
+    this.isLoading = false,
   });
 
   // ─── Content ───────────────────────────────────────────────────────────────
   final String buttonText;
-  final TextStyle textStyle;
+  final TextStyle? textStyle;         // ← optional مع default
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final double? iconSpacing;
@@ -71,33 +73,34 @@ class AppButton extends StatelessWidget {
           Size(buttonWidth?.w ?? double.maxFinite, buttonHeight ?? 50.h),
         ),
       ),
-      child: isLoading
-          ? _buildLoader()
-          : _buildContent(),
+      child: isLoading ? _buildLoader() : _buildContent(),
     );
   }
 
   Widget _buildContent() {
     final spacing = SizedBox(width: iconSpacing?.w ?? 8.w);
+    final effectiveStyle = textStyle ?? AppTextStyles.buttonLarge; // ← default
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (prefixIcon != null) ...[prefixIcon!, spacing],
-        Text(buttonText, style: textStyle),
+        Text(buttonText, style: effectiveStyle),
         if (suffixIcon != null) ...[spacing, suffixIcon!],
       ],
     );
   }
 
   Widget _buildLoader() {
+    final effectiveStyle = textStyle ?? AppTextStyles.buttonLarge;
+
     return SizedBox(
       width: 20.w,
       height: 20.w,
       child: CircularProgressIndicator(
         strokeWidth: 2,
-        color: textStyle.color ?? Colors.white,
+        color: effectiveStyle.color ?? Colors.white,
       ),
     );
   }
