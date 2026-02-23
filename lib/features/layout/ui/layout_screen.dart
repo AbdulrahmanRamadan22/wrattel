@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wrattel/features/layout/ui/widgets/bottom_nav_bar.dart';
 import 'package:wrattel/features/layout/ui/widgets/message_fab.dart';
+import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/custom_app_bar.dart';
 import '../../home/ui/home_screen.dart';
@@ -21,7 +22,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
   // ─── Screens ─────────────────────────────────────────────
   static const List<Widget> _screens = [
     HomeScreen(),
-    // TeachersScreen(),
+    TeachersScreen(),
     // ScheduleScreen(),
     // QuranScreen(),
     // MySessionsScreen(),

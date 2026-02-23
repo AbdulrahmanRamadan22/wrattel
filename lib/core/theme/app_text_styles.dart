@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-
 import 'app_colors.dart';
+import 'app_font_weight.dart';
 
 class AppTextStyles {
   AppTextStyles._();
@@ -9,17 +9,17 @@ class AppTextStyles {
 
   static const TextStyle displayLarge = TextStyle(
     fontSize: 48,
-    fontWeight: FontWeight.w700,
+    fontWeight: AppFontWeight.bold,
     height: 1.2,
   );
   static const TextStyle displayMedium = TextStyle(
     fontSize: 40,
-    fontWeight: FontWeight.w700,
+    fontWeight: AppFontWeight.bold,
     height: 1.2,
   );
   static const TextStyle displaySmall = TextStyle(
     fontSize: 36,
-    fontWeight: FontWeight.w700,
+    fontWeight: AppFontWeight.bold,
     height: 1.2,
   );
 
@@ -27,19 +27,19 @@ class AppTextStyles {
 
   static const TextStyle headlineLarge = TextStyle(
     fontSize: 32,
-    fontWeight: FontWeight.w700,
+    fontWeight: AppFontWeight.bold,
     height: 1.3,
     color: AppColors.textPrimaryColor,
   );
   static const TextStyle headlineMedium = TextStyle(
     fontSize: 28,
-    fontWeight: FontWeight.w700,
+    fontWeight: AppFontWeight.bold,
     height: 1.3,
     color: AppColors.textPrimaryColor,
   );
   static const TextStyle headlineSmall = TextStyle(
     fontSize: 24,
-    fontWeight: FontWeight.w600,
+    fontWeight: AppFontWeight.semiBold,
     height: 1.3,
     color: AppColors.textPrimaryColor,
   );
@@ -48,19 +48,19 @@ class AppTextStyles {
 
   static const TextStyle titleLarge = TextStyle(
     fontSize: 22,
-    fontWeight: FontWeight.w600,
+    fontWeight: AppFontWeight.semiBold,
     height: 1.4,
     color: AppColors.textPrimaryColor,
   );
   static const TextStyle titleMedium = TextStyle(
     fontSize: 20,
-    fontWeight: FontWeight.w500,
+    fontWeight: AppFontWeight.medium,
     height: 1.4,
     color: AppColors.textPrimaryColor,
   );
   static const TextStyle titleSmall = TextStyle(
     fontSize: 18,
-    fontWeight: FontWeight.w500,
+    fontWeight: AppFontWeight.medium,
     height: 1.4,
     color: AppColors.textPrimaryColor,
   );
@@ -69,19 +69,19 @@ class AppTextStyles {
 
   static const TextStyle bodyLarge = TextStyle(
     fontSize: 18,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeight.regular,
     height: 1.6,
     color: AppColors.textPrimaryColor,
   );
   static const TextStyle bodyMedium = TextStyle(
     fontSize: 16,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeight.regular,
     height: 1.6,
     color: AppColors.textPrimaryColor,
   );
   static const TextStyle bodySmall = TextStyle(
     fontSize: 14,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeight.regular,
     height: 1.6,
     color: AppColors.textSecondaryColor,
   );
@@ -90,21 +90,21 @@ class AppTextStyles {
 
   static const TextStyle labelLarge = TextStyle(
     fontSize: 16,
-    fontWeight: FontWeight.w500,
+    fontWeight: AppFontWeight.medium,
     height: 1.4,
     letterSpacing: 0.5,
     color: AppColors.textPrimaryColor,
   );
   static const TextStyle labelMedium = TextStyle(
     fontSize: 14,
-    fontWeight: FontWeight.w500,
+    fontWeight: AppFontWeight.medium,
     height: 1.4,
     letterSpacing: 0.5,
     color: AppColors.textPrimaryColor,
   );
   static const TextStyle labelSmall = TextStyle(
     fontSize: 12,
-    fontWeight: FontWeight.w500,
+    fontWeight: AppFontWeight.medium,
     height: 1.4,
     letterSpacing: 0.5,
     color: AppColors.textSecondaryColor,
@@ -114,21 +114,21 @@ class AppTextStyles {
 
   static const TextStyle buttonLarge = TextStyle(
     fontSize: 18,
-    fontWeight: FontWeight.w600,
+    fontWeight: AppFontWeight.semiBold,
     height: 1,
     letterSpacing: 0.5,
     color: AppColors.textOnPrimary,
   );
   static const TextStyle buttonMedium = TextStyle(
     fontSize: 16,
-    fontWeight: FontWeight.w600,
+    fontWeight: AppFontWeight.semiBold,
     height: 1,
     letterSpacing: 0.5,
     color: AppColors.textOnPrimary,
   );
   static const TextStyle buttonSmall = TextStyle(
     fontSize: 14,
-    fontWeight: FontWeight.w600,
+    fontWeight: AppFontWeight.semiBold,
     height: 1,
     letterSpacing: 0.5,
     color: AppColors.textOnPrimary,
@@ -138,45 +138,45 @@ class AppTextStyles {
 
   static const TextStyle caption = TextStyle(
     fontSize: 12,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeight.regular,
     height: 1.4,
     color: AppColors.textHintColor,
   );
   static const TextStyle overline = TextStyle(
     fontSize: 10,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeight.regular,
     height: 1.4,
     letterSpacing: 1.5,
     color: AppColors.textHintColor,
   );
   static const TextStyle hint = TextStyle(
     fontSize: 14,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeight.regular,
     height: 1.5,
     color: AppColors.textHintColor,
   );
   static const TextStyle link = TextStyle(
     fontSize: 16,
-    fontWeight: FontWeight.w500,
+    fontWeight: AppFontWeight.medium,
     height: 1.5,
     color: AppColors.primaryColor,
     decoration: TextDecoration.underline,
   );
   static const TextStyle error = TextStyle(
     fontSize: 14,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeight.regular,
     height: 1.4,
     color: AppColors.errorColor,
   );
   static const TextStyle success = TextStyle(
     fontSize: 14,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeight.regular,
     height: 1.4,
     color: AppColors.successColor,
   );
   static const TextStyle warning = TextStyle(
     fontSize: 14,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeight.regular,
     height: 1.4,
     color: AppColors.warningColor,
   );

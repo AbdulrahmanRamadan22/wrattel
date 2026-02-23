@@ -11,7 +11,7 @@ class LiveMaqraCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(12.w),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
         color: AppColors.lightYellow.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(16.r),
