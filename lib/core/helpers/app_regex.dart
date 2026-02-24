@@ -11,6 +11,9 @@ class AppRegex {
     return hasMinLength(password) && hasLetter(password) && hasNumber(password);
   }
 
+  static bool isPhoneValid(String value) =>
+    RegExp(r'^\+?[0-9]{7,15}$').hasMatch(value);
+
   static bool isPhoneNumberValid(String phoneNumber) {
     return RegExp(r'^(010|011|012|015)[0-9]{8}$').hasMatch(phoneNumber);
   }

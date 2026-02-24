@@ -43,6 +43,7 @@ dependencies:
   json_annotation: ^4.11.0
   json_serializable: ^6.13.0
   lottie: ^3.3.2
+  pinput: ^6.0.2
   pretty_dio_logger: ^1.4.0
   retrofit: ^4.9.2
   shared_preferences: ^2.5.4

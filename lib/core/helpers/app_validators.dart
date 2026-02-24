@@ -55,6 +55,12 @@ class AppValidators {
   //   return null;
   // }
 
+  static String? phone(String? value) {
+  if (value == null || value.isEmpty) return 'رقم الهاتف مطلوب';
+  if (!AppRegex.isPhoneValid(value)) return 'رقم الهاتف غير صحيح';
+  return null;
+}
+
   // ── Required (generic) ────────────────────────────────────────────────────
 
   static String? Function(String?) required(String fieldName) {

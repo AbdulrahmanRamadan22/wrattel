@@ -19,16 +19,17 @@ class AuthHero extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(28.w, 40.h, 28.w, 36.h),
+        padding: EdgeInsets.fromLTRB(28.w, 32.h, 28.w, 24.h), // ← قلل الـ padding
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min, // ← مهم
           children: [
             const AppLogo(),
-            SizedBox(height: 28.h),
+            SizedBox(height: 20.h), // ← قلل
             Text(
               greeting,
               style: TextStyle(
-                fontSize: 16.sp,
+                fontSize: 13.sp, // ← قلل
                 color: Colors.white.withValues(alpha: 0.8),
                 fontFamily: 'Cairo',
                 letterSpacing: 1.5,
@@ -38,21 +39,21 @@ class AuthHero extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
-                fontSize: 30.sp,
+                fontSize: 26.sp, // ← قلل
                 fontWeight: FontWeight.w900,
                 color: Colors.white,
                 fontFamily: 'Cairo',
                 height: 1.2,
               ),
             ),
-            SizedBox(height: 12.h),
+            SizedBox(height: 8.h),
             Text(
               subtitle,
               style: TextStyle(
-                fontSize: 16.sp,
+                fontSize: 13.sp, // ← قلل
                 color: Colors.white.withValues(alpha: 0.7),
                 fontFamily: 'Cairo',
-                height: 1.6,
+                height: 1.5,
               ),
             ),
           ],

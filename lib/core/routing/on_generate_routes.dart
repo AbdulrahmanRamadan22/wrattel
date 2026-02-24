@@ -1,8 +1,13 @@
+
+
 import 'package:flutter/material.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
+import 'package:wrattel/features/auth/ui/screens/complete_profile_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/login_screen.dart';
+import 'package:wrattel/features/auth/ui/screens/register_email_screen.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
 
+import '../../features/auth/ui/screens/register_otp_screen.dart';
 import '../../features/home/ui/home_screen.dart';
 import '../../features/layout/ui/layout_screen.dart';
 import '../../features/onboarding/ui/onboarding_screen.dart';
@@ -11,6 +16,16 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
     case RoutesName.loginScreen:
       return MaterialPageRoute(builder: (_) => LoginScreen());
+    case RoutesName.registerEmailScreen:
+      return MaterialPageRoute(builder: (_) => RegisterEmailScreen());
+    case RoutesName.registerOtpScreen:
+      final email = settings.arguments as String;
+      return MaterialPageRoute(builder: (_) => RegisterOtpScreen(email: email));
+
+       case RoutesName.completeProfileScreen:
+      final email = settings.arguments as String;
+      return MaterialPageRoute(builder: (_) => CompleteProfileScreen(email: email,));
+
     case RoutesName.layoutScreen:
       return MaterialPageRoute(builder: (_) => LayoutScreen());
     case RoutesName.homeScreen:
