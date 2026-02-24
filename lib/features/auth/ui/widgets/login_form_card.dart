@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:wrattel/core/helpers/extensions.dart';
 
+import '../../../../core/routing/routes_name.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import 'email_field.dart';
@@ -8,7 +10,7 @@ import 'forgot_password_button.dart';
 import 'or_divider.dart';
 import 'password_field.dart';
 import 'password_strength_indicator.dart';
-import 'register_row.dart';
+import 'app_bottom_row.dart';
 
 class LoginFormCard extends StatefulWidget {
   const LoginFormCard({
@@ -75,7 +77,13 @@ class _LoginFormCardState extends State<LoginFormCard> {
                 SizedBox(height: 32.h),
                 const OrDivider(),
                 SizedBox(height: 20.h),
-                const RegisterRow(),
+                AuthBottomRow(
+                  question: 'ليس لديك حساب؟',
+                  actionText: 'إنشاء حساب',
+                  onTap: () => context.pushReplacementNamed(
+                    RoutesName.registerEmailScreen,
+                  ),
+                ),
               ],
             ),
           ),

@@ -10,19 +10,25 @@ class PasswordField extends StatelessWidget {
     required this.isPasswordVisible,
     required this.onTogglePassword,
     required this.onChanged,
+    this.hintText = 'أدخل كلمة المرور',
+    this.labelText = 'كلمة المرور',
+    this.validator,
   });
 
   final TextEditingController controller;
   final bool isPasswordVisible;
   final VoidCallback onTogglePassword;
   final ValueChanged<String?> onChanged;
+  final String hintText;
+  final String labelText;
+  final String? Function(String?)? validator;
 
   @override
   Widget build(BuildContext context) {
     return AppTextFormField(
       controller: controller,
-      hintText: 'أدخل كلمة المرور',
-      labelText: 'كلمة المرور',
+      hintText: hintText,
+      labelText: labelText,
       isObscureText: !isPasswordVisible,
       textDirection: TextDirection.ltr,
       prefixIcon: const Icon(Icons.lock_outline_rounded),
@@ -35,7 +41,7 @@ class PasswordField extends StatelessWidget {
         onPressed: onTogglePassword,
       ),
       onChanged: onChanged,
-      validator: AppValidators.password,
+      validator: validator ?? AppValidators.password,
     );
   }
 }

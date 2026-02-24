@@ -3,8 +3,12 @@ class RoutesName {
 
   // Auth
   static const String loginScreen = "/loginScreen";
-  static const String registerScreen = "/registerScreen";
-  static const String otpScreen = "/otpScreen";
+  static const String registerEmailScreen = "/registerEmailScreen";
+  static const String registerOtpScreen = "/registerOtpScreen";
+  static const String completeProfileScreen = "/completeProfileScreen";
+
+
+  
   static const String resetPasswordScreen = "/resetPasswordScreen";
   static const String profileScreen = "/profileScreen";
 
