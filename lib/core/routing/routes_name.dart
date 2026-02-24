@@ -6,10 +6,17 @@ class RoutesName {
   static const String registerEmailScreen = "/registerEmailScreen";
   static const String registerOtpScreen = "/registerOtpScreen";
   static const String completeProfileScreen = "/completeProfileScreen";
+  static const String forgotPasswordScreen  = "/forgotPasswordScreen";
+  static const String forgotPasswordOtpScreen = "/forgotPasswordOtpScreen";
+  static const String resetPasswordScreen = "/resetPasswordScreen";
+
 
 
   
-  static const String resetPasswordScreen = "/resetPasswordScreen";
+
+
+  
+
   static const String profileScreen = "/profileScreen";
 
   //layout

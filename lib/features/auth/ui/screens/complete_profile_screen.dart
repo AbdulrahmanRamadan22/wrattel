@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:wrattel/features/auth/ui/widgets/step_indicator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/avatar_picker.dart';
@@ -138,6 +139,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        const StepIndicator(currentStep: 3, totalSteps: 3),
+                        SizedBox(height: 20.h),
                         // ── Avatar ─────────────────────────────────────────
                         const AvatarPicker(),
                         SizedBox(height: 28.h),
