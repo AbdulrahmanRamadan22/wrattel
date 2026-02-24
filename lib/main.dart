@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/core/cache/shared_pref.dart';
 import 'package:wrattel/core/cache/shared_pref_keys.dart';
+import 'package:wrattel/core/di/dependancy_ingection.dart';
 import 'package:wrattel/core/helpers/bloc_observer.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/wrattel_app.dart';
@@ -13,6 +14,7 @@ import 'core/localization/localization_manager.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+   await setupGetIt();
   await EasyLocalization.ensureInitialized();
   // To fix texts being hidden bug in flutter_screenutil in release mode.
   await ScreenUtil.ensureScreenSize();

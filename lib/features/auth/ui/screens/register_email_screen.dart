@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/core/helpers/extensions.dart';
+import 'package:wrattel/core/widgets/show_error_dialog.dart';
 import 'package:wrattel/features/auth/ui/widgets/register/register_email_form_card.dart';
 
 import '../../../../core/routing/routes_name.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/show_loading_dialog.dart';
+import '../../logic/auth_cubit.dart';
+import '../../logic/auth_state.dart';
 import '../widgets/auth_hero.dart';
 
 class RegisterEmailScreen extends StatefulWidget {
   const RegisterEmailScreen({super.key});
-
 
   @override
   State<RegisterEmailScreen> createState() => _RegisterEmailScreenState();
@@ -17,7 +21,6 @@ class RegisterEmailScreen extends StatefulWidget {
 class _RegisterEmailScreenState extends State<RegisterEmailScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
-  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -25,16 +28,9 @@ class _RegisterEmailScreenState extends State<RegisterEmailScreen> {
     super.dispose();
   }
 
-  Future<void> _onContinuePressed() async {
+  void _onContinuePressed() {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 2)); // TODO: BLoC dispatch
-    setState(() => _isLoading = false);
-    if (!mounted) return;
-    context.pushNamed(
-        RoutesName.registerOtpScreen,
-        arguments: _emailController.text.trim(),
-      );
+    context.read<AuthCubit>().sendOtp(_emailController.text.trim());
   }
 
   @override
@@ -54,9 +50,12 @@ class _RegisterEmailScreenState extends State<RegisterEmailScreen> {
             RegisterEmailFormCard(
               formKey: _formKey,
               emailController: _emailController,
-              isLoading: _isLoading,
+              isLoading: false,
               onContinue: _onContinuePressed,
             ),
+
+            // ── BlocListener ───────────────────────────────────────────────
+            _RegisterEmailBlocListener(email: _emailController),
           ],
         ),
       ),
@@ -64,4 +63,35 @@ class _RegisterEmailScreenState extends State<RegisterEmailScreen> {
   }
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// _RegisterEmailBlocListener
+// ════════════════════════════════════════════════════════════════════════════
 
+class _RegisterEmailBlocListener extends StatelessWidget {
+  const _RegisterEmailBlocListener({required this.email});
+
+  final TextEditingController email;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<AuthCubit, AuthState>(
+      listener: (context, state) {
+        if (state is SendOtpLoading) {
+          showLoadingDialog(context);
+
+        } else if (state is SendOtpSuccess) {
+          context.pop(); // dismiss loading
+          context.pushNamed(
+            RoutesName.registerOtpScreen,
+            arguments: email.text.trim(),
+          );
+
+        } else if (state is SendOtpFailure) {
+          context.pop(); // dismiss loading
+          setupErrorState(context, state.error);
+        }
+      },
+      child: const SizedBox.shrink(),
+    );
+  }
+}

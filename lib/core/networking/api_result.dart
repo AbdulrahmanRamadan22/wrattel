@@ -1,11 +1,15 @@
-// import 'package:freezed_annotation/freezed_annotation.dart';
-// import 'package:jobizz/core/networking/api_error_model.dart';
-// part 'api_result.freezed.dart';
+import 'package:wrattel/core/networking/api_error_model.dart';
 
-// @freezed
-// abstract class ApiResult<T> with _$ApiResult<T> {
-  
-//   const factory ApiResult.success(T data) = Success<T>;
+sealed class ApiResult<T> {
+  const ApiResult();
+}
 
-//   const factory ApiResult.failure(ApiErrorModel apiErrorModel) = Failure<T>;
-// }
+final class Success<T> extends ApiResult<T> {
+  final T data;
+  const Success(this.data);
+}
+
+final class Failure<T> extends ApiResult<T> {
+  final ApiErrorModel error;
+  const Failure(this.error);
+}

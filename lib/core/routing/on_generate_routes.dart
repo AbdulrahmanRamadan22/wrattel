@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wrattel/core/di/dependancy_ingection.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
+import 'package:wrattel/features/auth/logic/auth_cubit.dart';
 import 'package:wrattel/features/auth/ui/screens/complete_profile_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/forgot_password_otp_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/forgot_password_screen.dart';
@@ -17,7 +20,12 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
     case RoutesName.loginScreen:
       return MaterialPageRoute(builder: (_) => LoginScreen());
     case RoutesName.registerEmailScreen:
-      return MaterialPageRoute(builder: (_) => RegisterEmailScreen());
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (context) => getIt<AuthCubit>(),
+          child: RegisterEmailScreen(),
+        ),
+      );
     case RoutesName.registerOtpScreen:
       final email = settings.arguments as String;
       return MaterialPageRoute(builder: (_) => RegisterOtpScreen(email: email));
