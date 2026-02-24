@@ -1,12 +1,12 @@
-
-
 import 'package:flutter/material.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/features/auth/ui/screens/complete_profile_screen.dart';
+import 'package:wrattel/features/auth/ui/screens/forgot_password_otp_screen.dart';
+import 'package:wrattel/features/auth/ui/screens/forgot_password_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/login_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/register_email_screen.dart';
+import 'package:wrattel/features/auth/ui/screens/reset_password_screen.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
-
 import '../../features/auth/ui/screens/register_otp_screen.dart';
 import '../../features/home/ui/home_screen.dart';
 import '../../features/layout/ui/layout_screen.dart';
@@ -22,9 +22,24 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       final email = settings.arguments as String;
       return MaterialPageRoute(builder: (_) => RegisterOtpScreen(email: email));
 
-       case RoutesName.completeProfileScreen:
+    case RoutesName.completeProfileScreen:
       final email = settings.arguments as String;
-      return MaterialPageRoute(builder: (_) => CompleteProfileScreen(email: email,));
+      return MaterialPageRoute(
+        builder: (_) => CompleteProfileScreen(email: email),
+      );
+
+    case RoutesName.forgotPasswordScreen:
+      return MaterialPageRoute(builder: (_) => ForgotPasswordScreen());
+    case RoutesName.forgotPasswordOtpScreen:
+      final email = settings.arguments as String;
+      return MaterialPageRoute(
+        builder: (_) => ForgotPasswordOtpScreen(email: email),
+      );
+    case RoutesName.resetPasswordScreen:
+      final email = settings.arguments as String;
+      return MaterialPageRoute(
+        builder: (_) => ResetPasswordScreen(email: email),
+      );
 
     case RoutesName.layoutScreen:
       return MaterialPageRoute(builder: (_) => LayoutScreen());
