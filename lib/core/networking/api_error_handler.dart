@@ -34,11 +34,11 @@ class ApiErrorHandler {
     if (data == null) return const ApiErrorModel(message: 'حدث خطأ في الخادم');
 
     return ApiErrorModel(
-      // ── status عندنا String? مش bool ─────────────────────────────────────
       status: data['status']?.toString(),
       message: data['message'] ?? 'حدث خطأ غير متوقع',
-      // ── errors بتيجي في data['data'] زي ما اتفقنا ────────────────────────
-      errors: data['data'] is List ? data['data'] : null,
+      errors: data['errors'] is Map
+          ? Map<String, dynamic>.from(data['errors'])
+          : null,
     );
   }
 }

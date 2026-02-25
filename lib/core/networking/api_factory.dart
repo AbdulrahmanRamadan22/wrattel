@@ -14,9 +14,14 @@ class DioFactory {
       dio = Dio();
       dio!
         ..options.connectTimeout = timeOut
-        ..options.receiveTimeout = timeOut;
+        ..options.receiveTimeout = timeOut
+        ..options.headers = {
+          'Accept': 'application/json', // ✅ أضف ده
+          'Content-Type': 'application/json', // ✅ وده
+        };
       // addDioHeaders();
       addDioInterceptor();
+
       return dio!;
     } else {
       return dio!;
@@ -33,6 +38,8 @@ class DioFactory {
 
   static void setTokenIntoHeaderAfterLogin(String access) {
     dio?.options.headers = {
+      'Accept': 'application/json', // ✅ متنساش تحطهم هنا كمان
+      'Content-Type': 'application/json',
       'Authorization': 'Bearer $access',
     };
   }

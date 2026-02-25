@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/helpers/app_validators.dart';
-import '../../../../../core/widgets/app_dropdown.dart';
 import '../../../../../core/widgets/app_text_form_field.dart';
 import '../../../../../core/widgets/section_label.dart';
-import '../../../data/profile_data.dart';
+import '../../../data/models/countries_response.dart';
+import '../../../logic/auth_cubit.dart';
+import '../../../logic/auth_state.dart';
 
 class BasicInfoSection extends StatelessWidget {
   const BasicInfoSection({
@@ -13,15 +15,15 @@ class BasicInfoSection extends StatelessWidget {
     required this.nameController,
     required this.phoneController,
     required this.addressController,
-    required this.selectedCountry,
+    required this.selectedCountryId,
     required this.onCountryChanged,
   });
 
   final TextEditingController nameController;
   final TextEditingController phoneController;
   final TextEditingController addressController;
-  final String? selectedCountry;
-  final ValueChanged<String?> onCountryChanged;
+  final int? selectedCountryId;
+  final ValueChanged<int?> onCountryChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +32,8 @@ class BasicInfoSection extends StatelessWidget {
       children: [
         const SectionLabel(label: 'المعلومات الأساسية'),
         SizedBox(height: 14.h),
+
+        // ── Name ───────────────────────────────────────────────────────────
         AppTextFormField(
           controller: nameController,
           hintText: 'أدخل اسمك الكامل',
@@ -39,6 +43,8 @@ class BasicInfoSection extends StatelessWidget {
           validator: AppValidators.name,
         ),
         SizedBox(height: 14.h),
+
+        // ── Phone ──────────────────────────────────────────────────────────
         AppTextFormField(
           controller: phoneController,
           hintText: 'أدخل رقم جوالك',
@@ -49,15 +55,43 @@ class BasicInfoSection extends StatelessWidget {
           validator: AppValidators.phone,
         ),
         SizedBox(height: 14.h),
-        AppDropdown(
-          value: selectedCountry,
-          labelText: 'البلد',
-          hintText: 'اختر بلدك',
-          prefixIcon: Icons.public_outlined,
-          items: ProfileData.countries,
-          onChanged: onCountryChanged,
+
+        // ── Country dropdown from API ───────────────────────────────────────
+        BlocBuilder<AuthCubit, AuthState>(
+          buildWhen: (_, current) =>
+              current is GetCountriesLoading ||
+              current is GetCountriesSuccess ||
+              current is GetCountriesFailure,
+          builder: (context, state) {
+            if (state is GetCountriesLoading) {
+              return _CountryLoadingField();
+            }
+
+            final countries =
+                state is GetCountriesSuccess ? state.countries : <CountryModel>[];
+
+            return DropdownButtonFormField<int>(
+              value: selectedCountryId,
+              isExpanded: true,
+              decoration: _dropdownDecoration(),
+              hint: const Text('اختر بلدك'),
+              icon: const Icon(Icons.keyboard_arrow_down_rounded),
+              items: countries
+                  .map(
+                    (c) => DropdownMenuItem<int>(
+                      value: c.id,
+                      child: Text(c.name),
+                    ),
+                  )
+                  .toList(),
+              onChanged: onCountryChanged,
+              validator: (v) => v == null ? 'البلد مطلوب' : null,
+            );
+          },
         ),
         SizedBox(height: 14.h),
+
+        // ── Address ────────────────────────────────────────────────────────
         AppTextFormField(
           controller: addressController,
           hintText: 'أدخل عنوانك',
@@ -66,6 +100,52 @@ class BasicInfoSection extends StatelessWidget {
           validator: AppValidators.required('العنوان'),
         ),
       ],
+    );
+  }
+
+  InputDecoration _dropdownDecoration() {
+    return InputDecoration(
+      labelText: 'البلد',
+      prefixIcon: const Icon(Icons.public_outlined),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10.r),
+      ),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: 20.w,
+        vertical: 18.h,
+      ),
+    );
+  }
+}
+
+// ── Loading placeholder ────────────────────────────────────────────────────────
+
+class _CountryLoadingField extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 56.h,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Row(
+        children: [
+          SizedBox(width: 16.w),
+          const Icon(Icons.public_outlined, color: Colors.grey),
+          SizedBox(width: 12.w),
+          const Text('جاري تحميل الدول...', style: TextStyle(color: Colors.grey)),
+          const Spacer(),
+          Padding(
+            padding: EdgeInsets.all(16.w),
+            child: SizedBox(
+              width: 16.w,
+              height: 16.w,
+              child: const CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

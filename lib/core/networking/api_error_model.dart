@@ -9,8 +9,8 @@ class ApiErrorModel {
   final String? status;
   final String? message;
 
-  @JsonKey(name: 'data')
-  final List<dynamic>? errors;
+  @JsonKey(name: 'errors')
+  final Map<String, dynamic>? errors;
 
   const ApiErrorModel({
     this.status,
@@ -27,10 +27,13 @@ class ApiErrorModel {
   /// Falls back to [message] if [errors] is null or empty.
   String getErrorMessage() {
     if (errors == null || errors!.isEmpty) {
-      return message ?? 'Unknown error occurred';
+      return message ?? 'حدث خطأ غير متوقع';
     }
 
-    final errorMessages = errors!.join('\n');
+    final errorMessages = errors!.values
+        .expand((e) => e is List ? e : [e])
+        .join('\n');
+
     log('ApiErrorModel errors: $errorMessages');
     return errorMessages;
   }

@@ -31,12 +31,12 @@ class AdditionalInfoSection extends StatelessWidget {
         const SectionLabel(label: 'معلومات إضافية'),
         SizedBox(height: 14.h),
         AppDropdown(
-          value: selectedGender,
+          value: selectedGender,           // ✅ 'ذكر' أو 'أنثى'
           labelText: 'الجنس',
           hintText: 'اختر الجنس',
           prefixIcon: Icons.wc_outlined,
-          items: ProfileData.genders,
-          onChanged: onGenderChanged,
+          items: ProfileData.genders,      // ✅ ['ذكر', 'أنثى']
+          onChanged: onGenderChanged,      // ✅ بيبعت 'ذكر' أو 'أنثى'
         ),
         SizedBox(height: 14.h),
         AppDropdown(

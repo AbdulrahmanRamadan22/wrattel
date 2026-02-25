@@ -28,21 +28,29 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       );
     case RoutesName.registerOtpScreen:
       final email = settings.arguments as String;
-      return MaterialPageRoute(builder: (_) => RegisterOtpScreen(email: email));
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (context) => getIt<AuthCubit>(),
+          child: RegisterOtpScreen(email: email),
+        ),
+      );
 
     case RoutesName.completeProfileScreen:
       final email = settings.arguments as String;
       return MaterialPageRoute(
-        builder: (_) => CompleteProfileScreen(email: email),
+        builder: (_) => BlocProvider(
+          create: (context) => getIt<AuthCubit>(),
+          child: CompleteProfileScreen(email: email),
+        ),
       );
 
     case RoutesName.forgotPasswordScreen:
       return MaterialPageRoute(builder: (_) => ForgotPasswordScreen());
-    case RoutesName.forgotPasswordOtpScreen:
-      final email = settings.arguments as String;
-      return MaterialPageRoute(
-        builder: (_) => ForgotPasswordOtpScreen(email: email),
-      );
+    // case RoutesName.forgotPasswordOtpScreen:
+    //   final email = settings.arguments as String;
+    //   return MaterialPageRoute(
+    //     builder: (_) => ForgotPasswordOtpScreen(email: email),
+    //   );
     case RoutesName.resetPasswordScreen:
       final email = settings.arguments as String;
       return MaterialPageRoute(
