@@ -18,19 +18,24 @@ import '../../features/onboarding/ui/onboarding_screen.dart';
 Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
     case RoutesName.loginScreen:
-      return MaterialPageRoute(builder: (_) => LoginScreen());
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: LoginScreen(),
+        ),
+      );
     case RoutesName.registerEmailScreen:
       return MaterialPageRoute(
-        builder: (_) => BlocProvider(
-          create: (context) => getIt<AuthCubit>(),
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
           child: RegisterEmailScreen(),
         ),
       );
     case RoutesName.registerOtpScreen:
       final email = settings.arguments as String;
       return MaterialPageRoute(
-        builder: (_) => BlocProvider(
-          create: (context) => getIt<AuthCubit>(),
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
           child: RegisterOtpScreen(email: email),
         ),
       );
@@ -38,23 +43,34 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
     case RoutesName.completeProfileScreen:
       final email = settings.arguments as String;
       return MaterialPageRoute(
-        builder: (_) => BlocProvider(
-          create: (context) => getIt<AuthCubit>(),
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
           child: CompleteProfileScreen(email: email),
         ),
       );
 
     case RoutesName.forgotPasswordScreen:
-      return MaterialPageRoute(builder: (_) => ForgotPasswordScreen());
-    // case RoutesName.forgotPasswordOtpScreen:
-    //   final email = settings.arguments as String;
-    //   return MaterialPageRoute(
-    //     builder: (_) => ForgotPasswordOtpScreen(email: email),
-    //   );
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: const ForgotPasswordScreen(),
+        ),
+      );
+    case RoutesName.forgotPasswordOtpScreen:
+      final email = settings.arguments as String;
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: ForgotPasswordOtpScreen(email: email),
+        ),
+      );
     case RoutesName.resetPasswordScreen:
       final email = settings.arguments as String;
       return MaterialPageRoute(
-        builder: (_) => ResetPasswordScreen(email: email),
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: ResetPasswordScreen(email: email),
+        ),
       );
 
     case RoutesName.layoutScreen:

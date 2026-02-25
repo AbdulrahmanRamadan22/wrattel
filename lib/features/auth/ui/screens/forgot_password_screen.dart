@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/core/helpers/extensions.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
+import 'package:wrattel/core/widgets/show_error_dialog.dart';
+import 'package:wrattel/core/widgets/show_loading_dialog.dart';
+import 'package:wrattel/features/auth/logic/auth_cubit.dart';
+import 'package:wrattel/features/auth/logic/auth_state.dart';
 import 'package:wrattel/features/auth/ui/widgets/forgot_password_form_card.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../widgets/auth_hero.dart';
-
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -18,8 +22,15 @@ class ForgotPasswordScreen extends StatefulWidget {
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  bool _isLoading = false;
+  late final TextEditingController _emailController;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController(
+      text: context.read<AuthCubit>().email,
+    );
+  }
 
   @override
   void dispose() {
@@ -27,17 +38,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  Future<void> _onSendPressed() async {
+  void _onSendPressed() {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 2)); // TODO: BLoC dispatch
-    if (mounted) {
-      setState(() => _isLoading = false);
-      context.pushNamed(
-        RoutesName.forgotPasswordOtpScreen,
-        arguments: _emailController.text.trim(),
-      );
-    }
+    context.read<AuthCubit>().forgotPassword(_emailController.text.trim());
   }
 
   @override
@@ -57,9 +60,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ForgotPasswordFormCard(
               formKey: _formKey,
               emailController: _emailController,
-              isLoading: _isLoading,
               onSend: _onSendPressed,
             ),
+
+            // ── BlocListener ────────────────────────────────────────────────
+            _ForgotPasswordBlocListener(email: _emailController),
           ],
         ),
       ),
@@ -67,6 +72,33 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 }
 
-  
+// ════════════════════════════════════════════════════════════════════════════
+// _ForgotPasswordBlocListener
+// ════════════════════════════════════════════════════════════════════════════
 
- 
+class _ForgotPasswordBlocListener extends StatelessWidget {
+  const _ForgotPasswordBlocListener({required this.email});
+
+  final TextEditingController email;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<AuthCubit, AuthState>(
+      listener: (context, state) {
+        if (state is ForgotPasswordLoading) {
+          showLoadingDialog(context);
+        } else if (state is ForgotPasswordSuccess) {
+          context.pop(); // dismiss loading
+          context.pushNamed(
+            RoutesName.forgotPasswordOtpScreen,
+            arguments: email.text.trim(),
+          );
+        } else if (state is ForgotPasswordFailure) {
+          context.pop(); // dismiss loading
+          setupErrorState(context, state.error);
+        }
+      },
+      child: const SizedBox.shrink(),
+    );
+  }
+}

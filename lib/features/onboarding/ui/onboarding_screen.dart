@@ -28,12 +28,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  Future<void> _goToLogin() async {
-    await SharedPrefHelper.saveData(
+  void _goToLogin() {
+    // Save in background without await for immediate navigation
+    SharedPrefHelper.saveData(
       key: SharedPrefKeys.onBoardingIsDone,
       value: true,
     );
-    if (!mounted) return;
     Navigator.pushReplacementNamed(context, RoutesName.loginScreen);
   }
 

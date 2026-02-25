@@ -22,10 +22,18 @@ class RegisterOtpScreen extends StatefulWidget {
 }
 
 class _RegisterOtpScreenState extends State<RegisterOtpScreen> {
-  final _pinController = TextEditingController();
+  late final TextEditingController _pinController;
   late final _timerController = OtpTimerController();
 
   bool _isComplete = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final existingPin = context.read<AuthCubit>().otp ?? '';
+    _pinController = TextEditingController(text: existingPin);
+    _isComplete = existingPin.length == 4;
+  }
 
   @override
   void dispose() {

@@ -17,13 +17,11 @@ class ForgotPasswordFormCard extends StatelessWidget {
     super.key,
     required this.formKey,
     required this.emailController,
-    required this.isLoading,
     required this.onSend,
   });
 
   final GlobalKey<FormState> formKey;
   final TextEditingController emailController;
-  final bool isLoading;
   final VoidCallback onSend;
 
   @override
@@ -65,7 +63,6 @@ class ForgotPasswordFormCard extends StatelessWidget {
                 AppButton(
                   buttonText: 'إرسال رمز التحقق',
                   onPressed: onSend,
-                  isLoading: isLoading,
                 ),
                 SizedBox(height: 24.h),
 

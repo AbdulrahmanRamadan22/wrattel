@@ -7,7 +7,10 @@ class ApiConstant {
   // ── Auth ───────────────────────────────────────────────────────────────────
   static const String sendOtp = 'student/register/send-otp';
   static const String verifyOtp = 'student/register/check-otp';
+  static const String login = 'student/login';
 
+  static const String forgotPassword = 'student/forgot-password/send-otp';
+  static const String checkForgotPasswordOtp = 'student/forgot-password/check-otp';
   static const String resetPassword = 'student/forgot-password/reset';
 
   static const String completeRegister = 'student/register/complete';

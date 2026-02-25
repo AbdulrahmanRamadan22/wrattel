@@ -1,5 +1,8 @@
 import 'package:wrattel/features/auth/data/models/complete_register_response.dart';
 import 'package:wrattel/features/auth/data/models/countries_response.dart';
+import 'package:wrattel/features/auth/data/models/forgot_password_response.dart';
+import 'package:wrattel/features/auth/data/models/login_response.dart';
+import 'package:wrattel/features/auth/data/models/reset_password_response.dart';
 import 'package:wrattel/features/auth/data/models/verify_otp_response.dart';
 
 import '../../../../core/networking/api_error_model.dart';
@@ -80,41 +83,54 @@ final class CompleteRegisterFailure extends AuthState {
 //   const RegisterFailure(this.error);
 // }
 
-// // ── Login ──────────────────────────────────────────────────────────────────
-// final class LoginLoading extends AuthState {
-//   const LoginLoading();
-// }
-// final class LoginSuccess extends AuthState {
-//   final LoginResponse response;
-//   const LoginSuccess(this.response);
-// }
-// final class LoginFailure extends AuthState {
-//   final ApiErrorModel error;
-//   const LoginFailure(this.error);
-// }
+// ── Login ──────────────────────────────────────────────────────────────────
+final class LoginLoading extends AuthState {
+  const LoginLoading();
+}
+final class LoginSuccess extends AuthState {
+  final LoginResponse response;
+  const LoginSuccess(this.response);
+}
+final class LoginFailure extends AuthState {
+  final ApiErrorModel error;
+  const LoginFailure(this.error);
+}
 
-// // ── Forgot Password ────────────────────────────────────────────────────────
-// final class ForgotPasswordLoading extends AuthState {
-//   const ForgotPasswordLoading();
-// }
-// final class ForgotPasswordSuccess extends AuthState {
-//   final ForgotPasswordResponse response;
-//   const ForgotPasswordSuccess(this.response);
-// }
-// final class ForgotPasswordFailure extends AuthState {
-//   final ApiErrorModel error;
-//   const ForgotPasswordFailure(this.error);
-// }
+// ── Forgot Password ────────────────────────────────────────────────────────
+final class ForgotPasswordLoading extends AuthState {
+  const ForgotPasswordLoading();
+}
+final class ForgotPasswordSuccess extends AuthState {
+  final ForgotPasswordResponse response;
+  const ForgotPasswordSuccess(this.response);
+}
+final class ForgotPasswordFailure extends AuthState {
+  final ApiErrorModel error;
+  const ForgotPasswordFailure(this.error);
+}
 
-// // ── Reset Password ─────────────────────────────────────────────────────────
-// final class ResetPasswordLoading extends AuthState {
-//   const ResetPasswordLoading();
-// }
-// final class ResetPasswordSuccess extends AuthState {
-//   final ResetPasswordResponse response;
-//   const ResetPasswordSuccess(this.response);
-// }
-// final class ResetPasswordFailure extends AuthState {
-//   final ApiErrorModel error;
-//   const ResetPasswordFailure(this.error);
-// }
+// ── Check Forgot Password OTP ────────────────────────────────────────
+final class CheckForgotPasswordOtpLoading extends AuthState {
+  const CheckForgotPasswordOtpLoading();
+}
+final class CheckForgotPasswordOtpSuccess extends AuthState {
+  final VerifyOtpResponse response;
+  const CheckForgotPasswordOtpSuccess(this.response);
+}
+final class CheckForgotPasswordOtpFailure extends AuthState {
+  final ApiErrorModel error;
+  const CheckForgotPasswordOtpFailure(this.error);
+}
+
+// ── Reset Password ─────────────────────────────────────────────────────────
+final class ResetPasswordLoading extends AuthState {
+  const ResetPasswordLoading();
+}
+final class ResetPasswordSuccess extends AuthState {
+  final ResetPasswordResponse response;
+  const ResetPasswordSuccess(this.response);
+}
+final class ResetPasswordFailure extends AuthState {
+  final ApiErrorModel error;
+  const ResetPasswordFailure(this.error);
+}

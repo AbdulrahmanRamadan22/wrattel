@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+import '../../core/cache/shared_pref.dart';
+import '../../core/cache/shared_pref_keys.dart';
 
 class DioFactory {
   /// private constructor as I don't want to allow creating an instance of this class
@@ -21,6 +23,7 @@ class DioFactory {
         };
       // addDioHeaders();
       addDioInterceptor();
+      addTokenInterceptor();
 
       return dio!;
     } else {
@@ -50,6 +53,23 @@ class DioFactory {
         requestBody: true,
         requestHeader: true,
         responseHeader: true,
+      ),
+    );
+  }
+
+  static void addTokenInterceptor() {
+    dio?.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          final token = await SharedPrefHelper.getSecuredString(
+            key: SharedPrefKeys.token,
+          );
+
+          if (token.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+          return handler.next(options);
+        },
       ),
     );
   }

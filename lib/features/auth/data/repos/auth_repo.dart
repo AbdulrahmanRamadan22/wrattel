@@ -1,13 +1,21 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
+import 'package:wrattel/features/auth/data/models/forgot_password_request.dart';
 import 'package:wrattel/features/auth/data/models/verify_otp_response.dart';
 
 import '../../../../core/networking/api_error_handler.dart';
 import '../../../../core/networking/api_result.dart';
 import '../../../../core/networking/api_services.dart';
+import '../../../../core/cache/shared_pref.dart';
+import '../../../../core/cache/shared_pref_keys.dart';
 import '../models/complete_register_request.dart';
 import '../models/complete_register_response.dart';
 import '../models/countries_response.dart';
+import '../models/forgot_password_response.dart';
+import '../models/login_request.dart';
+import '../models/login_response.dart';
+import '../models/reset_password_request.dart';
+import '../models/reset_password_response.dart';
 import '../models/send_otp_request.dart';
 import '../models/send_otp_response.dart';
 import '../models/verify_otp_request.dart';
@@ -111,37 +119,64 @@ class AuthRepo {
   //   }
   // }
 
-  // // ── Login ──────────────────────────────────────────────────────────────────
+  // ── Login ──────────────────────────────────────────────────────────────────
 
-  // Future<ApiResult<LoginResponse>> login(LoginRequest request) async {
-  //   try {
-  //     final response = await _apiServices.login(request);
-  //     return Success(response);
-  //   } catch (e) {
-  //     return Failure(ApiErrorHandler.handle(e));
-  //   }
-  // }
+  Future<ApiResult<LoginResponse>> login(LoginRequest request) async {
+    try {
+      final response = await _apiServices.login(request);
+      return Success(response);
+    } catch (e) {
+      return Failure(ApiErrorHandler.handle(e));
+    }
+  }
 
-  // // ── Forgot Password ────────────────────────────────────────────────────────
+  // ── Forgot Password ────────────────────────────────────────────────
 
-  // Future<ApiResult<ForgotPasswordResponse>> forgotPassword(
-  //     String email) async {
-  //   try {
-  //     final response = await _apiServices
-  //         .forgotPassword(ForgotPasswordRequest(email: email));
-  //     return Success(response);
-  //   } catch (e) {
-  //     return Failure(ApiErrorHandler.handle(e));
-  //   }
-  // }
+  Future<ApiResult<ForgotPasswordResponse>> forgotPassword(String email) async {
+    try {
+      final response = await _apiServices
+          .forgotPassword(ForgotPasswordRequest(email: email));
+      return Success(response);
+    } catch (e) {
+      return Failure(ApiErrorHandler.handle(e));
+    }
+  }
 
-  // Future<ApiResult<ResetPasswordResponse>> resetPassword(
-  //     ResetPasswordRequest request) async {
-  //   try {
-  //     final response = await _apiServices.resetPassword(request);
-  //     return Success(response);
-  //   } catch (e) {
-  //     return Failure(ApiErrorHandler.handle(e));
-  //   }
-  // }
+  Future<ApiResult<VerifyOtpResponse>> checkForgotPasswordOtp({
+    required String email,
+    required String otp,
+  }) async {
+    try {
+      final response = await _apiServices.checkForgotPasswordOtp(
+        VerifyOtpRequest(email: email, otp: otp),
+      );
+      return Success(response);
+    } catch (e) {
+      return Failure(ApiErrorHandler.handle(e));
+    }
+  }
+
+  Future<ApiResult<ResetPasswordResponse>> resetPassword(
+      ResetPasswordRequest request) async {
+    try {
+      final response = await _apiServices.resetPassword(request);
+      return Success(response);
+    } catch (e) {
+      return Failure(ApiErrorHandler.handle(e));
+    }
+  }
+
+  // ── Session Management ──────────────────────────────────────────────────
+
+  Future<void> saveUserSession({
+    required String token,
+    required String name,
+    required String photo,
+    required String gender,
+  }) async {
+    await SharedPrefHelper.saveSecuredString(key: SharedPrefKeys.token, value: token);
+    await SharedPrefHelper.saveData(key: SharedPrefKeys.userName, value: name);
+    await SharedPrefHelper.saveData(key: SharedPrefKeys.userPhoto, value: photo);
+    await SharedPrefHelper.saveData(key: SharedPrefKeys.userGender, value: gender);
+  }
 }

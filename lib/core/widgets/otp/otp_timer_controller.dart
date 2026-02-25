@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 class OtpTimerController extends ChangeNotifier {
-  OtpTimerController({this.seconds = 60}) {
+  OtpTimerController({this.seconds = 600}) {
     _start();
   }
 

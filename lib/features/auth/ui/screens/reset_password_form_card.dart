@@ -16,7 +16,6 @@ class ResetPasswordFormCard extends StatelessWidget {
     required this.confirmPasswordController,
     required this.isPasswordVisible,
     required this.isConfirmPasswordVisible,
-    required this.isLoading,
     required this.passwordValue,
     required this.onTogglePassword,
     required this.onToggleConfirmPassword,
@@ -29,7 +28,6 @@ class ResetPasswordFormCard extends StatelessWidget {
   final TextEditingController confirmPasswordController;
   final bool isPasswordVisible;
   final bool isConfirmPasswordVisible;
-  final bool isLoading;
   final String passwordValue;
   final VoidCallback onTogglePassword;
   final VoidCallback onToggleConfirmPassword;
@@ -70,7 +68,6 @@ class ResetPasswordFormCard extends StatelessWidget {
                 AppButton(
                   buttonText: 'تغيير كلمة المرور',
                   onPressed: onReset,
-                  isLoading: isLoading,
                 ),
                 SizedBox(height: 24.h),
 
