@@ -1,3 +1,7 @@
+import 'package:wrattel/features/auth/data/models/complete_register_response.dart';
+import 'package:wrattel/features/auth/data/models/countries_response.dart';
+import 'package:wrattel/features/auth/data/models/verify_otp_response.dart';
+
 import '../../../../core/networking/api_error_model.dart';
 import '../data/models/send_otp_response.dart';
 
@@ -22,6 +26,45 @@ final class SendOtpSuccess extends AuthState {
 final class SendOtpFailure extends AuthState {
   final ApiErrorModel error;
   const SendOtpFailure(this.error);
+}
+
+// ── Verify OTP ─────────────────────────────────────────────────────────────
+final class VerifyOtpLoading extends AuthState {
+  const VerifyOtpLoading();
+}
+final class VerifyOtpSuccess extends AuthState {
+  final VerifyOtpResponse response;
+  const VerifyOtpSuccess(this.response);
+}
+final class VerifyOtpFailure extends AuthState {
+  final ApiErrorModel error;
+  const VerifyOtpFailure(this.error);
+}
+
+// ── Get Countries ──────────────────────────────────────────────────────────
+final class GetCountriesLoading extends AuthState {
+  const GetCountriesLoading();
+}
+final class GetCountriesSuccess extends AuthState {
+  final List<CountryModel> countries;
+  const GetCountriesSuccess(this.countries);
+}
+final class GetCountriesFailure extends AuthState {
+  final ApiErrorModel error;
+  const GetCountriesFailure(this.error);
+}
+
+// ── Complete Register ──────────────────────────────────────────────────────
+final class CompleteRegisterLoading extends AuthState {
+  const CompleteRegisterLoading();
+}
+final class CompleteRegisterSuccess extends AuthState {
+  final CompleteRegisterResponse response;
+  const CompleteRegisterSuccess(this.response);
+}
+final class CompleteRegisterFailure extends AuthState {
+  final ApiErrorModel error;
+  const CompleteRegisterFailure(this.error);
 }
 
 // ── Register ───────────────────────────────────────────────────────────────

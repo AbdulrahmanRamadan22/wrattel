@@ -1,8 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/features/auth/data/repos/auth_repo.dart';
 
-
 import '../../../../core/networking/api_result.dart';
+import '../data/models/complete_register_request.dart';
 import 'auth_state.dart';
 
 class AuthCubit extends Cubit<AuthState> {
@@ -23,6 +23,42 @@ class AuthCubit extends Cubit<AuthState> {
         emit(SendOtpFailure(result.error));
     }
   }
+
+  /// Verify OTP code
+  Future<void> verifyOtp({required String email, required String otp}) async {
+    emit(const VerifyOtpLoading());
+    final result = await _authRepo.verifyOtp(email: email, otp: otp);
+    switch (result) {
+      case Success():
+        emit(VerifyOtpSuccess(result.data));
+      case Failure():
+        emit(VerifyOtpFailure(result.error));
+    }
+  }
+
+  /// Fetch all countries for dropdown
+Future<void> getCountries() async {
+  emit(const GetCountriesLoading());
+  final result = await _authRepo.getCountries();
+  switch (result) {
+    case Success():
+      emit(GetCountriesSuccess(result.data));
+    case Failure():
+      emit(GetCountriesFailure(result.error));
+  }
+}
+
+/// Complete registration with full profile data
+Future<void> completeRegister(CompleteRegisterRequest request) async {
+  emit(const CompleteRegisterLoading());
+  final result = await _authRepo.completeRegister(request);
+  switch (result) {
+    case Success():
+      emit(CompleteRegisterSuccess(result.data));
+    case Failure():
+      emit(CompleteRegisterFailure(result.error));
+  }
+}
 
   // /// Step 2: Complete registration
   // Future<void> register(RegisterRequest request) async {

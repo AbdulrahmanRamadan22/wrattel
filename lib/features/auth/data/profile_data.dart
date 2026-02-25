@@ -8,7 +8,14 @@ class ProfileData {
     'الجزائر', 'المغرب', 'السودان', 'موريتانيا', 'الصومال',
   ];
 
+  // ✅ genders رجعت List مش Map
   static const List<String> genders = ['ذكر', 'أنثى'];
+
+  // ✅ Map منفصل للتحويل للـ API
+  static const Map<String, String> genderApiMap = {
+    'ذكر': 'male',
+    'أنثى': 'female',
+  };
 
   static const List<String> qualifications = [
     'ابتدائي', 'متوسط', 'ثانوي', 'دبلوم', 'بكالوريوس',

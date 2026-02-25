@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../theme/app_colors.dart';
-import '../../theme/app_text_styles.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
 
 class OtpResendSection extends StatelessWidget {
   const OtpResendSection({
@@ -14,7 +14,7 @@ class OtpResendSection extends StatelessWidget {
   });
 
   final int secondsLeft;
-  final VoidCallback onResend;
+  final VoidCallback? onResend;
   final String question;
   final String resendText;
 
@@ -27,12 +27,22 @@ class OtpResendSection extends StatelessWidget {
         secondsLeft == 0
             ? TextButton(
                 onPressed: onResend,
-                child: Text(resendText, style: AppTextStyles.link),
+                child: Text(
+                  resendText,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: onResend != null
+                        ? AppColors.primaryColor
+                        : AppColors.textSecondaryColor,
+                    fontWeight: FontWeight.w700,
+                    decoration: TextDecoration.underline,
+                    decorationColor: AppColors.primaryColor,
+                  ),
+                ),
               )
             : Text(
                 '$resendText بعد ${secondsLeft}s',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.primaryColor,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textSecondaryColor,
                 ),
               ),
       ],
