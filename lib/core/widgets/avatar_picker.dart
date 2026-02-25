@@ -39,7 +39,7 @@ class _AvatarPickerState extends State<AvatarPicker> {
       debugPrint('Image picker error: $e');
     }
   }
-
+ 
   /// Copy image to permanent storage to avoid cache deletion
   Future<File> _saveImagePermanently(String tempPath) async {
     final directory = await getApplicationDocumentsDirectory();
