@@ -79,7 +79,7 @@ class AuthCubit extends Cubit<AuthState> {
         await _authRepo.saveUserSession(
           token: result.data.data.token,
           name: result.data.data.user.name,
-          photo: result.data.data.profile.profilePhotoPath,
+          photo: result.data.data.profile.profilePhotoPath ?? '',
           gender: result.data.data.profile.gender,
         );
         clearFlowData();
@@ -102,7 +102,7 @@ class AuthCubit extends Cubit<AuthState> {
         await _authRepo.saveUserSession(
           token: result.data.data.token,
           name: result.data.data.user.name,
-          photo: result.data.data.profile.profilePhotoPath,
+          photo: result.data.data.profile.profilePhotoPath ?? '',
           gender: result.data.data.profile.gender,
         );
         clearFlowData();

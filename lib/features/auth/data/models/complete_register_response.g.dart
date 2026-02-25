@@ -43,7 +43,13 @@ RegisteredUser _$RegisteredUserFromJson(Map<String, dynamic> json) =>
       id: (json['id'] as num).toInt(),
       name: json['name'] as String,
       email: json['email'] as String,
+      emailVerifiedAt: json['email_verified_at'] as String?,
       role: json['role'] as String,
+      studentProfile: json['student_profile'] == null
+          ? null
+          : RegisteredProfile.fromJson(
+              json['student_profile'] as Map<String, dynamic>,
+            ),
       createdAt: json['created_at'] as String,
       updatedAt: json['updated_at'] as String,
     );
@@ -53,7 +59,9 @@ Map<String, dynamic> _$RegisteredUserToJson(RegisteredUser instance) =>
       'id': instance.id,
       'name': instance.name,
       'email': instance.email,
+      'email_verified_at': instance.emailVerifiedAt,
       'role': instance.role,
+      'student_profile': instance.studentProfile,
       'created_at': instance.createdAt,
       'updated_at': instance.updatedAt,
     };
@@ -62,13 +70,13 @@ RegisteredProfile _$RegisteredProfileFromJson(Map<String, dynamic> json) =>
     RegisteredProfile(
       id: (json['id'] as num).toInt(),
       userId: (json['user_id'] as num).toInt(),
-      countryId: json['country_id'] as String,
+      countryId: json['country_id'],
       phone: json['phone'] as String,
       address: json['address'] as String,
       qualification: json['qualification'] as String?,
       professionalStatus: json['professional_status'] as String?,
       gender: json['gender'] as String,
-      profilePhotoPath: json['profile_photo_path'] as String,
+      profilePhotoPath: json['profile_photo_path'] as String?,
       createdAt: json['created_at'] as String,
       updatedAt: json['updated_at'] as String,
     );
