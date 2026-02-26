@@ -132,7 +132,7 @@ void _onCompletePressed() {
                     setState(() => _profilePhoto = file),
                 onComplete: _onCompletePressed,
                 onSuccess: () =>
-                    context.pushReplacementNamed(RoutesName.loginScreen),
+                    context.pushReplacementNamed(RoutesName.layoutScreen),
               ),
             ],
           ),

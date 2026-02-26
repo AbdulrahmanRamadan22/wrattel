@@ -3,13 +3,22 @@ class ApiConstant {
 
   // ── Base ───────────────────────────────────────────────────────────────────
   static const String apiBaseUrl = 'https://wartil.com/api/';
+  static const String storageBaseUrl = 'https://wartil.com/storage/';
 
   // ── Auth ───────────────────────────────────────────────────────────────────
   static const String sendOtp = 'student/register/send-otp';
   static const String verifyOtp = 'student/register/check-otp';
+  static const String login = 'student/login';
 
+  static const String forgotPassword = 'student/forgot-password/send-otp';
+  static const String checkForgotPasswordOtp = 'student/forgot-password/check-otp';
   static const String resetPassword = 'student/forgot-password/reset';
 
   static const String completeRegister = 'student/register/complete';
   static const String countries = 'student/countries';
+  static const String logout = 'student/logout';
+
+  // ── Account ────────────────────────────────────────────────────────────────
+  static const String changePassword = 'student/change-password';
+  static const String deleteAccount  = 'student/delete-account';
 }

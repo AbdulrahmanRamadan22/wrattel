@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:wrattel/core/helpers/extensions.dart';
 import 'package:wrattel/core/theme/app_dimensions.dart';
 
+import '../../../../../core/routing/routes_name.dart';
 import '../../../../../core/theme/app_colors.dart';
 import 'build_drawer_item.dart';
 import 'build_header_drawer.dart';
@@ -77,7 +79,7 @@ class StudentDrawer extends StatelessWidget {
                 BuildDrawerItem(
                   icon: Icons.tune_rounded,
                   title: 'تفضيلات الحساب',
-                  onTap: () => Navigator.pop(context),
+                  onTap: () => context.pushNamed(RoutesName.settingsScreen),
                 ),
                 BuildDrawerItem(
                   icon: Icons.shield_rounded,

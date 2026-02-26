@@ -9,7 +9,9 @@ import 'package:wrattel/features/auth/ui/screens/forgot_password_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/login_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/register_email_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/reset_password_screen.dart';
+import 'package:wrattel/features/layout/ui/settings_screen.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
+import '../../features/auth/ui/screens/change_password_screen.dart';
 import '../../features/auth/ui/screens/register_otp_screen.dart';
 import '../../features/home/ui/home_screen.dart';
 import '../../features/layout/ui/layout_screen.dart';
@@ -18,19 +20,24 @@ import '../../features/onboarding/ui/onboarding_screen.dart';
 Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
     case RoutesName.loginScreen:
-      return MaterialPageRoute(builder: (_) => LoginScreen());
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: LoginScreen(),
+        ),
+      );
     case RoutesName.registerEmailScreen:
       return MaterialPageRoute(
-        builder: (_) => BlocProvider(
-          create: (context) => getIt<AuthCubit>(),
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
           child: RegisterEmailScreen(),
         ),
       );
     case RoutesName.registerOtpScreen:
       final email = settings.arguments as String;
       return MaterialPageRoute(
-        builder: (_) => BlocProvider(
-          create: (context) => getIt<AuthCubit>(),
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
           child: RegisterOtpScreen(email: email),
         ),
       );
@@ -38,23 +45,49 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
     case RoutesName.completeProfileScreen:
       final email = settings.arguments as String;
       return MaterialPageRoute(
-        builder: (_) => BlocProvider(
-          create: (context) => getIt<AuthCubit>(),
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
           child: CompleteProfileScreen(email: email),
         ),
       );
 
     case RoutesName.forgotPasswordScreen:
-      return MaterialPageRoute(builder: (_) => ForgotPasswordScreen());
-    // case RoutesName.forgotPasswordOtpScreen:
-    //   final email = settings.arguments as String;
-    //   return MaterialPageRoute(
-    //     builder: (_) => ForgotPasswordOtpScreen(email: email),
-    //   );
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: const ForgotPasswordScreen(),
+        ),
+      );
+    case RoutesName.forgotPasswordOtpScreen:
+      final email = settings.arguments as String;
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: ForgotPasswordOtpScreen(email: email),
+        ),
+      );
     case RoutesName.resetPasswordScreen:
       final email = settings.arguments as String;
       return MaterialPageRoute(
-        builder: (_) => ResetPasswordScreen(email: email),
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: ResetPasswordScreen(email: email),
+        ),
+      );
+
+    case RoutesName.settingsScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: const SettingsScreen(),
+        ),
+      );
+    case RoutesName.changePasswordScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: const ChangePasswordScreen(),
+        ),
       );
 
     case RoutesName.layoutScreen:

@@ -1,11 +1,19 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
+import 'package:wrattel/features/auth/data/models/change_password_request.dart';
+import 'package:wrattel/features/auth/data/models/change_password_response.dart';
 import 'package:wrattel/features/auth/data/models/verify_otp_request.dart';
 import 'package:wrattel/features/auth/data/models/verify_otp_response.dart';
 
 import '../../features/auth/data/models/complete_register_request.dart';
 import '../../features/auth/data/models/complete_register_response.dart';
 import '../../features/auth/data/models/countries_response.dart';
+import '../../features/auth/data/models/forgot_password_request.dart';
+import '../../features/auth/data/models/forgot_password_response.dart';
+import '../../features/auth/data/models/login_request.dart';
+import '../../features/auth/data/models/login_response.dart';
+import '../../features/auth/data/models/reset_password_request.dart';
+import '../../features/auth/data/models/reset_password_response.dart';
 import '../../features/auth/data/models/send_otp_request.dart';
 import '../../features/auth/data/models/send_otp_response.dart';
 import 'api_constants.dart';
@@ -22,6 +30,10 @@ abstract class ApiServices {
   @POST(ApiConstant.sendOtp)
   Future<SendOtpResponse> sendOtp(@Body() SendOtpRequest request);
 
+  /// Login with email and password
+  @POST(ApiConstant.login)
+  Future<LoginResponse> login(@Body() LoginRequest request);
+
   /// Verify OTP code for registration
   @POST(ApiConstant.verifyOtp)
   Future<VerifyOtpResponse> verifyOtp(@Body() VerifyOtpRequest request);
@@ -34,8 +46,34 @@ abstract class ApiServices {
   );
 
   /// Complete registration with multipart/form-data
- /// Complete registration
-@POST(ApiConstant.completeRegister)
-@MultiPart()
-Future<CompleteRegisterResponse> completeRegister(@Body() FormData formData);
+  /// Complete registration
+  @POST(ApiConstant.completeRegister)
+  @MultiPart()
+  Future<CompleteRegisterResponse> completeRegister(@Body() FormData formData);
+
+  // ── Forgot Password ─────────────────────────────────────────────────────────
+
+  /// Send OTP to email for password reset
+  @POST(ApiConstant.forgotPassword)
+  Future<ForgotPasswordResponse> forgotPassword(@Body() ForgotPasswordRequest request);
+
+  /// Verify OTP code for password reset
+  @POST(ApiConstant.checkForgotPasswordOtp)
+  Future<VerifyOtpResponse> checkForgotPasswordOtp(@Body() VerifyOtpRequest request);
+
+  /// Reset password with new credentials
+  @POST(ApiConstant.resetPassword)
+  Future<ResetPasswordResponse> resetPassword(@Body() ResetPasswordRequest request);
+
+  /// Logout current user (invalidates token on server)
+  @POST(ApiConstant.logout)
+  Future<void> logout();
+
+  /// Change current user password
+  @POST(ApiConstant.changePassword)
+  Future<ChangePasswordResponse> changePassword(@Body() ChangePasswordRequest request);
+
+  /// Delete current user account
+  @POST(ApiConstant.deleteAccount)
+  Future<void> deleteAccount();
 }

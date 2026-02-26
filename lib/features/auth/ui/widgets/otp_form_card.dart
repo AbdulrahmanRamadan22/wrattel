@@ -13,19 +13,19 @@ class OtpFormCard extends StatelessWidget {
     required this.email,
     required this.pinController,
     required this.timerController,
-    required this.isLoading,
     required this.isComplete,
     required this.onVerify,
     required this.onChanged,
+    required this.onResend,
   });
 
   final String email;
   final TextEditingController pinController;
   final OtpTimerController timerController;
-  final bool isLoading;
   final bool isComplete;
   final VoidCallback onVerify;
   final ValueChanged<String> onChanged;
+  final VoidCallback onResend;
 
   @override
   Widget build(BuildContext context) {
@@ -50,14 +50,13 @@ class OtpFormCard extends StatelessWidget {
               AppButton(
                 buttonText: 'تحقق',
                 onPressed: isComplete ? onVerify : null,
-                isLoading: isLoading,
               ),
               SizedBox(height: 24.h),
               ListenableBuilder(
                 listenable: timerController,
                 builder: (_, __) => OtpResendSection(
                   secondsLeft: timerController.secondsLeft,
-                  onResend: timerController.restart,
+                  onResend: onResend,
                 ),
               ),
             ],

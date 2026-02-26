@@ -20,7 +20,15 @@ class RegisterEmailScreen extends StatefulWidget {
 
 class _RegisterEmailScreenState extends State<RegisterEmailScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  late final TextEditingController _emailController;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController(
+      text: context.read<AuthCubit>().email,
+    );
+  }
 
   @override
   void dispose() {
@@ -50,7 +58,6 @@ class _RegisterEmailScreenState extends State<RegisterEmailScreen> {
             RegisterEmailFormCard(
               formKey: _formKey,
               emailController: _emailController,
-              isLoading: false,
               onContinue: _onContinuePressed,
             ),
 

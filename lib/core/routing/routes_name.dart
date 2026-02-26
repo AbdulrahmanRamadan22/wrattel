@@ -18,6 +18,8 @@ class RoutesName {
   
 
   static const String profileScreen = "/profileScreen";
+  static const String settingsScreen = "/settingsScreen";
+  static const String changePasswordScreen = "/changePasswordScreen";
 
   //layout
   static const String layoutScreen = "/layoutScreen";

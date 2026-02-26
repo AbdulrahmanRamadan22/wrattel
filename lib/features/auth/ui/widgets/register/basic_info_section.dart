@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/helpers/app_validators.dart';
+import '../../../../../core/widgets/app_dropdown.dart';
 import '../../../../../core/widgets/app_text_form_field.dart';
+import '../../../../../core/widgets/searchable_country_selector.dart';
 import '../../../../../core/widgets/section_label.dart';
 import '../../../data/models/countries_response.dart';
 import '../../../logic/auth_cubit.dart';
@@ -56,36 +58,42 @@ class BasicInfoSection extends StatelessWidget {
         ),
         SizedBox(height: 14.h),
 
-        // ── Country dropdown from API ───────────────────────────────────────
+        // ── Country dropdown with Search ────────────────────────────────────
         BlocBuilder<AuthCubit, AuthState>(
           buildWhen: (_, current) =>
               current is GetCountriesLoading ||
               current is GetCountriesSuccess ||
               current is GetCountriesFailure,
           builder: (context, state) {
-            if (state is GetCountriesLoading) {
-              return _CountryLoadingField();
-            }
-
             final countries =
                 state is GetCountriesSuccess ? state.countries : <CountryModel>[];
+            final selectedCountry = countries.isEmpty
+                ? null
+                : countries.cast<CountryModel?>().firstWhere(
+                      (c) => c?.id == selectedCountryId,
+                      orElse: () => null,
+                    );
 
-            return DropdownButtonFormField<int>(
-              value: selectedCountryId,
-              isExpanded: true,
-              decoration: _dropdownDecoration(),
-              hint: const Text('اختر بلدك'),
-              icon: const Icon(Icons.keyboard_arrow_down_rounded),
-              items: countries
-                  .map(
-                    (c) => DropdownMenuItem<int>(
-                      value: c.id,
-                      child: Text(c.name),
-                    ),
-                  )
-                  .toList(),
-              onChanged: onCountryChanged,
-              validator: (v) => v == null ? 'البلد مطلوب' : null,
+            return AppDropdown(
+              value: selectedCountry?.name,
+              labelText: 'البلد',
+              hintText: state is GetCountriesLoading ? 'جاري التحميل...' : 'اختر بلدك',
+              prefixIcon: Icons.public_outlined,
+              onTap: state is GetCountriesLoading || countries.isEmpty
+                  ? null
+                  : () {
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (context) => SearchableCountrySelector(
+                          countries: countries,
+                          onCountrySelected: (country) {
+                            onCountryChanged(country.id);
+                          },
+                        ),
+                      );
+                    },
             );
           },
         ),
@@ -103,49 +111,6 @@ class BasicInfoSection extends StatelessWidget {
     );
   }
 
-  InputDecoration _dropdownDecoration() {
-    return InputDecoration(
-      labelText: 'البلد',
-      prefixIcon: const Icon(Icons.public_outlined),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10.r),
-      ),
-      contentPadding: EdgeInsets.symmetric(
-        horizontal: 20.w,
-        vertical: 18.h,
-      ),
-    );
-  }
+
 }
 
-// ── Loading placeholder ────────────────────────────────────────────────────────
-
-class _CountryLoadingField extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 56.h,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(color: Colors.grey.shade300),
-      ),
-      child: Row(
-        children: [
-          SizedBox(width: 16.w),
-          const Icon(Icons.public_outlined, color: Colors.grey),
-          SizedBox(width: 12.w),
-          const Text('جاري تحميل الدول...', style: TextStyle(color: Colors.grey)),
-          const Spacer(),
-          Padding(
-            padding: EdgeInsets.all(16.w),
-            child: SizedBox(
-              width: 16.w,
-              height: 16.w,
-              child: const CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

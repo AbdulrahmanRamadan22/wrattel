@@ -39,7 +39,14 @@ class RegisteredUser {
   final int id;
   final String name;
   final String email;
+
+  @JsonKey(name: 'email_verified_at')
+  final String? emailVerifiedAt;
+
   final String role;
+
+  @JsonKey(name: 'student_profile')
+  final RegisteredProfile? studentProfile;
 
   @JsonKey(name: 'created_at')
   final String createdAt;
@@ -51,7 +58,9 @@ class RegisteredUser {
     required this.id,
     required this.name,
     required this.email,
+    this.emailVerifiedAt,
     required this.role,
+    this.studentProfile,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -68,7 +77,7 @@ class RegisteredProfile {
   final int userId;
 
   @JsonKey(name: 'country_id')
-  final String countryId;
+  final dynamic countryId;
 
   final String phone;
   final String address;
@@ -80,7 +89,7 @@ class RegisteredProfile {
   final String gender;
 
   @JsonKey(name: 'profile_photo_path')
-  final String profilePhotoPath;
+  final String? profilePhotoPath;
 
   @JsonKey(name: 'created_at')
   final String createdAt;
@@ -97,7 +106,7 @@ class RegisteredProfile {
     this.qualification,
     this.professionalStatus,
     required this.gender,
-    required this.profilePhotoPath,
+    this.profilePhotoPath,
     required this.createdAt,
     required this.updatedAt,
   });
