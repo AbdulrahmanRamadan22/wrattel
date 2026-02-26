@@ -134,3 +134,40 @@ final class ResetPasswordFailure extends AuthState {
   final ApiErrorModel error;
   const ResetPasswordFailure(this.error);
 }
+
+// ── Logout ─────────────────────────────────────────────────────────────────
+final class LogoutLoading extends AuthState {
+  const LogoutLoading();
+}
+final class LogoutSuccess extends AuthState {
+  const LogoutSuccess();
+}
+final class LogoutFailure extends AuthState {
+  final ApiErrorModel error;
+  const LogoutFailure(this.error);
+}
+
+// ── Change Password ────────────────────────────────────────────────────────
+final class ChangePasswordLoading extends AuthState {
+  const ChangePasswordLoading();
+}
+final class ChangePasswordSuccess extends AuthState {
+  final String message;
+  const ChangePasswordSuccess(this.message);
+}
+final class ChangePasswordFailure extends AuthState {
+  final ApiErrorModel error;
+  const ChangePasswordFailure(this.error);
+}
+
+// ── Delete Account ──────────────────────────────────────────────────────────
+final class DeleteAccountLoading extends AuthState {
+  const DeleteAccountLoading();
+}
+final class DeleteAccountSuccess extends AuthState {
+  const DeleteAccountSuccess();
+}
+final class DeleteAccountFailure extends AuthState {
+  final ApiErrorModel error;
+  const DeleteAccountFailure(this.error);
+}

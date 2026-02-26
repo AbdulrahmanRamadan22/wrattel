@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
+import 'package:wrattel/features/auth/data/models/change_password_request.dart';
+import 'package:wrattel/features/auth/data/models/change_password_response.dart';
 import 'package:wrattel/features/auth/data/models/verify_otp_request.dart';
 import 'package:wrattel/features/auth/data/models/verify_otp_response.dart';
 
@@ -62,4 +64,16 @@ abstract class ApiServices {
   /// Reset password with new credentials
   @POST(ApiConstant.resetPassword)
   Future<ResetPasswordResponse> resetPassword(@Body() ResetPasswordRequest request);
+
+  /// Logout current user (invalidates token on server)
+  @POST(ApiConstant.logout)
+  Future<void> logout();
+
+  /// Change current user password
+  @POST(ApiConstant.changePassword)
+  Future<ChangePasswordResponse> changePassword(@Body() ChangePasswordRequest request);
+
+  /// Delete current user account
+  @POST(ApiConstant.deleteAccount)
+  Future<void> deleteAccount();
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:wrattel/features/auth/ui/widgets/app_logo.dart' show AppLogo;
+import 'package:wrattel/features/auth/ui/widgets/app_logo.dart';
 
 class AuthHero extends StatelessWidget {
   const AuthHero({

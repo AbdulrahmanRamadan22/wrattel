@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wrattel/features/auth/data/models/change_password_request.dart';
 import 'package:wrattel/features/auth/data/repos/auth_repo.dart';
 
 import '../../../../core/networking/api_result.dart';
@@ -163,6 +164,50 @@ class AuthCubit extends Cubit<AuthState> {
         emit(ResetPasswordSuccess(result.data));
       case Failure():
         emit(ResetPasswordFailure(result.error));
+    }
+  }
+
+  // ── Logout ────────────────────────────────────────────────────────────────
+
+  /// Logout and clear local session
+  Future<void> logout() async {
+    if (isClosed) return;
+    emit(const LogoutLoading());
+    final result = await _authRepo.logout();
+    if (isClosed) return;
+    switch (result) {
+      case Success():
+        emit(const LogoutSuccess());
+      case Failure():
+        emit(LogoutFailure(result.error));
+    }
+  }
+
+  /// Change current user password
+  Future<void> changePassword(ChangePasswordRequest request) async {
+    if (isClosed) return;
+    emit(const ChangePasswordLoading());
+    final result = await _authRepo.changePassword(request);
+    if (isClosed) return;
+    switch (result) {
+      case Success():
+        emit(ChangePasswordSuccess(result.data.message));
+      case Failure():
+        emit(ChangePasswordFailure(result.error));
+    }
+  }
+
+  /// Delete current user account
+  Future<void> deleteAccount() async {
+    if (isClosed) return;
+    emit(const DeleteAccountLoading());
+    final result = await _authRepo.deleteAccount();
+    if (isClosed) return;
+    switch (result) {
+      case Success():
+        emit(const DeleteAccountSuccess());
+      case Failure():
+        emit(DeleteAccountFailure(result.error));
     }
   }
 }

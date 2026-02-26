@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/core/theme/app_dimensions.dart';
 
 class BuildHeaderDrawer extends StatelessWidget {
@@ -31,12 +32,18 @@ class BuildHeaderDrawer extends StatelessWidget {
           // Logo & Branding
           Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppDimensions.radiusM),
+              Container(
+                height: 50.h,
+                width: 50.w,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryColor,
+
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusM),
+                ),
                 child: Image.asset(
-                  'assets/images/app-logo.png',
-                  width: 46.w,
-                  height: 46.h,
+                  'assets/images/app_logo.png',
+                  width: 50.w,
+                  height: 50.h,
                   fit: BoxFit.cover,
                 ),
               ),

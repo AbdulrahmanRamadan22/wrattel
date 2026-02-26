@@ -1,8 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
+import 'package:wrattel/features/auth/data/models/change_password_request.dart';
+import 'package:wrattel/features/auth/data/models/change_password_response.dart';
 import 'package:wrattel/features/auth/data/models/forgot_password_request.dart';
 import 'package:wrattel/features/auth/data/models/verify_otp_response.dart';
 
+import '../../../../core/networking/api_constants.dart';
 import '../../../../core/networking/api_error_handler.dart';
 import '../../../../core/networking/api_result.dart';
 import '../../../../core/networking/api_services.dart';
@@ -174,9 +177,44 @@ class AuthRepo {
     required String photo,
     required String gender,
   }) async {
+    // نضيف الـ base URL مرة واحدة هنا عشان كل أماكن التطبيق تاخد الـ full URL
+    final fullPhotoUrl = photo.isNotEmpty && !photo.startsWith('http')
+        ? '${ApiConstant.storageBaseUrl}$photo'
+        : photo;
     await SharedPrefHelper.saveSecuredString(key: SharedPrefKeys.token, value: token);
     await SharedPrefHelper.saveData(key: SharedPrefKeys.userName, value: name);
-    await SharedPrefHelper.saveData(key: SharedPrefKeys.userPhoto, value: photo);
+    await SharedPrefHelper.saveData(key: SharedPrefKeys.userPhoto, value: fullPhotoUrl);
     await SharedPrefHelper.saveData(key: SharedPrefKeys.userGender, value: gender);
+  }
+
+  Future<ApiResult<void>> logout() async {
+    try {
+      await _apiServices.logout();
+      await SharedPrefHelper.clearAllData();
+      await SharedPrefHelper.clearAllSecuredData();
+      return const Success(null);
+    } catch (e) {
+      return Failure(ApiErrorHandler.handle(e));
+    }
+  }
+
+  Future<ApiResult<ChangePasswordResponse>> changePassword(ChangePasswordRequest request) async {
+    try {
+      final response = await _apiServices.changePassword(request);
+      return Success(response);
+    } catch (e) {
+      return Failure(ApiErrorHandler.handle(e));
+    }
+  }
+
+  Future<ApiResult<void>> deleteAccount() async {
+    try {
+      await _apiServices.deleteAccount();
+      await SharedPrefHelper.clearAllData();
+      await SharedPrefHelper.clearAllSecuredData();
+      return const Success(null);
+    } catch (e) {
+      return Failure(ApiErrorHandler.handle(e));
+    }
   }
 }

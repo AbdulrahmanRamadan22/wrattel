@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wrattel/core/di/dependancy_ingection.dart';
+import 'package:wrattel/features/auth/logic/auth_cubit.dart';
 import 'package:wrattel/features/layout/ui/widgets/bottom_nav_bar.dart';
 import 'package:wrattel/features/layout/ui/widgets/message_fab.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
@@ -43,7 +46,9 @@ class _LayoutScreenState extends State<LayoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return BlocProvider.value(
+      value: getIt<AuthCubit>(),
+      child: Scaffold(
       key: _scaffoldKey,
       drawer: const StudentDrawer(),
       appBar: CustomAppBar(
@@ -60,7 +65,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
         items: _navItems,
         onItemTapped: _onItemTapped,
       ),
-    );
+    ));
   }
 }
 
