@@ -21,4 +21,11 @@ class ApiConstant {
   // ── Account ────────────────────────────────────────────────────────────────
   static const String changePassword = 'student/change-password';
   static const String deleteAccount  = 'student/delete-account';
+
+  static const String packages  = 'student/packages';
+
+
+
+
+  
 }

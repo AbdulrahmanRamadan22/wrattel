@@ -32,7 +32,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _promoPageController = PageController();
+    _promoPageController = PageController(
+      viewportFraction: 0.92,
+      initialPage: 300,
+    );
     _startAutoScroll();
   }
 
@@ -46,9 +49,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void _startAutoScroll() {
     _autoScrollTimer = Timer.periodic(_autoScrollInterval, (_) {
       if (!_promoPageController.hasClients) return;
-      final nextPage = (_currentPromoPage + 1) % _bannerCount;
-      _promoPageController.animateToPage(
-        nextPage,
+      // Animate to next page in the infinite scroll
+      _promoPageController.nextPage(
         duration: _pageAnimationDuration,
         curve: Curves.easeInOut,
       );
@@ -56,7 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onPromoPageChanged(int index) =>
-      setState(() => _currentPromoPage = index);
+      setState(() => _currentPromoPage = index % _bannerCount);
 
   Future<void> _handleRefresh() async {
     await Future.delayed(const Duration(seconds: 1));
@@ -75,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
           key: const PageStorageKey<String>('home_scroll'),
           physics: const BouncingScrollPhysics(),
           slivers: [
+            // Top Section: Stats & Session (with 16 padding)
             SliverPadding(
               padding: EdgeInsets.symmetric(
                 horizontal: AppDimensions.paddingM.w,
@@ -88,12 +91,29 @@ class _HomeScreenState extends State<HomeScreen> {
                     sheikhName: 'الشيخ منصور علي',
                     sessionTime: '12:30 م',
                   ),
-                  SizedBox(height: 14.h),
-                  PromoBannerPageView(
-                    controller: _promoPageController,
-                    onPageChanged: _onPromoPageChanged,
-                  ),
-                  SizedBox(height: 12.h),
+                ],
+              ),
+            ),
+
+            // Banner Section: Full width to permit professional "peek" carousel
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 8.h),
+                child: PromoBannerPageView(
+                  controller: _promoPageController,
+                  onPageChanged: _onPromoPageChanged,
+                ),
+              ),
+            ),
+
+            // Bottom Section: Indicators & Rest of page (with 16 padding)
+            SliverPadding(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppDimensions.paddingM.w,
+                vertical: AppDimensions.paddingS.h,
+              ),
+              sliver: SliverList.list(
+                children: [
                   Center(
                     child: PageIndicator(currentPromoPage: _currentPromoPage),
                   ),
@@ -125,5 +145,3 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
-
-// ─── Promo Banner ─────────────────────────────────────────────────────────────

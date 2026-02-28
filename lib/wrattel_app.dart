@@ -41,6 +41,7 @@ class WrattelApp extends StatelessWidget {
             locale: context.locale,
             onGenerateRoute: onGenerateRoutes,
             initialRoute: initialRoute,
+            navigatorKey: RoutesName.navigatorKey,
             builder: (context, child) {
               return ConnectivityWrapper(child: child!);
             },

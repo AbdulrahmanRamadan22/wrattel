@@ -1,4 +1,8 @@
+import 'package:flutter/material.dart';
+
 class RoutesName {
+  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
   static const String onBoardingScreen = "/onBoardingScreen";
 
   // Auth
@@ -20,6 +24,7 @@ class RoutesName {
   static const String profileScreen = "/profileScreen";
   static const String settingsScreen = "/settingsScreen";
   static const String changePasswordScreen = "/changePasswordScreen";
+  static const String packagesScreen = "/packagesScreen";
 
   //layout
   static const String layoutScreen = "/layoutScreen";

@@ -6,6 +6,8 @@ import 'package:wrattel/features/auth/data/repos/auth_repo.dart';
 
 import '../../features/auth/logic/auth_cubit.dart';
 import '../../features/auth/logic/user_global_cubit.dart';
+import '../../features/packages/data/repos/packages_repo.dart';
+import '../../features/packages/logic/packages_cubit.dart';
 
 final getIt = GetIt.instance;
 Future<void> setupGetIt() async {
@@ -18,5 +20,7 @@ Future<void> setupGetIt() async {
   getIt.registerLazySingleton<AuthCubit>(() => AuthCubit(getIt()));
   getIt.registerLazySingleton<UserGlobalCubit>(() => UserGlobalCubit());
 
-  // delete account
+  // packages
+  getIt.registerLazySingleton<PackagesRepo>(() => PackagesRepo(getIt()));
+  getIt.registerFactory<PackagesCubit>(() => PackagesCubit(getIt()));
 }
