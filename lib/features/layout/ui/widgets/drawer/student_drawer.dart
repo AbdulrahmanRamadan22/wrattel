@@ -41,7 +41,7 @@ class StudentDrawer extends StatelessWidget {
                 BuildDrawerItem(
                   icon: Icons.grid_view_rounded,
                   title: 'الباقات ',
-                  onTap: () => Navigator.pop(context),
+                  onTap: () => context.pushNamed(RoutesName.packagesScreen),
                 ),
 
                 BuildDrawerItem(

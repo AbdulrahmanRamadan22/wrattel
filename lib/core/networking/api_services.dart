@@ -16,6 +16,7 @@ import '../../features/auth/data/models/reset_password_request.dart';
 import '../../features/auth/data/models/reset_password_response.dart';
 import '../../features/auth/data/models/send_otp_request.dart';
 import '../../features/auth/data/models/send_otp_response.dart';
+import '../../features/packages/data/models/package_plan.dart';
 import 'api_constants.dart';
 
 part 'api_services.g.dart';
@@ -23,6 +24,15 @@ part 'api_services.g.dart';
 @RestApi(baseUrl: ApiConstant.apiBaseUrl)
 abstract class ApiServices {
   factory ApiServices(Dio dio, {String baseUrl}) = _ApiServices;
+
+  // ── Packages ──────────────────────────────────────────────────────────────
+
+  /// Get list of packages with pagination
+  @GET(ApiConstant.packages)
+  Future<PackagesResponse> getPackages(
+    @Query('page') int page,
+    @Query('per_page') int perPage,
+  );
 
   // ── Auth ───────────────────────────────────────────────────────────────────
 

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../../core/cache/shared_pref.dart';
 import '../../core/cache/shared_pref_keys.dart';
+import '../routing/routes_name.dart';
 
 class DioFactory {
   /// private constructor as I don't want to allow creating an instance of this class
@@ -24,6 +25,7 @@ class DioFactory {
       // addDioHeaders();
       addDioInterceptor();
       addTokenInterceptor();
+      addAuthInterceptor();
 
       return dio!;
     } else {
@@ -69,6 +71,27 @@ class DioFactory {
             options.headers['Authorization'] = 'Bearer $token';
           }
           return handler.next(options);
+        },
+      ),
+    );
+  }
+
+  static void addAuthInterceptor() {
+    dio?.interceptors.add(
+      InterceptorsWrapper(
+        onError: (DioException e, handler) async {
+          if (e.response?.statusCode == 401 ||
+              (e.response?.data is Map &&
+                  e.response?.data['message'] == 'Unauthenticated.')) {
+            // Clear token
+            await SharedPrefHelper.removeData(key: SharedPrefKeys.token);
+            // Redirect to login
+            RoutesName.navigatorKey.currentState?.pushNamedAndRemoveUntil(
+              RoutesName.loginScreen,
+              (route) => false,
+            );
+          }
+          return handler.next(e);
         },
       ),
     );

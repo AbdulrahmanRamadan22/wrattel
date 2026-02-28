@@ -21,6 +21,88 @@ extension Navigation on BuildContext {
 
 extension StringExtension on String? {
   bool isNullOrEmpty() => this == null || this == "";
+
+  /// Translates common currency codes to Arabic and converts digits to Arabic if needed.
+  String get localizeCurrency {
+    if (this == null || this!.isEmpty) return "";
+    
+    final Map<String, String> currencyMap = {
+      // Arab Countries
+      'SAR': 'ر.س',
+      'AED': 'د.إ',
+      'KWD': 'د.ك',
+      'QAR': 'ر.ق',
+      'BHD': 'د.ب',
+      'OMR': 'ر.ع',
+      'EGP': 'ج.م',
+      'JOD': 'د.أ',
+      'IQD': 'د.ع',
+      'LBP': 'ل.ل',
+      'SYP': 'ل.س',
+      'LYD': 'د.ل',
+      'TND': 'د.ت',
+      'MAD': 'د.م',
+      'DZD': 'د.ج',
+      'SDG': 'ج.س',
+      'YER': 'ر.ي',
+      'SOS': 'ش.ص',
+      'DJF': 'ف.ج',
+      'KMF': 'ف.ق',
+      'ILS': 'شيكل',
+
+      // Global Currencies
+      'USD': r'$',
+      'EUR': '€',
+      'GBP': '£',
+      'JPY': 'ين',
+      'CNY': 'يوان',
+      'TRY': 'ل.ت',
+      'RUB': 'روبل',
+      'INR': 'روبية',
+      'PKR': 'روبية',
+      'CAD': 'د.كندي',
+      'AUD': 'د.أسترالي',
+      'CHF': 'فرنك',
+      'SEK': 'كرونة',
+      'NOK': 'كرونة',
+      'DKK': 'كرونة',
+      'NZD': 'د.نيوزيلندي',
+      'SGD': 'د.سنغافوري',
+      'HKD': 'د.هونج',
+      'MXN': 'بيزو',
+      'BRL': 'ريال',
+      'ZAR': 'راند',
+      'KRW': 'وون',
+      'IDR': 'روبية',
+      'MYR': 'رينغيت',
+      'PHP': 'بيزو',
+      'THB': 'بات',
+      'VND': 'دونغ',
+      'NGN': 'نايرا',
+      'GHS': 'سيدي',
+      'KES': 'شلن',
+
+      // Symbols fallback
+      'Fr': 'فرنك',
+      '\$': 'دولار',
+      '£': 'جنيه',
+      '€': 'يورو',
+    };
+
+    return currencyMap[this!] ?? this!;
+  }
+
+  /// Converts English digits to Arabic digits (123 -> ١٢٣)
+  String get toArabicDigits {
+    if (this == null) return "";
+    const english = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    String result = this!;
+    for (int i = 0; i < english.length; i++) {
+      result = result.replaceAll(english[i], arabic[i]);
+    }
+    return result;
+  }
 }
 
 extension ListExtension<T> on List<T>? {

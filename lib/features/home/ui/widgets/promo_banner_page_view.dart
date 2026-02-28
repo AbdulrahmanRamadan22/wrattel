@@ -13,10 +13,13 @@ class PromoBannerPageView extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 115.h,
-      child: PageView(
+      child: PageView.builder(
         controller: controller,
         onPageChanged: onPageChanged,
-        children: promoBannerData,
+        itemCount: 1000,
+        itemBuilder: (context, index) {
+          return promoBannerData[index % promoBannerData.length];
+        },
       ),
     );
   }

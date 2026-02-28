@@ -16,6 +16,7 @@ import '../../features/auth/ui/screens/register_otp_screen.dart';
 import '../../features/home/ui/home_screen.dart';
 import '../../features/layout/ui/layout_screen.dart';
 import '../../features/onboarding/ui/onboarding_screen.dart';
+import '../../features/packages/ui/packages_screen.dart';
 
 Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
@@ -90,6 +91,8 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
         ),
       );
 
+    case RoutesName.packagesScreen:
+      return MaterialPageRoute(builder: (_) => const PackagesScreen());
     case RoutesName.layoutScreen:
       return MaterialPageRoute(builder: (_) => LayoutScreen());
     case RoutesName.homeScreen:
