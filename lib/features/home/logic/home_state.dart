@@ -2,6 +2,8 @@ import '../../../../core/networking/api_error_model.dart';
 import '../data/models/available_sessions_response.dart';
 import '../data/models/join_session_response.dart';
 import '../data/models/leave_session_response.dart';
+import '../data/models/ads_response.dart';
+import '../data/models/tracks_response.dart';
 
 sealed class HomeState {
   const HomeState();
@@ -56,4 +58,34 @@ final class LeaveSessionSuccess extends HomeState {
 final class LeaveSessionFailure extends HomeState {
   final ApiErrorModel error;
   const LeaveSessionFailure(this.error);
+}
+
+// ── Ads ─────────────────────────────────────────────────────────────────────
+final class GetAdsLoading extends HomeState {
+  const GetAdsLoading();
+}
+
+final class GetAdsSuccess extends HomeState {
+  final List<AdModel> ads;
+  const GetAdsSuccess(this.ads);
+}
+
+final class GetAdsFailure extends HomeState {
+  final ApiErrorModel error;
+  const GetAdsFailure(this.error);
+}
+
+// ── Tracks ──────────────────────────────────────────────────────────────────
+final class GetTracksLoading extends HomeState {
+  const GetTracksLoading();
+}
+
+final class GetTracksSuccess extends HomeState {
+  final List<TrackModel> tracks;
+  const GetTracksSuccess(this.tracks);
+}
+
+final class GetTracksFailure extends HomeState {
+  final ApiErrorModel error;
+  const GetTracksFailure(this.error);
 }

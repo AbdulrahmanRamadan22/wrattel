@@ -4,6 +4,8 @@ import '../../../../core/networking/api_services.dart';
 import '../models/available_sessions_response.dart';
 import '../models/join_session_response.dart';
 import '../models/leave_session_response.dart';
+import '../models/ads_response.dart';
+import '../models/tracks_response.dart';
 
 class HomeRepo {
   final ApiServices _apiServices;
@@ -31,6 +33,24 @@ class HomeRepo {
   Future<ApiResult<LeaveSessionResponse>> leaveSession(int id) async {
     try {
       final response = await _apiServices.leaveSession(id);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<AdsResponse>> getAds(int page, int perPage) async {
+    try {
+      final response = await _apiServices.getAds(page, perPage);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<TracksResponse>> getTracks(int page, int perPage) async {
+    try {
+      final response = await _apiServices.getTracks(page, perPage);
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

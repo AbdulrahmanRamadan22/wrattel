@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:wrattel/features/home/data/models/ads_response.dart';
 
-import '../../data/promo_banner_data.dart';
+import 'promo_banner_item.dart';
 
 class PromoBannerPageView extends StatelessWidget {
   const PromoBannerPageView({
     super.key,
     required this.controller,
     required this.onPageChanged,
+    required this.ads,
   });
 
   final PageController controller;
   final ValueChanged<int> onPageChanged;
+  final List<AdModel> ads;
 
   @override
   Widget build(BuildContext context) {
@@ -22,9 +25,10 @@ class PromoBannerPageView extends StatelessWidget {
         onPageChanged: onPageChanged,
         padEnds: false,
         clipBehavior: Clip.hardEdge,
-        itemCount: 1000,
+        itemCount: ads.isNotEmpty ? 1000 : 0,
         itemBuilder: (context, index) {
-          return promoBannerData[index % promoBannerData.length];
+          if (ads.isEmpty) return const SizedBox.shrink();
+          return PromoBannerItem(ad: ads[index % ads.length]);
         },
       ),
     );

@@ -39,7 +39,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _homeCubit = getIt<HomeCubit>()..getAvailableSessions();
+    _homeCubit = getIt<HomeCubit>()
+      ..getAvailableSessions()
+      ..getAds()
+      ..getTracks();
     _promoPageController = PageController(
       viewportFraction: 1.0,
       initialPage: 300,
@@ -69,7 +72,11 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _currentPromoPage = index % _bannerCount);
 
   Future<void> _handleRefresh() async {
-    await _homeCubit.getAvailableSessions();
+    await Future.wait([
+      _homeCubit.getAvailableSessions(),
+      _homeCubit.getAds(),
+      _homeCubit.getTracks(),
+    ]);
     if (mounted) setState(() {});
   }
 
@@ -116,8 +123,17 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             child: BlocBuilder<HomeCubit, HomeState>(
               builder: (context, state) {
+                // Show shimmer during initial loading or if any core data is still being fetched for the first time
+                final bool isInitialLoad = state is HomeInitial || 
+                                          state is GetAvailableSessionsLoading || 
+                                          state is GetAdsLoading || 
+                                          state is GetTracksLoading;
+                                          
+                if (isInitialLoad) {
+                  return const HomeShimmer();
+                }
+
                 return switch (state) {
-                  GetAvailableSessionsLoading() => const HomeShimmer(),
                   GetAvailableSessionsSuccess(sessions: final sessions) =>
                     _buildHomeScreenContent(sessions),
                   JoinSessionSuccess(sessions: final sessions) =>
@@ -126,6 +142,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     _buildHomeScreenContent(_homeCubit.sessions),
                   LeaveSessionSuccess(sessions: final sessions) =>
                     _buildHomeScreenContent(sessions),
+                  GetAdsSuccess() || GetTracksSuccess() =>
+                    _buildHomeScreenContent(_homeCubit.sessions),
                   _ => _buildHomeScreenContent(_homeCubit.sessions),
                 };
               },
@@ -157,10 +175,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
         // Banner Section: Full width to permit professional "peek" carousel
         SliverToBoxAdapter(
-          child: PromoBannerPageView(
-            controller: _promoPageController,
-            onPageChanged: _onPromoPageChanged,
-          ),
+          child: _homeCubit.ads.isNotEmpty
+            ? PromoBannerPageView(
+                controller: _promoPageController,
+                onPageChanged: _onPromoPageChanged,
+                ads: _homeCubit.ads,
+              )
+            : SizedBox(height: 120.h), // Placeholder if empty to avoid layout jump
         ),
 
         // Bottom Section: Indicators & Rest of page (with 16 padding)

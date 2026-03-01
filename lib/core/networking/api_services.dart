@@ -17,6 +17,8 @@ import '../../features/auth/data/models/send_otp_response.dart';
 import '../../features/home/data/models/available_sessions_response.dart';
 import '../../features/home/data/models/join_session_response.dart';
 import '../../features/home/data/models/leave_session_response.dart';
+import '../../features/home/data/models/ads_response.dart';
+import '../../features/home/data/models/tracks_response.dart';
 import '../../features/packages/data/models/package_plan.dart';
 import 'api_constants.dart';
 
@@ -48,6 +50,20 @@ abstract class ApiServices {
   /// Leave a session
   @POST(ApiConstant.leaveSession)
   Future<LeaveSessionResponse> leaveSession(@Path("id") int id);
+
+  /// Get active ads
+  @GET(ApiConstant.ads)
+  Future<AdsResponse> getAds(
+    @Query('page') int page,
+    @Query('per_page') int perPage,
+  );
+
+  /// Get educational tracks
+  @GET(ApiConstant.tracks)
+  Future<TracksResponse> getTracks(
+    @Query('page') int page,
+    @Query('per_page') int perPage,
+  );
 
   // ── Auth ───────────────────────────────────────────────────────────────────
 
