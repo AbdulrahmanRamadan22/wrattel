@@ -2,8 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/core/theme/app_dimensions.dart';
-import 'package:wrattel/features/home/ui/widgets/educational_tracks_list.dart'
-    show EducationalTracksList;
+import 'package:wrattel/features/home/logic/home_state.dart';
+import 'package:wrattel/features/home/ui/widgets/educational_tracks_list.dart';
 import 'package:wrattel/features/home/ui/widgets/elite_teachers_list.dart';
 import 'package:wrattel/features/home/ui/widgets/promo_banner_page_view.dart';
 import 'package:wrattel/features/home/ui/widgets/section_header.dart';
@@ -12,6 +12,12 @@ import 'widgets/live_maqra_card.dart';
 import 'widgets/next_session_card.dart';
 import 'widgets/page_indicator.dart';
 import 'widgets/student_stats.dart';
+import '../logic/home_cubit.dart';
+import 'widgets/home_shimmer.dart';
+import '../data/models/available_sessions_response.dart';
+import '../../../core/di/dependancy_ingection.dart';
+import '../../../core/routing/routes_name.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -28,12 +34,14 @@ class _HomeScreenState extends State<HomeScreen> {
   late final PageController _promoPageController;
   Timer? _autoScrollTimer;
   int _currentPromoPage = 0;
+  late final HomeCubit _homeCubit;
 
   @override
   void initState() {
     super.initState();
+    _homeCubit = getIt<HomeCubit>()..getAvailableSessions();
     _promoPageController = PageController(
-      viewportFraction: 0.92,
+      viewportFraction: 1.0,
       initialPage: 300,
     );
     _startAutoScroll();
@@ -61,87 +69,128 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _currentPromoPage = index % _bannerCount);
 
   Future<void> _handleRefresh() async {
-    await Future.delayed(const Duration(seconds: 1));
+    await _homeCubit.getAvailableSessions();
     if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: RefreshIndicator(
-        onRefresh: _handleRefresh,
-        color: AppColors.primaryColor,
-        backgroundColor: Colors.white,
-        child: CustomScrollView(
-          key: const PageStorageKey<String>('home_scroll'),
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            // Top Section: Stats & Session (with 16 padding)
-            SliverPadding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppDimensions.paddingM.w,
-                vertical: AppDimensions.paddingS.h,
-              ),
-              sliver: SliverList.list(
-                children: [
-                  const StudentStats(),
-                  SizedBox(height: 12.h),
-                  const NextSessionCard(
-                    sheikhName: 'الشيخ منصور علي',
-                    sessionTime: '12:30 م',
+    return BlocProvider.value(
+      value: _homeCubit,
+      child: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: _handleRefresh,
+          color: AppColors.primaryColor,
+          backgroundColor: Colors.white,
+          child: BlocListener<HomeCubit, HomeState>(
+            listener: (context, state) {
+              if (state is JoinSessionLoading) {
+                showDialog(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (context) => const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primaryColor,
+                    ),
                   ),
-                ],
-              ),
+                );
+              } else if (state is JoinSessionSuccess) {
+                Navigator.of(context).pop(); // Close loading dialog
+                Navigator.pushNamed(
+                  context,
+                  RoutesName.voiceSessionScreen,
+                  arguments: {
+                    'joinResponse': state.response,
+                    'sessionId': _homeCubit.lastJoinedSessionId ?? 0,
+                    'teacherName': state.sessions.firstWhere((s) => s.id == _homeCubit.lastJoinedSessionId).teacherName,
+                    'teacherAvatar': state.sessions.firstWhere((s) => s.id == _homeCubit.lastJoinedSessionId).teacherAvatar,
+                  },
+                );
+              } else if (state is JoinSessionFailure) {
+                Navigator.of(context).pop(); // Close loading dialog
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(state.error.getErrorMessage())),
+                );
+              }
+            },
+            child: BlocBuilder<HomeCubit, HomeState>(
+              builder: (context, state) {
+                return switch (state) {
+                  GetAvailableSessionsLoading() => const HomeShimmer(),
+                  GetAvailableSessionsSuccess(sessions: final sessions) =>
+                    _buildHomeScreenContent(sessions),
+                  JoinSessionSuccess(sessions: final sessions) =>
+                    _buildHomeScreenContent(sessions),
+                  LeaveSessionLoading() => 
+                    _buildHomeScreenContent(_homeCubit.sessions),
+                  LeaveSessionSuccess(sessions: final sessions) =>
+                    _buildHomeScreenContent(sessions),
+                  _ => _buildHomeScreenContent(_homeCubit.sessions),
+                };
+              },
             ),
+          ),
+        ),
+      ),
+    );
+  }
 
-            // Banner Section: Full width to permit professional "peek" carousel
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 8.h),
-                child: PromoBannerPageView(
-                  controller: _promoPageController,
-                  onPageChanged: _onPromoPageChanged,
-                ),
-              ),
-            ),
+  Widget _buildHomeScreenContent(List<SessionModel> sessions) {
+    return CustomScrollView(
+      key: const PageStorageKey<String>('home_scroll'),
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      slivers: [
+        // Top Section: Stats & Session (with 16 padding)
+        SliverList.list(
+          children: [
+            const StudentStats(),
 
-            // Bottom Section: Indicators & Rest of page (with 16 padding)
-            SliverPadding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppDimensions.paddingM.w,
-                vertical: AppDimensions.paddingS.h,
-              ),
-              sliver: SliverList.list(
-                children: [
-                  Center(
-                    child: PageIndicator(currentPromoPage: _currentPromoPage),
-                  ),
-                  SizedBox(height: 12.h),
-                  const LiveMaqraCard(),
-                  SizedBox(height: 14.h),
-                  SectionHeader(
-                    title: 'المسارات التعليمية',
-                    actionText: 'عرض الكل',
-                    onActionTap: () {},
-                  ),
-                  SizedBox(height: 12.h),
-                  const EducationalTracksList(),
-                  SizedBox(height: 14.h),
-                  SectionHeader(
-                    title: 'المعلمون المتميزون',
-                    actionText: 'عرض الكل',
-                    onActionTap: () {},
-                  ),
-                  SizedBox(height: 12.h),
-                  const EliteTeachersList(),
-                  SizedBox(height: 24.h),
-                ],
-              ),
+            const NextSessionCard(
+              sheikhName: 'الشيخ منصور علي',
+              sessionTime: '12:30 م',
             ),
           ],
         ),
-      ),
+
+        // Banner Section: Full width to permit professional "peek" carousel
+        SliverToBoxAdapter(
+          child: PromoBannerPageView(
+            controller: _promoPageController,
+            onPageChanged: _onPromoPageChanged,
+          ),
+        ),
+
+        // Bottom Section: Indicators & Rest of page (with 16 padding)
+        SliverPadding(
+          padding: EdgeInsets.symmetric(vertical: AppDimensions.paddingS.h),
+          sliver: SliverList.list(
+            children: [
+              Center(child: PageIndicator(currentPromoPage: _currentPromoPage)),
+              if (sessions.isNotEmpty) ...[
+                SizedBox(height: 16.h),
+                LiveMaqraCard(session: sessions.first),
+              ],
+              SizedBox(height: 8.h),
+              SectionHeader(
+                title: 'المسارات التعليمية',
+                actionText: 'عرض الكل',
+                onActionTap: () {},
+              ),
+              const EducationalTracksList(),
+              SectionHeader(
+                title: 'المعلمون المتميزون',
+                actionText: 'عرض الكل',
+                onActionTap: () {},
+              ),
+              const EliteTeachersList(),
+              SizedBox(height: 24.h),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

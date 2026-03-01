@@ -13,8 +13,8 @@ class NotificationButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 48.w,
-      height: 48.h,
+      width: 40.w,
+      height: 40.w,
       margin: EdgeInsets.only(left: AppDimensions.marginM.w),
       decoration: BoxDecoration(
         color: AppColors.lightMint,
@@ -41,7 +41,7 @@ class NotificationButton extends StatelessWidget {
             child: Icon(
               Icons.notifications_none_rounded,
               color: AppColors.primaryColor,
-              size: 26.sp,
+              size: 20.sp,
             ),
           ),
         ),

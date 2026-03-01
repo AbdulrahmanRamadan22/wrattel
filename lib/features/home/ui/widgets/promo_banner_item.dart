@@ -20,10 +20,10 @@ class PromoBannerItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 6.w),
       padding: EdgeInsets.all(16.w),
+      margin: EdgeInsets.symmetric(horizontal: 16.0.w, vertical: 8.0.h),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(12.r),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -42,7 +42,7 @@ class PromoBannerItem extends StatelessWidget {
                   style: AppTextStyles.labelMedium.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
-                    height: 1.3,
+                    height: 1.5,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

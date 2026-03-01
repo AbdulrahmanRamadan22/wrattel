@@ -14,13 +14,6 @@ class RoutesName {
   static const String forgotPasswordOtpScreen = "/forgotPasswordOtpScreen";
   static const String resetPasswordScreen = "/resetPasswordScreen";
 
-
-
-  
-
-
-  
-
   static const String profileScreen = "/profileScreen";
   static const String settingsScreen = "/settingsScreen";
   static const String changePasswordScreen = "/changePasswordScreen";
@@ -31,6 +24,7 @@ class RoutesName {
   static const String homeScreen = "/homeScreen";
   static const String teacherScreen = "/teacherScreen";
   static const String teacherProfileScreen  = "/teacherProfileScreen";
+  static const String voiceSessionScreen = "/voiceSessionScreen";
 
 
 

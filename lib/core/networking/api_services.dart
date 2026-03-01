@@ -4,8 +4,6 @@ import 'package:wrattel/features/auth/data/models/change_password_request.dart';
 import 'package:wrattel/features/auth/data/models/change_password_response.dart';
 import 'package:wrattel/features/auth/data/models/verify_otp_request.dart';
 import 'package:wrattel/features/auth/data/models/verify_otp_response.dart';
-
-import '../../features/auth/data/models/complete_register_request.dart';
 import '../../features/auth/data/models/complete_register_response.dart';
 import '../../features/auth/data/models/countries_response.dart';
 import '../../features/auth/data/models/forgot_password_request.dart';
@@ -16,6 +14,9 @@ import '../../features/auth/data/models/reset_password_request.dart';
 import '../../features/auth/data/models/reset_password_response.dart';
 import '../../features/auth/data/models/send_otp_request.dart';
 import '../../features/auth/data/models/send_otp_response.dart';
+import '../../features/home/data/models/available_sessions_response.dart';
+import '../../features/home/data/models/join_session_response.dart';
+import '../../features/home/data/models/leave_session_response.dart';
 import '../../features/packages/data/models/package_plan.dart';
 import 'api_constants.dart';
 
@@ -33,6 +34,20 @@ abstract class ApiServices {
     @Query('page') int page,
     @Query('per_page') int perPage,
   );
+
+  // ── Sessions ──────────────────────────────────────────────────────────────
+  
+  /// Get available sessions
+  @GET(ApiConstant.availableSessions)
+  Future<AvailableSessionsResponse> getAvailableSessions();
+
+  /// Join a session
+  @POST(ApiConstant.joinSession)
+  Future<JoinSessionResponse> joinSession(@Path("id") int id);
+
+  /// Leave a session
+  @POST(ApiConstant.leaveSession)
+  Future<LeaveSessionResponse> leaveSession(@Path("id") int id);
 
   // ── Auth ───────────────────────────────────────────────────────────────────
 

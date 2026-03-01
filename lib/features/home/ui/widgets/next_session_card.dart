@@ -20,6 +20,7 @@ class NextSessionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+      margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
       decoration: BoxDecoration(
         color: AppColors.primaryColorDark,
         borderRadius: BorderRadius.circular(12.r),

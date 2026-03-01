@@ -25,21 +25,36 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final int notificationCount;
 
   @override
-  Size get preferredSize => Size.fromHeight(56.h);
+  Size get preferredSize => Size.fromHeight(60.h);
 
   @override
   Widget build(BuildContext context) {
     return AppBar(
+      
       elevation: 0,
       backgroundColor: AppColors.backgroundColor,
       surfaceTintColor: Colors.transparent,
       automaticallyImplyLeading: false,
       titleSpacing: AppDimensions.paddingS.w,
+      toolbarHeight: 60.h,
       leadingWidth: 64.w,
-      leading: CustomMenuButton(onTap: onMenuPressed),
-      title: isHome ? const HomeTitle() : PageTitle(title: title),
+      leading: Padding(
+        padding: EdgeInsets.only(top: 2.h, bottom: 2.h),
+        child: CustomMenuButton(onTap: onMenuPressed),
+      ),
+      title: Padding(
+        padding: EdgeInsets.only(top: 2.h),
+        child: isHome ? const HomeTitle() : PageTitle(title: title),
+      ),
       centerTitle: false,
-      actions: actions ?? [NotificationButton(count: notificationCount)],
+      actions: [
+        Padding(
+          padding: EdgeInsets.only(top: 2.h),
+          child: Row(
+            children: actions ?? [NotificationButton(count: notificationCount)],
+          ),
+        ),
+      ],
     );
   }
 }
