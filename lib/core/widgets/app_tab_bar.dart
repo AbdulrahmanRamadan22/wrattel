@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../theme/app_colors.dart';
 
 class AppTabBar extends StatelessWidget {
   const AppTabBar({
@@ -30,7 +30,7 @@ class AppTabBar extends StatelessWidget {
 
     return Container(
       margin: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 0),
-      padding: EdgeInsets.all(6.w),
+      padding: EdgeInsets.all(8.w),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(12.r),

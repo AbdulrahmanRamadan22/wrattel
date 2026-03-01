@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:wrattel/features/home/ui/widgets/filter_button.dart';
-import 'package:wrattel/features/home/ui/widgets/search_field.dart';
+import 'filter_button.dart';
+import 'search_field.dart';
 
 class AppSearchBar extends StatelessWidget {
   const AppSearchBar({

@@ -19,6 +19,9 @@ import '../../features/home/data/models/join_session_response.dart';
 import '../../features/home/data/models/leave_session_response.dart';
 import '../../features/home/data/models/ads_response.dart';
 import '../../features/home/data/models/tracks_response.dart';
+import '../../features/teacher/data/models/teachers_response.dart';
+import '../../features/teacher/data/models/favorites_response.dart';
+import '../../features/packages/data/models/user_packages_response.dart';
 import '../../features/packages/data/models/package_plan.dart';
 import 'api_constants.dart';
 
@@ -63,6 +66,20 @@ abstract class ApiServices {
   Future<TracksResponse> getTracks(
     @Query('page') int page,
     @Query('per_page') int perPage,
+  );
+
+  /// Get teachers with pagination and filters
+  @GET(ApiConstant.teachers)
+  Future<TeachersResponse> getTeachers(
+    @Query('page') int page,
+    @Query('per_page') int perPage,
+    @Query('search') String? name,
+    @Query('nationality') String? nationality,
+    @Query('language') String? language,
+    @Query('status') String? status,
+    @Query('riwaya') String? riwaya,
+    @Query('specialty_id') int? specialtyId,
+    @Query('rating') double? rating,
   );
 
   // ── Auth ───────────────────────────────────────────────────────────────────
@@ -117,4 +134,27 @@ abstract class ApiServices {
   /// Delete current user account
   @POST(ApiConstant.deleteAccount)
   Future<void> deleteAccount();
+
+  // ── Favorites ─────────────────────────────────────────────────────────────
+
+  /// Toggle favorite status for a teacher
+  @POST(ApiConstant.toggleFavorite)
+  @FormUrlEncoded()
+  Future<FavoriteToggleResponse> toggleFavorite(
+    @Field("teacher_id") int teacherId,
+  );
+
+  /// Get list of favorite teachers
+  @GET(ApiConstant.getFavorites)
+  Future<FavoritesResponse> getFavorites(
+    @Query('page') int page,
+    @Query('per_page') int perPage,
+  );
+
+  /// Get student's purchased packages and balance summary
+  @GET(ApiConstant.userPackages)
+  Future<UserPackagesResponse> getUserPackages(
+    @Query('page') int page,
+    @Query('per_page') int perPage,
+  );
 }

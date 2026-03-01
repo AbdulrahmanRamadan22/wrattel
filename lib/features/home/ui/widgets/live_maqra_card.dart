@@ -9,12 +9,32 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 
+import '../../logic/home_state.dart';
+import '../../../../core/widgets/app_shimmer.dart';
+ 
 class LiveMaqraCard extends StatelessWidget {
-  final SessionModel session;
-  const LiveMaqraCard({super.key, required this.session});
+  const LiveMaqraCard({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final cubit = context.read<HomeCubit>();
+    final sessions = cubit.sessions;
+
+    if (sessions.isEmpty && cubit.state is! GetAvailableSessionsLoading) {
+      return const SizedBox.shrink();
+    }
+
+    final displaySession = sessions.isEmpty
+        ? SessionModel(
+            id: 0,
+            title: 'مقرأة الفجر المباشرة',
+            teacherName: 'الشيخ منصور علي',
+            status: 'live',
+            startAt: DateTime.now().toIso8601String(),
+            isJoinable: false,
+          )
+        : sessions.first;
+
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       margin: EdgeInsets.symmetric(horizontal: 16.w),
@@ -33,9 +53,7 @@ class LiveMaqraCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Icon(
-              session.status == 'live'
-                  ? Icons.play_arrow_rounded
-                  : Icons.access_time_rounded,
+              displaySession.status == 'live' ? Icons.play_arrow_rounded : Icons.access_time_rounded,
               color: Colors.white,
               size: 24.sp,
             ),
@@ -46,7 +64,7 @@ class LiveMaqraCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  session.title ?? 'مقرأة الفجر المباشرة',
+                  displaySession.title ?? 'مقرأة الفجر المباشرة',
                   style: AppTextStyles.labelMedium.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -57,12 +75,12 @@ class LiveMaqraCard extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      session.teacherName ?? '',
+                      displaySession.teacherName ?? '',
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.textSecondaryColor,
                       ),
                     ),
-                    if (session.status == 'live') ...[
+                    if (displaySession.status == 'live') ...[
                       SizedBox(width: 4.w),
                       Container(
                         width: 8.w,
@@ -77,7 +95,7 @@ class LiveMaqraCard extends StatelessWidget {
                 ),
                 SizedBox(height: 2.h),
                 Text(
-                  '${session.startAt.formatToTime} - ${session.startAt.formatToDate}',
+                  '${displaySession.startAt.formatToTime} - ${displaySession.startAt.formatToDate}',
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.textSecondaryColor,
                     fontSize: 10.sp,
@@ -87,22 +105,18 @@ class LiveMaqraCard extends StatelessWidget {
             ),
           ),
           AppButton(
-            buttonText: session.isJoinable == true ? 'انضم' : 'انتظر',
-            onPressed: session.isJoinable == true
-                ? () => context.read<HomeCubit>().joinSession(session.id!)
+            buttonText: displaySession.isJoinable == true ? 'انضم' : 'انتظر',
+            onPressed: displaySession.isJoinable == true
+                ? () => context.read<HomeCubit>().joinSession(displaySession.id!)
                 : null,
             textStyle: AppTextStyles.buttonMedium.copyWith(
-              color: session.isJoinable == true
-                  ? AppColors.primaryColor
-                  : AppColors.textSecondaryColor,
+              color: displaySession.isJoinable == true ? AppColors.primaryColor : AppColors.textSecondaryColor,
               height: 1,
             ),
             buttonWidth: 80.w,
             buttonHeight: 32.h,
             verticalPadding: 0,
-            backgroundColor: session.isJoinable == true
-                ? AppColors.iconOnPrimary
-                : AppColors.borderColor,
+            backgroundColor: displaySession.isJoinable == true ? AppColors.iconOnPrimary : AppColors.borderColor,
             borderColor: AppColors.borderColor,
           ),
         ],
