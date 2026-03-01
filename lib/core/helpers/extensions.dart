@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart';
 
 extension Navigation on BuildContext {
   Future<dynamic> pushNamed(String routeName, {Object? arguments}) {
@@ -102,6 +103,30 @@ extension StringExtension on String? {
       result = result.replaceAll(english[i], arabic[i]);
     }
     return result;
+  }
+
+  /// Formats ISO date string to readable Arabic date (e.g., 28 فبراير 2026)
+  String get formatToDate {
+    if (this == null || this!.isEmpty) return "";
+    try {
+      final DateTime date = DateTime.parse(this!);
+      final String formatted = DateFormat('d MMMM y', 'ar').format(date);
+      return formatted.toArabicDigits;
+    } catch (e) {
+      return "";
+    }
+  }
+
+  /// Formats ISO date string to readable Arabic time (e.g., 04:51 م)
+  String get formatToTime {
+    if (this == null || this!.isEmpty) return "";
+    try {
+      final DateTime date = DateTime.parse(this!);
+      final String formatted = DateFormat('hh:mm a', 'ar').format(date);
+      return formatted.toArabicDigits;
+    } catch (e) {
+      return "";
+    }
   }
 }
 

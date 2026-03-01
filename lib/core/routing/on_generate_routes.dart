@@ -13,7 +13,10 @@ import 'package:wrattel/features/layout/ui/settings_screen.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
 import '../../features/auth/ui/screens/change_password_screen.dart';
 import '../../features/auth/ui/screens/register_otp_screen.dart';
+import '../../features/home/data/models/join_session_response.dart';
+import '../../features/home/logic/home_cubit.dart';
 import '../../features/home/ui/home_screen.dart';
+import '../../features/home/ui/voice_session_screen.dart';
 import '../../features/layout/ui/layout_screen.dart';
 import '../../features/onboarding/ui/onboarding_screen.dart';
 import '../../features/packages/ui/packages_screen.dart';
@@ -101,6 +104,23 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       return MaterialPageRoute(builder: (_) => TeachersScreen());
     case RoutesName.onBoardingScreen:
       return MaterialPageRoute(builder: (_) => OnboardingScreen());
+    case RoutesName.voiceSessionScreen:
+      final args = settings.arguments as Map<String, dynamic>;
+      final joinResponse = args['joinResponse'] as JoinSessionResponse;
+      final sessionId = args['sessionId'] as int;
+      final teacherName = args['teacherName'] as String?;
+      final teacherAvatar = args['teacherAvatar'] as String?;
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<HomeCubit>(),
+          child: VoiceSessionScreen(
+            joinResponse: joinResponse,
+            sessionId: sessionId,
+            teacherName: teacherName,
+            teacherAvatar: teacherAvatar,
+          ),
+        ),
+      );
     default:
       return null;
   }

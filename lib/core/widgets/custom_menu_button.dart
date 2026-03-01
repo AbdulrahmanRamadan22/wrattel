@@ -14,7 +14,7 @@ class CustomMenuButton extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(
         right: AppDimensions.paddingM.w,
-        top: AppDimensions.paddingXS.h,
+        top: 5.h,
         bottom: AppDimensions.paddingXS.h,
       ),
       child: GestureDetector(
@@ -27,7 +27,7 @@ class CustomMenuButton extends StatelessWidget {
           child: Icon(
             Icons.menu_rounded,
             color: AppColors.textOnPrimary,
-            size: 26.sp,
+            size: 20.sp,
           ),
         ),
       ),

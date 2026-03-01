@@ -1,0 +1,40 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'join_session_response.dart';
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+JoinSessionResponse _$JoinSessionResponseFromJson(Map<String, dynamic> json) =>
+    JoinSessionResponse(
+      status: json['status'] as bool?,
+      message: json['message'] as String?,
+      data: json['data'] == null
+          ? null
+          : JoinSessionData.fromJson(json['data'] as Map<String, dynamic>),
+    );
+
+Map<String, dynamic> _$JoinSessionResponseToJson(
+  JoinSessionResponse instance,
+) => <String, dynamic>{
+  'status': instance.status,
+  'message': instance.message,
+  'data': instance.data,
+};
+
+JoinSessionData _$JoinSessionDataFromJson(Map<String, dynamic> json) =>
+    JoinSessionData(
+      agoraToken: json['agora_token'] as String?,
+      channelName: json['channel_name'] as String?,
+      appId: json['app_id'] as String?,
+      uid: (json['uid'] as num?)?.toInt(),
+    );
+
+Map<String, dynamic> _$JoinSessionDataToJson(JoinSessionData instance) =>
+    <String, dynamic>{
+      'agora_token': instance.agoraToken,
+      'channel_name': instance.channelName,
+      'app_id': instance.appId,
+      'uid': instance.uid,
+    };

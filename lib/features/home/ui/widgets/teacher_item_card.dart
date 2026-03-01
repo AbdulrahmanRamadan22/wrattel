@@ -31,10 +31,7 @@ class TeacherItemCard extends StatelessWidget {
     return Container(
       width: 220.w,
       margin: EdgeInsets.only(left: 12.w),
-      padding: EdgeInsets.symmetric(
-        horizontal: 8.w,
-        vertical: 6.h,
-      ), // ✅ قلل الـ vertical
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 8.h),
 
       decoration: BoxDecoration(
         color: Colors.white,
@@ -46,7 +43,7 @@ class TeacherItemCard extends StatelessWidget {
         children: [
           Stack(
             children: [
-              CustomAvatar(radius: 24.r),
+              CustomAvatar(radius: 22.r),
               Positioned(
                 bottom: 2,
                 right: 2,
@@ -96,7 +93,6 @@ class TeacherItemCard extends StatelessWidget {
                       buttonHeight: 28.h,
                       borderRadius: 20,
                       verticalPadding: 0,
-                      
                     ),
                   ],
                 ),
