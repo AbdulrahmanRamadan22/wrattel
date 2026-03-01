@@ -23,11 +23,11 @@ class AppShimmer extends StatelessWidget {
       justifyMultiLineText: justifyMultiLineText,
       // subtle brand color for the background of skeleton items
       effect: ShimmerEffect(
-        baseColor: AppColors.primaryColor.withOpacity(0.12),
-        highlightColor: Colors.white.withOpacity(0.9),
+        baseColor: Colors.grey[200]!,
+        highlightColor: Colors.white,
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        duration: const Duration(milliseconds: 1500), 
+        duration: const Duration(seconds: 2), 
       ),
       child: child,
     );

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:wrattel/core/networking/api_factory.dart';
 import 'package:wrattel/core/networking/api_services.dart';
+import 'package:wrattel/core/networking/pusher_service.dart';
 import 'package:wrattel/features/auth/data/repos/auth_repo.dart';
 
 import '../../features/auth/logic/auth_cubit.dart';
@@ -10,12 +11,15 @@ import '../../features/packages/data/repos/packages_repo.dart';
 import '../../features/packages/logic/packages_cubit.dart';
 import '../../features/home/data/repo/home_repo.dart';
 import '../../features/home/logic/home_cubit.dart';
+import '../../features/teacher/data/repo/teacher_repo.dart';
+import '../../features/teacher/logic/teacher_cubit.dart';
 
 final getIt = GetIt.instance;
 Future<void> setupGetIt() async {
   // dio and ApiServices
   Dio dio = DioFactory.getDio();
   getIt.registerLazySingleton<ApiServices>(() => ApiServices(dio));
+  getIt.registerLazySingleton<PusherService>(() => PusherService());
 
   // auth
   getIt.registerLazySingleton<AuthRepo>(() => AuthRepo(getIt()));
@@ -29,4 +33,8 @@ Future<void> setupGetIt() async {
   // home
   getIt.registerLazySingleton<HomeRepo>(() => HomeRepo(getIt()));
   getIt.registerFactory<HomeCubit>(() => HomeCubit(getIt()));
+
+  // teacher
+  getIt.registerLazySingleton<TeacherRepo>(() => TeacherRepo(getIt()));
+  getIt.registerFactory<TeacherCubit>(() => TeacherCubit(getIt(), getIt()));
 }

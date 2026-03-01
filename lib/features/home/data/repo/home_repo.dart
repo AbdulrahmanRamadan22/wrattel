@@ -1,3 +1,5 @@
+import 'package:wrattel/features/packages/data/models/user_packages_response.dart';
+
 import '../../../../core/networking/api_error_handler.dart';
 import '../../../../core/networking/api_result.dart';
 import '../../../../core/networking/api_services.dart';
@@ -51,6 +53,15 @@ class HomeRepo {
   Future<ApiResult<TracksResponse>> getTracks(int page, int perPage) async {
     try {
       final response = await _apiServices.getTracks(page, perPage);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<UserPackagesResponse>> getUserPackages(int page, int perPage) async {
+    try {
+      final response = await _apiServices.getUserPackages(page, perPage);
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:wrattel/core/di/dependancy_ingection.dart';
 import 'package:wrattel/core/theme/app_dimensions.dart';
 import 'package:wrattel/features/home/logic/home_state.dart';
 import 'package:wrattel/features/home/ui/widgets/educational_tracks_list.dart';
@@ -8,14 +9,13 @@ import 'package:wrattel/features/home/ui/widgets/elite_teachers_list.dart';
 import 'package:wrattel/features/home/ui/widgets/promo_banner_page_view.dart';
 import 'package:wrattel/features/home/ui/widgets/section_header.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_shimmer.dart';
 import 'widgets/live_maqra_card.dart';
 import 'widgets/next_session_card.dart';
 import 'widgets/page_indicator.dart';
 import 'widgets/student_stats.dart';
 import '../logic/home_cubit.dart';
-import 'widgets/home_shimmer.dart';
 import '../data/models/available_sessions_response.dart';
-import '../../../core/di/dependancy_ingection.dart';
 import '../../../core/routing/routes_name.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -42,7 +42,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _homeCubit = getIt<HomeCubit>()
       ..getAvailableSessions()
       ..getAds()
-      ..getTracks();
+      ..getTracks()
+      ..getUserPackages();
     _promoPageController = PageController(
       viewportFraction: 1.0,
       initialPage: 300,
@@ -76,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _homeCubit.getAvailableSessions(),
       _homeCubit.getAds(),
       _homeCubit.getTracks(),
+      _homeCubit.getUserPackages(),
     ]);
     if (mounted) setState(() {});
   }
@@ -123,29 +125,19 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             child: BlocBuilder<HomeCubit, HomeState>(
               builder: (context, state) {
-                // Show shimmer during initial loading or if any core data is still being fetched for the first time
-                final bool isInitialLoad = state is HomeInitial || 
-                                          state is GetAvailableSessionsLoading || 
+                final bool isInitialLoading = state is HomeInitial || 
+                  (_homeCubit.sessions.isEmpty && _homeCubit.ads.isEmpty && _homeCubit.tracks.isEmpty);
+                
+                final bool isAnyLoading = state is GetAvailableSessionsLoading || 
                                           state is GetAdsLoading || 
-                                          state is GetTracksLoading;
-                                          
-                if (isInitialLoad) {
-                  return const HomeShimmer();
-                }
+                                          state is GetTracksLoading || 
+                                          state is JoinSessionLoading ||
+                                          isInitialLoading;
 
-                return switch (state) {
-                  GetAvailableSessionsSuccess(sessions: final sessions) =>
-                    _buildHomeScreenContent(sessions),
-                  JoinSessionSuccess(sessions: final sessions) =>
-                    _buildHomeScreenContent(sessions),
-                  LeaveSessionLoading() => 
-                    _buildHomeScreenContent(_homeCubit.sessions),
-                  LeaveSessionSuccess(sessions: final sessions) =>
-                    _buildHomeScreenContent(sessions),
-                  GetAdsSuccess() || GetTracksSuccess() =>
-                    _buildHomeScreenContent(_homeCubit.sessions),
-                  _ => _buildHomeScreenContent(_homeCubit.sessions),
-                };
+                return AppShimmer(
+                  isLoading: isAnyLoading,
+                  child: _buildHomeScreenContent(_homeCubit.sessions, state, isAnyLoading),
+                );
               },
             ),
           ),
@@ -154,7 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildHomeScreenContent(List<SessionModel> sessions) {
+  Widget _buildHomeScreenContent(List<SessionModel> sessions, HomeState state, bool isAnyLoading) {
     return CustomScrollView(
       key: const PageStorageKey<String>('home_scroll'),
       physics: const AlwaysScrollableScrollPhysics(
@@ -166,22 +158,21 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             const StudentStats(),
 
-            const NextSessionCard(
+            NextSessionCard(
               sheikhName: 'الشيخ منصور علي',
               sessionTime: '12:30 م',
+              isLoading: isAnyLoading && sessions.isEmpty,
             ),
           ],
         ),
 
         // Banner Section: Full width to permit professional "peek" carousel
         SliverToBoxAdapter(
-          child: _homeCubit.ads.isNotEmpty
-            ? PromoBannerPageView(
-                controller: _promoPageController,
-                onPageChanged: _onPromoPageChanged,
-                ads: _homeCubit.ads,
-              )
-            : SizedBox(height: 120.h), // Placeholder if empty to avoid layout jump
+          child: PromoBannerPageView(
+            controller: _promoPageController,
+            onPageChanged: _onPromoPageChanged,
+            ads: _homeCubit.ads,
+          ),
         ),
 
         // Bottom Section: Indicators & Rest of page (with 16 padding)
@@ -190,10 +181,8 @@ class _HomeScreenState extends State<HomeScreen> {
           sliver: SliverList.list(
             children: [
               Center(child: PageIndicator(currentPromoPage: _currentPromoPage)),
-              if (sessions.isNotEmpty) ...[
-                SizedBox(height: 16.h),
-                LiveMaqraCard(session: sessions.first),
-              ],
+              SizedBox(height: 16.h),
+              const LiveMaqraCard(),
               SizedBox(height: 8.h),
               SectionHeader(
                 title: 'المسارات التعليمية',

@@ -36,7 +36,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
   static const List<NavItemModel> _navItems = [
     NavItemModel(icon: Icons.home_rounded,           label: 'الرئيسية'),
     NavItemModel(icon: Icons.person_search_rounded,  label: 'المعلمون'),
-    NavItemModel(icon: Icons.calendar_today_rounded, label: 'جدولي'),
+    NavItemModel(icon: Icons.book_online_rounded,   label: 'الحجوزات'),
     NavItemModel(icon: Icons.mic_external_on_rounded,label: 'المقرأة'),
     NavItemModel(icon: Icons.video_call_rounded,     label: 'جلساتي'),
     NavItemModel(icon: Icons.group_rounded,          label: 'التابعين'),

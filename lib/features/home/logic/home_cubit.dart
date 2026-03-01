@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/features/home/data/models/available_sessions_response.dart';
 import 'package:wrattel/features/home/data/models/ads_response.dart';
 import 'package:wrattel/features/home/data/models/tracks_response.dart';
+import 'package:wrattel/features/packages/data/models/user_packages_response.dart';
 import '../../../../core/networking/api_result.dart';
 import '../data/repo/home_repo.dart';
 import 'home_state.dart';
@@ -15,6 +16,8 @@ class HomeCubit extends Cubit<HomeState> {
   List<SessionModel> sessions = [];
   List<AdModel> ads = [];
   List<TrackModel> tracks = [];
+  
+  PackageSummary? packageSummary;
 
   Future<void> getAvailableSessions() async {
     if (isClosed) return;
@@ -99,6 +102,23 @@ class HomeCubit extends Cubit<HomeState> {
         emit(GetTracksSuccess(tracks));
       case Failure(error: final error):
         emit(GetTracksFailure(error));
+    }
+  }
+
+  Future<void> getUserPackages({int page = 1, int perPage = 5}) async {
+    if (isClosed) return;
+    emit(const GetUserPackagesLoading());
+    
+    final result = await _homeRepo.getUserPackages(page, perPage);
+    
+    if (isClosed) return;
+    
+    switch (result) {
+      case Success(data: final response):
+        packageSummary = response.summary;
+        emit(GetUserPackagesSuccess(response));
+      case Failure(error: final error):
+        emit(GetUserPackagesFailure(error));
     }
   }
 }

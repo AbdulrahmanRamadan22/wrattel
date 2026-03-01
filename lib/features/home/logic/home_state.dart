@@ -1,3 +1,5 @@
+import 'package:wrattel/features/packages/data/models/user_packages_response.dart';
+
 import '../../../../core/networking/api_error_model.dart';
 import '../data/models/available_sessions_response.dart';
 import '../data/models/join_session_response.dart';
@@ -88,4 +90,18 @@ final class GetTracksSuccess extends HomeState {
 final class GetTracksFailure extends HomeState {
   final ApiErrorModel error;
   const GetTracksFailure(this.error);
+}
+// ── User Packages & Balance ──────────────────────────────────────────────────
+final class GetUserPackagesLoading extends HomeState {
+  const GetUserPackagesLoading();
+}
+
+final class GetUserPackagesSuccess extends HomeState {
+  final UserPackagesResponse response;
+  const GetUserPackagesSuccess(this.response);
+}
+
+final class GetUserPackagesFailure extends HomeState {
+  final ApiErrorModel error;
+  const GetUserPackagesFailure(this.error);
 }
