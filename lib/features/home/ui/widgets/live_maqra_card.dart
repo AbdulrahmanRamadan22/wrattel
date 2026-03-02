@@ -10,7 +10,6 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 
 import '../../logic/home_state.dart';
-import '../../../../core/widgets/app_shimmer.dart';
  
 class LiveMaqraCard extends StatelessWidget {
   const LiveMaqraCard({super.key});

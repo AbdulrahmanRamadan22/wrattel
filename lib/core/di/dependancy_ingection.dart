@@ -13,6 +13,8 @@ import '../../features/home/data/repo/home_repo.dart';
 import '../../features/home/logic/home_cubit.dart';
 import '../../features/teacher/data/repo/teacher_repo.dart';
 import '../../features/teacher/logic/teacher_cubit.dart';
+import '../../features/booking/data/repo/booking_repo.dart';
+import '../../features/booking/logic/booking_cubit.dart';
 
 final getIt = GetIt.instance;
 Future<void> setupGetIt() async {
@@ -37,4 +39,8 @@ Future<void> setupGetIt() async {
   // teacher
   getIt.registerLazySingleton<TeacherRepo>(() => TeacherRepo(getIt()));
   getIt.registerFactory<TeacherCubit>(() => TeacherCubit(getIt(), getIt()));
+
+  // booking
+  getIt.registerLazySingleton<BookingRepo>(() => BookingRepo(getIt()));
+  getIt.registerFactory<BookingCubit>(() => BookingCubit(getIt()));
 }

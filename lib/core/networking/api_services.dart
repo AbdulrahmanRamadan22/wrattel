@@ -23,6 +23,7 @@ import '../../features/teacher/data/models/teachers_response.dart';
 import '../../features/teacher/data/models/favorites_response.dart';
 import '../../features/packages/data/models/user_packages_response.dart';
 import '../../features/packages/data/models/package_plan.dart';
+import '../../features/booking/data/models/booking_response.dart';
 import 'api_constants.dart';
 
 part 'api_services.g.dart';
@@ -154,6 +155,13 @@ abstract class ApiServices {
   /// Get student's purchased packages and balance summary
   @GET(ApiConstant.userPackages)
   Future<UserPackagesResponse> getUserPackages(
+    @Query('page') int page,
+    @Query('per_page') int perPage,
+  );
+
+  /// Get student's bookings
+  @GET(ApiConstant.myBookings)
+  Future<BookingResponse> getMyBookings(
     @Query('page') int page,
     @Query('per_page') int perPage,
   );

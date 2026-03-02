@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/core/di/dependancy_ingection.dart';
 import 'package:wrattel/features/auth/logic/auth_cubit.dart';
+import 'package:wrattel/features/booking/ui/booking_screen.dart';
 import 'package:wrattel/features/layout/ui/widgets/bottom_nav_bar.dart';
 import 'package:wrattel/features/layout/ui/widgets/message_fab.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
@@ -22,14 +23,13 @@ class _LayoutScreenState extends State<LayoutScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _selectedIndex = 0;
 
-  // ─── Screens ─────────────────────────────────────────────
+  // Tracks which tabs have been visited (lazy loading)
+  final Set<int> _visitedTabs = {0};
+
   static const List<Widget> _screens = [
     HomeScreen(),
     TeachersScreen(),
-    // ScheduleScreen(),
-    // QuranScreen(),
-    // MySessionsScreen(),
-    // FollowersScreen(),
+    BookingScreen(),
   ];
 
   // ─── Nav Items ───────────────────────────────────────────
@@ -39,7 +39,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
     NavItemModel(icon: Icons.book_online_rounded,   label: 'الحجوزات'),
     NavItemModel(icon: Icons.mic_external_on_rounded,label: 'المقرأة'),
     NavItemModel(icon: Icons.video_call_rounded,     label: 'جلساتي'),
-    NavItemModel(icon: Icons.group_rounded,          label: 'التابعين'),
+    // NavItemModel(icon: Icons.group_rounded,          label: 'التابعين'),
   ];
 
   void _onItemTapped(int index) => setState(() => _selectedIndex = index);

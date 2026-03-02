@@ -32,5 +32,6 @@ class ApiConstant {
   static const String toggleFavorite = 'student/favorites/toggle';
   static const String getFavorites = 'student/favorites';
   static const String userPackages = 'student/user-packages';
+  static const String myBookings = 'student/my-bookings';
   
 }
