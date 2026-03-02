@@ -187,11 +187,15 @@ class TeachersScreen extends StatelessWidget {
   }
 
   void _showFilterBottomSheet(BuildContext context) {
+    final cubit = context.read<TeacherCubit>();
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (_) => const FilterBottomSheet(),
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: const FilterBottomSheet(),
+      ),
     );
   }
 }

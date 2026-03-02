@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../logic/home_cubit.dart';
-import '../../logic/home_state.dart';
-import '../../../../core/widgets/app_shimmer.dart';
 import 'package:wrattel/features/home/data/models/ads_response.dart';
 
 import 'promo_banner_item.dart';
