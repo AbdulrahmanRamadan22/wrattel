@@ -54,6 +54,14 @@ TeacherModelPublic _$TeacherModelPublicFromJson(Map<String, dynamic> json) =>
           .toList(),
       experienceYears: (json['experience_years'] as num?)?.toInt(),
       about: json['about'] as String?,
+      profileData: json['profile_data'] == null
+          ? null
+          : ProfileData.fromJson(json['profile_data'] as Map<String, dynamic>),
+      applicationData: json['application_data'] == null
+          ? null
+          : ApplicationData.fromJson(
+              json['application_data'] as Map<String, dynamic>,
+            ),
     );
 
 Map<String, dynamic> _$TeacherModelPublicToJson(TeacherModelPublic instance) =>
@@ -69,7 +77,94 @@ Map<String, dynamic> _$TeacherModelPublicToJson(TeacherModelPublic instance) =>
       'specialties': instance.specialties,
       'experience_years': instance.experienceYears,
       'about': instance.about,
+      'profile_data': instance.profileData,
+      'application_data': instance.applicationData,
     };
+
+ProfileData _$ProfileDataFromJson(Map<String, dynamic> json) => ProfileData(
+  id: (json['id'] as num?)?.toInt(),
+  userId: (json['user_id'] as num?)?.toInt(),
+  teacherApplicationId: (json['teacher_application_id'] as num?)?.toInt(),
+  minutes: (json['minutes'] as num?)?.toInt(),
+  salary: json['salary'] as String?,
+  profilePhotoPath: json['profile_photo_path'] as String?,
+  isOnline: (json['is_online'] as num?)?.toInt(),
+);
+
+Map<String, dynamic> _$ProfileDataToJson(ProfileData instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'user_id': instance.userId,
+      'teacher_application_id': instance.teacherApplicationId,
+      'minutes': instance.minutes,
+      'salary': instance.salary,
+      'profile_photo_path': instance.profilePhotoPath,
+      'is_online': instance.isOnline,
+    };
+
+ApplicationData _$ApplicationDataFromJson(Map<String, dynamic> json) =>
+    ApplicationData(
+      id: (json['id'] as num?)?.toInt(),
+      fullName: json['full_name'] as String?,
+      gender: json['gender'] as String?,
+      email: json['email'] as String?,
+      phone: json['phone'] as String?,
+      originCountry: json['origin_country'] as String?,
+      residenceLocation: json['residence_location'] as String?,
+      qualification: json['qualification'] as String?,
+      languages: (json['languages'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList(),
+      experienceYears: (json['experience_years'] as num?)?.toInt(),
+      workHours: (json['work_hours'] as num?)?.toInt(),
+      onlineExperience: json['online_experience'] as String?,
+      internetQuality: json['internet_quality'] as String?,
+      techSkills: json['tech_skills'] as String?,
+      ijazasText: json['ijazas_text'] as String?,
+      status: json['status'] as String?,
+      tracks: (json['tracks'] as List<dynamic>?)
+          ?.map((e) => Track.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$ApplicationDataToJson(ApplicationData instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'full_name': instance.fullName,
+      'gender': instance.gender,
+      'email': instance.email,
+      'phone': instance.phone,
+      'origin_country': instance.originCountry,
+      'residence_location': instance.residenceLocation,
+      'qualification': instance.qualification,
+      'languages': instance.languages,
+      'experience_years': instance.experienceYears,
+      'work_hours': instance.workHours,
+      'online_experience': instance.onlineExperience,
+      'internet_quality': instance.internetQuality,
+      'tech_skills': instance.techSkills,
+      'ijazas_text': instance.ijazasText,
+      'status': instance.status,
+      'tracks': instance.tracks,
+    };
+
+Track _$TrackFromJson(Map<String, dynamic> json) => Track(
+  id: (json['id'] as num?)?.toInt(),
+  name: json['name'] as String?,
+  description: json['description'] as String?,
+  targetGroup: json['target_group'] as String?,
+  marketingValue: json['marketing_value'] as String?,
+  status: json['status'] as String?,
+);
+
+Map<String, dynamic> _$TrackToJson(Track instance) => <String, dynamic>{
+  'id': instance.id,
+  'name': instance.name,
+  'description': instance.description,
+  'target_group': instance.targetGroup,
+  'marketing_value': instance.marketingValue,
+  'status': instance.status,
+};
 
 Specialty _$SpecialtyFromJson(Map<String, dynamic> json) =>
     Specialty(id: (json['id'] as num?)?.toInt(), name: json['name'] as String?);

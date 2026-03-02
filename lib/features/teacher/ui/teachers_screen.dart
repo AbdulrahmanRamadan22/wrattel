@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wrattel/core/di/dependancy_ingection.dart';
 import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
+import 'package:wrattel/features/teacher/ui/widgets/teacher_card.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import 'package:wrattel/core/widgets/app_search_bar.dart';
 import '../../../core/widgets/app_tab_bar.dart';
-import 'widgets/teacher_card.dart';
+// import 'widgets/teacher_card.dart';
 import 'widgets/teacher_shimmer.dart';
 import '../data/models/teachers_response.dart';
 
@@ -38,14 +38,7 @@ class TeacherListView extends StatelessWidget {
         final t = teachers[index];
         final cubit = context.read<TeacherCubit>();
         return TeacherCard(
-          name: t.name ?? '',
-          specialty: t.specialties?.isNotEmpty == true
-              ? t.specialties!.first.name!
-              : '',
-          rating: 4.8,
-          imageUrl: t.photoUrl ?? '',
-          nationality: t.country ?? '',
-          isOnline: t.isOnline ?? false,
+          teacher: t,
           isFavorite: cubit.isFavorite(t.id ?? 0),
           onFavoriteToggle: () => cubit.toggleFavorite(t.id ?? 0),
         );
@@ -124,9 +117,7 @@ class TeachersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => getIt<TeacherCubit>()..getTeachers(),
-      child: DefaultTabController(
+    return DefaultTabController(
         length: 3,
         child: Column(
           children: [
@@ -182,8 +173,7 @@ class TeachersScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 
   void _showFilterBottomSheet(BuildContext context) {

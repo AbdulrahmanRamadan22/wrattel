@@ -8,6 +8,8 @@ import '../models/join_session_response.dart';
 import '../models/leave_session_response.dart';
 import '../models/ads_response.dart';
 import '../models/tracks_response.dart';
+import '../../../teacher/data/models/start_call_response.dart';
+import '../../../teacher/data/models/end_call_response.dart';
 
 class HomeRepo {
   final ApiServices _apiServices;
@@ -62,6 +64,24 @@ class HomeRepo {
   Future<ApiResult<UserPackagesResponse>> getUserPackages(int page, int perPage) async {
     try {
       final response = await _apiServices.getUserPackages(page, perPage);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<StartCallResponse>> startCall(int teacherId) async {
+    try {
+      final response = await _apiServices.startCall(teacherId);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<EndCallResponse>> endCall(int callId) async {
+    try {
+      final response = await _apiServices.endCall(callId);
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

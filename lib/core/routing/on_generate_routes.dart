@@ -10,7 +10,11 @@ import 'package:wrattel/features/auth/ui/screens/login_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/register_email_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/reset_password_screen.dart';
 import 'package:wrattel/features/layout/ui/settings_screen.dart';
+import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
+import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
+import 'package:wrattel/features/teacher/ui/teacher_profile_screen.dart';
+import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import '../../features/auth/ui/screens/change_password_screen.dart';
 import '../../features/auth/ui/screens/register_otp_screen.dart';
 import '../../features/home/data/models/join_session_response.dart';
@@ -97,11 +101,30 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
     case RoutesName.packagesScreen:
       return MaterialPageRoute(builder: (_) => const PackagesScreen());
     case RoutesName.layoutScreen:
-      return MaterialPageRoute(builder: (_) => LayoutScreen());
+      final initialIndex = settings.arguments as int? ?? 0;
+      return MaterialPageRoute(builder: (_) => LayoutScreen(initialIndex: initialIndex));
     case RoutesName.homeScreen:
       return MaterialPageRoute(builder: (_) => HomeScreen());
     case RoutesName.teacherScreen:
       return MaterialPageRoute(builder: (_) => TeachersScreen());
+    case RoutesName.teacherProfileScreen:
+      final args = settings.arguments as Map<String, dynamic>;
+      final teacher = args['teacher'] as TeacherModelPublic;
+      final cubit = args['cubit'] as TeacherCubit;
+      final initialTabIndex = args['initialTabIndex'] as int? ?? 0;
+      return MaterialPageRoute(
+        builder: (_) => MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: cubit),
+            BlocProvider.value(value: getIt<BookingCubit>()),
+            BlocProvider.value(value: getIt<HomeCubit>()),
+          ],
+          child: TeacherProfileScreen(
+            teacher: teacher,
+            initialTabIndex: initialTabIndex,
+          ),
+        ),
+      );
     case RoutesName.onBoardingScreen:
       return MaterialPageRoute(builder: (_) => OnboardingScreen());
     case RoutesName.voiceSessionScreen:
@@ -110,6 +133,8 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       final sessionId = args['sessionId'] as int;
       final teacherName = args['teacherName'] as String?;
       final teacherAvatar = args['teacherAvatar'] as String?;
+      final isVideo = args['isVideo'] as bool? ?? false;
+      final isPrivateCall = args['isPrivateCall'] as bool? ?? false;
       return MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: getIt<HomeCubit>(),
@@ -118,6 +143,8 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
             sessionId: sessionId,
             teacherName: teacherName,
             teacherAvatar: teacherAvatar,
+            isVideo: isVideo,
+            isPrivateCall: isPrivateCall,
           ),
         ),
       );

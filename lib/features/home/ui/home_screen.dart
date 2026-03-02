@@ -1,23 +1,22 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:wrattel/core/di/dependancy_ingection.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/core/theme/app_dimensions.dart';
-import 'package:wrattel/features/home/logic/home_state.dart';
-import 'package:wrattel/features/home/ui/widgets/educational_tracks_list.dart';
-import 'package:wrattel/features/home/ui/widgets/elite_teachers_list.dart';
-import 'package:wrattel/features/home/ui/widgets/promo_banner_page_view.dart';
-import 'package:wrattel/features/home/ui/widgets/section_header.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/app_shimmer.dart';
+import 'package:wrattel/core/widgets/app_shimmer.dart';
+import 'package:wrattel/core/routing/routes_name.dart';
+import '../logic/home_cubit.dart';
+import '../logic/home_state.dart';
+import '../data/models/available_sessions_response.dart';
+import 'widgets/educational_tracks_list.dart';
+import 'widgets/elite_teachers_list.dart';
+import 'widgets/promo_banner_page_view.dart';
+import 'widgets/section_header.dart';
 import 'widgets/live_maqra_card.dart';
 import 'widgets/next_session_card.dart';
 import 'widgets/page_indicator.dart';
 import 'widgets/student_stats.dart';
-import '../logic/home_cubit.dart';
-import '../data/models/available_sessions_response.dart';
-import '../../../core/routing/routes_name.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -39,11 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _homeCubit = getIt<HomeCubit>()
-      ..getAvailableSessions()
-      ..getAds()
-      ..getTracks()
-      ..getUserPackages();
+    _homeCubit = context.read<HomeCubit>();
     _promoPageController = PageController(
       viewportFraction: 1.0,
       initialPage: 300,
@@ -84,62 +79,59 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: _homeCubit,
-      child: SafeArea(
-        top: false,
-        child: RefreshIndicator(
-          onRefresh: _handleRefresh,
-          color: AppColors.primaryColor,
-          backgroundColor: Colors.white,
-          child: BlocListener<HomeCubit, HomeState>(
-            listener: (context, state) {
-              if (state is JoinSessionLoading) {
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (context) => const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.primaryColor,
-                    ),
+    return SafeArea(
+      top: false,
+      child: RefreshIndicator(
+        onRefresh: _handleRefresh,
+        color: AppColors.primaryColor,
+        backgroundColor: Colors.white,
+        child: BlocListener<HomeCubit, HomeState>(
+          listener: (context, state) {
+            if (state is JoinSessionLoading) {
+              showDialog(
+                context: context,
+                barrierDismissible: false,
+                builder: (context) => const Center(
+                  child: CircularProgressIndicator(
+                    color: AppColors.primaryColor,
                   ),
-                );
-              } else if (state is JoinSessionSuccess) {
-                Navigator.of(context).pop(); // Close loading dialog
-                Navigator.pushNamed(
-                  context,
-                  RoutesName.voiceSessionScreen,
-                  arguments: {
-                    'joinResponse': state.response,
-                    'sessionId': _homeCubit.lastJoinedSessionId ?? 0,
-                    'teacherName': state.sessions.firstWhere((s) => s.id == _homeCubit.lastJoinedSessionId).teacherName,
-                    'teacherAvatar': state.sessions.firstWhere((s) => s.id == _homeCubit.lastJoinedSessionId).teacherAvatar,
-                  },
-                );
-              } else if (state is JoinSessionFailure) {
-                Navigator.of(context).pop(); // Close loading dialog
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(state.error.getErrorMessage())),
-                );
-              }
-            },
-            child: BlocBuilder<HomeCubit, HomeState>(
-              builder: (context, state) {
-                final bool isInitialLoading = state is HomeInitial || 
-                  (_homeCubit.sessions.isEmpty && _homeCubit.ads.isEmpty && _homeCubit.tracks.isEmpty);
-                
-                final bool isAnyLoading = state is GetAvailableSessionsLoading || 
-                                          state is GetAdsLoading || 
-                                          state is GetTracksLoading || 
-                                          state is JoinSessionLoading ||
-                                          isInitialLoading;
+                ),
+              );
+            } else if (state is JoinSessionSuccess) {
+              Navigator.of(context).pop(); // Close loading dialog
+              Navigator.pushNamed(
+                context,
+                RoutesName.voiceSessionScreen,
+                arguments: {
+                  'joinResponse': state.response,
+                  'sessionId': _homeCubit.lastJoinedSessionId ?? 0,
+                  'teacherName': state.sessions.firstWhere((s) => s.id == _homeCubit.lastJoinedSessionId).teacherName,
+                  'teacherAvatar': state.sessions.firstWhere((s) => s.id == _homeCubit.lastJoinedSessionId).teacherAvatar,
+                },
+              );
+            } else if (state is JoinSessionFailure) {
+              Navigator.of(context).pop(); // Close loading dialog
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(state.error.getErrorMessage())),
+              );
+            }
+          },
+          child: BlocBuilder<HomeCubit, HomeState>(
+            builder: (context, state) {
+              final bool isInitialLoading = state is HomeInitial || 
+                (_homeCubit.sessions.isEmpty && _homeCubit.ads.isEmpty && _homeCubit.tracks.isEmpty);
+              
+              final bool isAnyLoading = state is GetAvailableSessionsLoading || 
+                                        state is GetAdsLoading || 
+                                        state is GetTracksLoading || 
+                                        state is JoinSessionLoading ||
+                                        isInitialLoading;
 
-                return AppShimmer(
-                  isLoading: isAnyLoading,
-                  child: _buildHomeScreenContent(_homeCubit.sessions, state, isAnyLoading),
-                );
-              },
-            ),
+              return AppShimmer(
+                isLoading: isAnyLoading,
+                child: _buildHomeScreenContent(_homeCubit.sessions, state, isAnyLoading),
+              );
+            },
           ),
         ),
       ),

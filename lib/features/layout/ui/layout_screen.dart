@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/core/di/dependancy_ingection.dart';
 import 'package:wrattel/features/auth/logic/auth_cubit.dart';
+import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/booking/ui/booking_screen.dart';
+import 'package:wrattel/features/home/logic/home_cubit.dart';
 import 'package:wrattel/features/layout/ui/widgets/bottom_nav_bar.dart';
 import 'package:wrattel/features/layout/ui/widgets/message_fab.dart';
+import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
+import 'package:wrattel/features/home/logic/home_state.dart';
+import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/custom_app_bar.dart';
 import '../../home/ui/home_screen.dart';
@@ -13,7 +18,8 @@ import '../data/nav_item_model.dart';
 import 'widgets/drawer/student_drawer.dart';
 
 class LayoutScreen extends StatefulWidget {
-  const LayoutScreen({super.key});
+  final int initialIndex;
+  const LayoutScreen({super.key, this.initialIndex = 0});
 
   @override
   State<LayoutScreen> createState() => _LayoutScreenState();
@@ -21,10 +27,24 @@ class LayoutScreen extends StatefulWidget {
 
 class _LayoutScreenState extends State<LayoutScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  int _selectedIndex = 0;
+  late int _selectedIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.initialIndex;
+    _visitedTabs.add(_selectedIndex);
+    
+    // Initial data load for specific tabs
+    if (_selectedIndex == 1) {
+      getIt<TeacherCubit>().getTeachers();
+    } else if (_selectedIndex == 2) {
+      getIt<BookingCubit>().getBookings(isRefresh: true);
+    }
+  }
 
   // Tracks which tabs have been visited (lazy loading)
-  final Set<int> _visitedTabs = {0};
+  final Set<int> _visitedTabs = {};
 
   static const List<Widget> _screens = [
     HomeScreen(),
@@ -42,30 +62,93 @@ class _LayoutScreenState extends State<LayoutScreen> {
     // NavItemModel(icon: Icons.group_rounded,          label: 'التابعين'),
   ];
 
-  void _onItemTapped(int index) => setState(() => _selectedIndex = index);
+  void _onItemTapped(int index, BuildContext context) {
+    setState(() {
+      _selectedIndex = index;
+      _visitedTabs.add(index);
+    });
+
+    // Lazy load data for the selected tab
+    if (index == 0) {
+      final homeCubit = context.read<HomeCubit>();
+      if (!homeCubit.isHomeDataLoaded) {
+        homeCubit.initHomeData();
+      }
+    } else if (index == 1) {
+      final teacherCubit = context.read<TeacherCubit>();
+      if (!teacherCubit.isLoaded) {
+        teacherCubit.getTeachers();
+      }
+    } else if (index == 2) {
+      final bookingCubit = context.read<BookingCubit>();
+      if (!bookingCubit.isLoaded) {
+        bookingCubit.getBookings(isRefresh: true);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: getIt<AuthCubit>(),
-      child: Scaffold(
-      key: _scaffoldKey,
-      drawer: const StudentDrawer(),
-      appBar: CustomAppBar(
-        title: _selectedIndex == 0 ? null : _navItems[_selectedIndex].label,
-        isHome: _selectedIndex == 0,
-        onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: getIt<AuthCubit>()),
+        BlocProvider.value(value: getIt<HomeCubit>()..initHomeData()), // Load home by default
+        BlocProvider.value(value: getIt<TeacherCubit>()),
+        BlocProvider.value(value: getIt<BookingCubit>()),
+      ],
+      child: Builder( // Added Builder to get context with providers
+        builder: (context) => Scaffold(
+          key: _scaffoldKey,
+          drawer: const StudentDrawer(),
+          appBar: CustomAppBar(
+            title: _selectedIndex == 0 ? null : _navItems[_selectedIndex].label,
+            isHome: _selectedIndex == 0,
+            onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
+          ),
+          backgroundColor: AppColors.backgroundColor,
+          extendBody: false,
+          floatingActionButton: MessageFab(),
+          body: MultiBlocListener(
+            listeners: [
+              BlocListener<HomeCubit, HomeState>(
+                listener: (context, state) {
+                  if (state is StartCallSuccess) {
+                    Navigator.pushNamed(
+                      context,
+                      RoutesName.voiceSessionScreen,
+                      arguments: {
+                        'joinResponse': state.response.toJoinSessionResponse(),
+                        'sessionId': state.response.data?.callId ?? 0,
+                        'teacherName': state.teacherName,
+                        'teacherAvatar': state.teacherPhoto,
+                        'isVideo': state.isVideo,
+                        'isPrivateCall': true,
+                      },
+                    );
+                  } else if (state is StartCallFailure) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(state.error.getErrorMessage()),
+                        backgroundColor: AppColors.errorColor,
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
+            child: IndexedStack(index: _selectedIndex, children: _screens),
+          ),
+          bottomNavigationBar: BottomNavBar(
+            selectedIndex: _selectedIndex,
+            items: _navItems,
+            onItemTapped: (index) {
+              if (_selectedIndex == index) return;
+              _onItemTapped(index, context);
+            },
+          ),
+        ),
       ),
-      backgroundColor: AppColors.backgroundColor,
-      extendBody: false,
-      floatingActionButton: MessageFab(),
-      body: IndexedStack(index: _selectedIndex, children: _screens),
-      bottomNavigationBar: BottomNavBar(
-        selectedIndex: _selectedIndex,
-        items: _navItems,
-        onItemTapped: _onItemTapped,
-      ),
-    ));
+    );
   }
 }
 
