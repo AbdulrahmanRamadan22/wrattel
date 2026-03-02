@@ -34,13 +34,13 @@ Future<void> setupGetIt() async {
 
   // home
   getIt.registerLazySingleton<HomeRepo>(() => HomeRepo(getIt()));
-  getIt.registerFactory<HomeCubit>(() => HomeCubit(getIt()));
+  getIt.registerLazySingleton<HomeCubit>(() => HomeCubit(getIt()));
 
   // teacher
   getIt.registerLazySingleton<TeacherRepo>(() => TeacherRepo(getIt()));
-  getIt.registerFactory<TeacherCubit>(() => TeacherCubit(getIt(), getIt()));
+  getIt.registerLazySingleton<TeacherCubit>(() => TeacherCubit(getIt(), getIt()));
 
   // booking
   getIt.registerLazySingleton<BookingRepo>(() => BookingRepo(getIt()));
-  getIt.registerFactory<BookingCubit>(() => BookingCubit(getIt()));
+  getIt.registerLazySingleton<BookingCubit>(() => BookingCubit(getIt()));
 }

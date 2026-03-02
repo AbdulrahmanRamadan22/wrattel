@@ -34,6 +34,8 @@ class TeacherCubit extends Cubit<TeacherState> {
     _favoriteIds = _teacherRepo.getLocalFavoriteIds();
   }
 
+  bool isLoaded = false;
+
   void initPusher() {
     _pusherService.initPusher(
       apiKey: 'YOUR_PUSHER_KEY', 
@@ -73,6 +75,7 @@ class TeacherCubit extends Cubit<TeacherState> {
 
       switch (result) {
         case Success(data: final response):
+          isLoaded = true;
           _allTeachersMaster.clear();
           _allTeachersMaster.addAll(response.data?.teachers ?? []);
           _applyLocalFilters();

@@ -24,6 +24,11 @@ import '../../features/teacher/data/models/favorites_response.dart';
 import '../../features/packages/data/models/user_packages_response.dart';
 import '../../features/packages/data/models/package_plan.dart';
 import '../../features/booking/data/models/booking_response.dart';
+import '../../features/booking/data/models/teacher_availability_response.dart';
+import '../../features/booking/data/models/book_slot_response.dart';
+import '../../features/booking/data/models/join_call_response.dart';
+import '../../features/teacher/data/models/start_call_response.dart';
+import '../../features/teacher/data/models/end_call_response.dart';
 import 'api_constants.dart';
 
 part 'api_services.g.dart';
@@ -158,11 +163,45 @@ abstract class ApiServices {
     @Query('page') int page,
     @Query('per_page') int perPage,
   );
-
   /// Get student's bookings
   @GET(ApiConstant.myBookings)
   Future<BookingResponse> getMyBookings(
     @Query('page') int page,
     @Query('per_page') int perPage,
+  );
+
+  /// Get teacher's available slots
+  @GET(ApiConstant.teacherAvailableSlots)
+  Future<TeacherAvailabilityResponse> getTeacherAvailableSlots(
+    @Path("id") int id,
+    @Query('page') int page,
+    @Query('per_page') int perPage,
+  );
+
+  /// Book a slot
+  @POST(ApiConstant.bookSlot)
+  @FormUrlEncoded()
+  Future<BookSlotResponse> bookSlot(
+    @Field("slot_id") int slotId,
+  );
+
+  /// Join a scheduled call
+  @POST(ApiConstant.joinScheduledCall)
+  @FormUrlEncoded()
+  Future<JoinCallResponse> joinScheduledCall(
+    @Field("call_session_id") int callSessionId,
+  );
+
+  /// Start a direct call to a teacher
+  @POST(ApiConstant.startCall)
+  @FormUrlEncoded()
+  Future<StartCallResponse> startCall(
+    @Field("teacher_id") int teacherId,
+  );
+
+  /// End a direct call
+  @POST(ApiConstant.endCall)
+  Future<EndCallResponse> endCall(
+    @Path("id") int callId,
   );
 }

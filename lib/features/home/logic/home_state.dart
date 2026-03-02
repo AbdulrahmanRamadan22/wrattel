@@ -6,6 +6,8 @@ import '../data/models/join_session_response.dart';
 import '../data/models/leave_session_response.dart';
 import '../data/models/ads_response.dart';
 import '../data/models/tracks_response.dart';
+import '../../teacher/data/models/start_call_response.dart';
+import '../../teacher/data/models/end_call_response.dart';
 
 sealed class HomeState {
   const HomeState();
@@ -104,4 +106,41 @@ final class GetUserPackagesSuccess extends HomeState {
 final class GetUserPackagesFailure extends HomeState {
   final ApiErrorModel error;
   const GetUserPackagesFailure(this.error);
+}
+
+// ── Private Call ────────────────────────────────────────────────────────────
+final class StartCallLoading extends HomeState {
+  const StartCallLoading();
+}
+
+final class StartCallSuccess extends HomeState {
+  final StartCallResponse response;
+  final String? teacherName;
+  final String? teacherPhoto;
+  final bool isVideo;
+  const StartCallSuccess({
+    required this.response,
+    this.teacherName,
+    this.teacherPhoto,
+    this.isVideo = false,
+  });
+}
+
+final class StartCallFailure extends HomeState {
+  final ApiErrorModel error;
+  const StartCallFailure(this.error);
+}
+
+final class EndCallLoading extends HomeState {
+  const EndCallLoading();
+}
+
+final class EndCallSuccess extends HomeState {
+  final EndCallResponse response;
+  const EndCallSuccess(this.response);
+}
+
+final class EndCallFailure extends HomeState {
+  final ApiErrorModel error;
+  const EndCallFailure(this.error);
 }
