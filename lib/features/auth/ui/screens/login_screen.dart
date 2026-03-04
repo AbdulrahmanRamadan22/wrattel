@@ -96,7 +96,7 @@ class _LoginBlocListener extends StatelessWidget {
           context.pop(); // dismiss loading
           context.read<UserGlobalCubit>().updateUser(
             name: state.response.data.user.name,
-            photo: state.response.data.profile.profilePhotoPath ?? '',
+            photo: state.response.data.profile.profilePhotoUrl ?? '',
             gender: state.response.data.profile.gender,
           );
           context.pushReplacementNamed(RoutesName.layoutScreen);

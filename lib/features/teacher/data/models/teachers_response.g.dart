@@ -44,6 +44,12 @@ TeacherModelPublic _$TeacherModelPublicFromJson(Map<String, dynamic> json) =>
       name: json['name'] as String?,
       photoUrl: json['photo_url'] as String?,
       isOnline: json['is_online'] as bool?,
+      rating: json['rating'] as num?,
+      reviewsCount: (json['reviews_count'] as num?)?.toInt(),
+      studentsCount: (json['students_count'] as num?)?.toInt(),
+      callsCount: (json['calls_count'] as num?)?.toInt(),
+      slotsCount: (json['slots_count'] as num?)?.toInt(),
+      sessionsCount: (json['sessions_count'] as num?)?.toInt(),
       qualification: json['qualification'] as String?,
       country: json['country'] as String?,
       languages: (json['languages'] as List<dynamic>?)
@@ -54,6 +60,9 @@ TeacherModelPublic _$TeacherModelPublicFromJson(Map<String, dynamic> json) =>
           .toList(),
       experienceYears: (json['experience_years'] as num?)?.toInt(),
       about: json['about'] as String?,
+      userData: json['user_data'] == null
+          ? null
+          : UserData.fromJson(json['user_data'] as Map<String, dynamic>),
       profileData: json['profile_data'] == null
           ? null
           : ProfileData.fromJson(json['profile_data'] as Map<String, dynamic>),
@@ -71,15 +80,42 @@ Map<String, dynamic> _$TeacherModelPublicToJson(TeacherModelPublic instance) =>
       'name': instance.name,
       'photo_url': instance.photoUrl,
       'is_online': instance.isOnline,
+      'rating': instance.rating,
+      'reviews_count': instance.reviewsCount,
+      'students_count': instance.studentsCount,
+      'calls_count': instance.callsCount,
+      'slots_count': instance.slotsCount,
+      'sessions_count': instance.sessionsCount,
       'qualification': instance.qualification,
       'country': instance.country,
       'languages': instance.languages,
       'specialties': instance.specialties,
       'experience_years': instance.experienceYears,
       'about': instance.about,
+      'user_data': instance.userData,
       'profile_data': instance.profileData,
       'application_data': instance.applicationData,
     };
+
+UserData _$UserDataFromJson(Map<String, dynamic> json) => UserData(
+  id: (json['id'] as num?)?.toInt(),
+  name: json['name'] as String?,
+  email: json['email'] as String?,
+  emailVerifiedAt: json['email_verified_at'] as String?,
+  role: json['role'] as String?,
+  createdAt: json['created_at'] as String?,
+  updatedAt: json['updated_at'] as String?,
+);
+
+Map<String, dynamic> _$UserDataToJson(UserData instance) => <String, dynamic>{
+  'id': instance.id,
+  'name': instance.name,
+  'email': instance.email,
+  'email_verified_at': instance.emailVerifiedAt,
+  'role': instance.role,
+  'created_at': instance.createdAt,
+  'updated_at': instance.updatedAt,
+};
 
 ProfileData _$ProfileDataFromJson(Map<String, dynamic> json) => ProfileData(
   id: (json['id'] as num?)?.toInt(),
@@ -87,8 +123,15 @@ ProfileData _$ProfileDataFromJson(Map<String, dynamic> json) => ProfileData(
   teacherApplicationId: (json['teacher_application_id'] as num?)?.toInt(),
   minutes: (json['minutes'] as num?)?.toInt(),
   salary: json['salary'] as String?,
-  profilePhotoPath: json['profile_photo_path'] as String?,
   isOnline: (json['is_online'] as num?)?.toInt(),
+  createdAt: json['created_at'] as String?,
+  updatedAt: json['updated_at'] as String?,
+  ratingsAvgRating: json['ratings_avg_rating'],
+  ratingsCount: (json['ratings_count'] as num?)?.toInt(),
+  averageRating: json['average_rating'] as num?,
+  user: json['user'] == null
+      ? null
+      : UserData.fromJson(json['user'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$ProfileDataToJson(ProfileData instance) =>
@@ -98,13 +141,19 @@ Map<String, dynamic> _$ProfileDataToJson(ProfileData instance) =>
       'teacher_application_id': instance.teacherApplicationId,
       'minutes': instance.minutes,
       'salary': instance.salary,
-      'profile_photo_path': instance.profilePhotoPath,
       'is_online': instance.isOnline,
+      'created_at': instance.createdAt,
+      'updated_at': instance.updatedAt,
+      'ratings_avg_rating': instance.ratingsAvgRating,
+      'ratings_count': instance.ratingsCount,
+      'average_rating': instance.averageRating,
+      'user': instance.user,
     };
 
 ApplicationData _$ApplicationDataFromJson(Map<String, dynamic> json) =>
     ApplicationData(
       id: (json['id'] as num?)?.toInt(),
+      userId: (json['user_id'] as num?)?.toInt(),
       fullName: json['full_name'] as String?,
       gender: json['gender'] as String?,
       email: json['email'] as String?,
@@ -121,6 +170,8 @@ ApplicationData _$ApplicationDataFromJson(Map<String, dynamic> json) =>
       internetQuality: json['internet_quality'] as String?,
       techSkills: json['tech_skills'] as String?,
       ijazasText: json['ijazas_text'] as String?,
+      videoPath: json['video_path'] as String?,
+      photoPath: json['photo_path'] as String?,
       status: json['status'] as String?,
       tracks: (json['tracks'] as List<dynamic>?)
           ?.map((e) => Track.fromJson(e as Map<String, dynamic>))
@@ -144,6 +195,9 @@ Map<String, dynamic> _$ApplicationDataToJson(ApplicationData instance) =>
       'internet_quality': instance.internetQuality,
       'tech_skills': instance.techSkills,
       'ijazas_text': instance.ijazasText,
+      'video_path': instance.videoPath,
+      'photo_path': instance.photoPath,
+      'user_id': instance.userId,
       'status': instance.status,
       'tracks': instance.tracks,
     };

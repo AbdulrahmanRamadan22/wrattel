@@ -21,7 +21,7 @@ class UserInfo extends StatelessWidget {
               style: AppTextStyles.labelSmall.copyWith(height: 1.2),
             ),
             Text(
-              state.userName.isNotEmpty ? state.userName : 'زائر',
+              state.userName.isNotEmpty ? state.userName.split(' ').first : 'زائر',
               style: AppTextStyles.labelLarge.copyWith(
                 fontWeight: FontWeight.w700,
                 height: 1.2,

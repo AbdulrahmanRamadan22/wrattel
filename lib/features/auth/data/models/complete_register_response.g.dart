@@ -76,7 +76,7 @@ RegisteredProfile _$RegisteredProfileFromJson(Map<String, dynamic> json) =>
       qualification: json['qualification'] as String?,
       professionalStatus: json['professional_status'] as String?,
       gender: json['gender'] as String,
-      profilePhotoPath: json['profile_photo_path'] as String?,
+      profilePhotoUrl: json['profile_photo_url'] as String?,
       createdAt: json['created_at'] as String,
       updatedAt: json['updated_at'] as String,
     );
@@ -91,7 +91,7 @@ Map<String, dynamic> _$RegisteredProfileToJson(RegisteredProfile instance) =>
       'qualification': instance.qualification,
       'professional_status': instance.professionalStatus,
       'gender': instance.gender,
-      'profile_photo_path': instance.profilePhotoPath,
+      'profile_photo_url': instance.profilePhotoUrl,
       'created_at': instance.createdAt,
       'updated_at': instance.updatedAt,
     };

@@ -33,6 +33,11 @@ class TeacherSlotsSuccess extends BookingState {
   TeacherSlotsSuccess({required this.calendar, this.pagination});
 }
 
+class TeacherSlotsError extends BookingState {
+  final ApiErrorModel errorModel;
+  TeacherSlotsError(this.errorModel);
+}
+
 // Booking Action
 class BookSlotLoading extends BookingState {}
 

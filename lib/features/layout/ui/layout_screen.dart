@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/core/di/dependancy_ingection.dart';
 import 'package:wrattel/features/auth/logic/auth_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
@@ -7,8 +8,11 @@ import 'package:wrattel/features/booking/ui/booking_screen.dart';
 import 'package:wrattel/features/home/logic/home_cubit.dart';
 import 'package:wrattel/features/layout/ui/widgets/bottom_nav_bar.dart';
 import 'package:wrattel/features/layout/ui/widgets/message_fab.dart';
+import 'package:wrattel/features/quran_recitation/logic/quran_recitation_state.dart';
+import 'package:wrattel/features/quran_recitation/ui/live_maqra_screen.dart';
 import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
+import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.dart';
 import 'package:wrattel/features/home/logic/home_state.dart';
 import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
@@ -36,10 +40,15 @@ class _LayoutScreenState extends State<LayoutScreen> {
     _visitedTabs.add(_selectedIndex);
     
     // Initial data load for specific tabs
-    if (_selectedIndex == 1) {
+    if (_selectedIndex == 0) {
+      getIt<HomeCubit>().initHomeData();
+      getIt<QuranRecitationCubit>().getSessions();
+    } else if (_selectedIndex == 1) {
       getIt<TeacherCubit>().getTeachers();
     } else if (_selectedIndex == 2) {
       getIt<BookingCubit>().getBookings(isRefresh: true);
+    } else if (_selectedIndex == 3) {
+      getIt<QuranRecitationCubit>().getSessions();
     }
   }
 
@@ -50,6 +59,9 @@ class _LayoutScreenState extends State<LayoutScreen> {
     HomeScreen(),
     TeachersScreen(),
     BookingScreen(),
+    QuranRecitationScreen(),
+    
+    // MessagesScreen(),
   ];
 
   // ─── Nav Items ───────────────────────────────────────────
@@ -79,12 +91,17 @@ class _LayoutScreenState extends State<LayoutScreen> {
       if (!teacherCubit.isLoaded) {
         teacherCubit.getTeachers();
       }
-    } else if (index == 2) {
-      final bookingCubit = context.read<BookingCubit>();
-      if (!bookingCubit.isLoaded) {
-        bookingCubit.getBookings(isRefresh: true);
+      } else if (index == 2) {
+        final bookingCubit = context.read<BookingCubit>();
+        if (!bookingCubit.isLoaded) {
+          bookingCubit.getBookings(isRefresh: true);
+        }
+      } else if (index == 3) {
+        final quranCubit = context.read<QuranRecitationCubit>();
+        if (!quranCubit.isLoaded) {
+          quranCubit.getSessions();
+        }
       }
-    }
   }
 
   @override
@@ -92,9 +109,10 @@ class _LayoutScreenState extends State<LayoutScreen> {
     return MultiBlocProvider(
       providers: [
         BlocProvider.value(value: getIt<AuthCubit>()),
-        BlocProvider.value(value: getIt<HomeCubit>()..initHomeData()), // Load home by default
+        BlocProvider.value(value: getIt<HomeCubit>()),
         BlocProvider.value(value: getIt<TeacherCubit>()),
         BlocProvider.value(value: getIt<BookingCubit>()),
+        BlocProvider.value(value: getIt<QuranRecitationCubit>()),
       ],
       child: Builder( // Added Builder to get context with providers
         builder: (context) => Scaffold(
@@ -130,6 +148,68 @@ class _LayoutScreenState extends State<LayoutScreen> {
                       SnackBar(
                         content: Text(state.error.getErrorMessage()),
                         backgroundColor: AppColors.errorColor,
+                      ),
+                    );
+                  }
+                },
+              ),
+              BlocListener<QuranRecitationCubit, QuranRecitationState>(
+                listener: (context, state) {
+                  if (state is JoinSessionLoading) {
+                    showDialog(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (context) => const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.primaryColor,
+                        ),
+                      ),
+                    );
+                  } else if (state is JoinSessionSuccess) {
+                    Navigator.of(context).pop(); // Close loading dialog
+                    Navigator.pushNamed(
+                      context,
+                      RoutesName.voiceSessionScreen,
+                      arguments: {
+                        'joinResponse': state.response,
+                        'sessionId': context.read<QuranRecitationCubit>().lastJoinedSessionId ?? 0,
+                        'teacherName': state.sessions
+                            .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId)
+                            .teacherName,
+                        'teacherAvatar': state.sessions
+                            .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId)
+                            .teacherAvatar,
+                      },
+                    );
+                  } else if (state is JoinSessionFailure) {
+                    Navigator.of(context).pop(); // Close loading dialog
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Row(
+                          children: [
+                            const Icon(Icons.info_outline_rounded, color: Colors.white),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: Text(
+                                state.error.message ?? 'حدث خطأ ما',
+                                style: TextStyle(
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: 'Cairo',
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        backgroundColor: Colors.redAccent.withValues(alpha: 0.9),
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16.r),
+                        ),
+                        margin: EdgeInsets.all(16.w),
+                        elevation: 8,
+                        duration: const Duration(seconds: 3),
                       ),
                     );
                   }

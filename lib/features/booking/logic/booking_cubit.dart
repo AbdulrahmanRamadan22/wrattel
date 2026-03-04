@@ -66,7 +66,7 @@ class BookingCubit extends Cubit<BookingState> {
           pagination: data.data?.pagination,
         ));
       case Failure(:final error):
-        emit(BookingError(error));
+        emit(TeacherSlotsError(error));
     }
   }
 

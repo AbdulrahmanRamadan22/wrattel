@@ -16,6 +16,7 @@ class TeacherAvailabilityResponse {
 
 @JsonSerializable()
 class AvailabilityData {
+  @JsonKey(fromJson: _calendarFromJson)
   final Map<String, List<Slot>>? calendar;
   final AvailabilityPagination? pagination;
 
@@ -23,6 +24,21 @@ class AvailabilityData {
 
   factory AvailabilityData.fromJson(Map<String, dynamic> json) =>
       _$AvailabilityDataFromJson(json);
+
+  static Map<String, List<Slot>>? _calendarFromJson(dynamic json) {
+    if (json == null || json is List) return {};
+    if (json is Map) {
+      return json.map(
+        (k, e) => MapEntry(
+          k.toString(),
+          (e as List<dynamic>)
+              .map((e) => Slot.fromJson(e as Map<String, dynamic>))
+              .toList(),
+        ),
+      );
+    }
+    return {};
+  }
 }
 
 @JsonSerializable()

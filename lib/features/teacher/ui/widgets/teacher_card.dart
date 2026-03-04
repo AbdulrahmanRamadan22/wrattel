@@ -35,43 +35,46 @@ class TeacherCard extends StatelessWidget {
           },
         );
       },
-      borderRadius: BorderRadius.circular(16.r),
+      borderRadius: BorderRadius.circular(20.r),
       child: Container(
-        margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
-        padding: EdgeInsets.all(12.w),
+        margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
         decoration: BoxDecoration(
           color: AppColors.surfaceColor,
-          borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(color: AppColors.borderColor, width: 1.2),
-          boxShadow: const [
+          borderRadius: BorderRadius.circular(20.r),
+          border: Border.all(color: AppColors.borderColor.withValues(alpha: 0.5), width: 1),
+          boxShadow: [
             BoxShadow(
-              color: Color(0x14808080),
-              blurRadius: 20,
-              offset: Offset(0, 8),
-              spreadRadius: 2,
-            ),
-            BoxShadow(
-              color: Color(0x0D808080),
-              blurRadius: 4,
-              offset: Offset(0, 2),
+              color: AppColors.primaryColor.withValues(alpha: 0.06),
+              blurRadius: 24,
+              offset: const Offset(0, 12),
+              spreadRadius: -4,
             ),
           ],
         ),
-        child: Column(
-          children: [
-            TeacherCardHeader(
-              teacher: teacher,
-              isFavorite: isFavorite,
-              onFavoriteToggle: onFavoriteToggle,
-            ),
-            SizedBox(height: 12.h),
-            CallButtonsRow(teacher: teacher),
-            SizedBox(height: 12.h),
-            TeacherCardFooter(
-              rating: 4.8, // Default or real if available
-              teacher: teacher,
-            ),
-          ],
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20.r),
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.all(14.w),
+                child: Column(
+                  children: [
+                    TeacherCardHeader(
+                      teacher: teacher,
+                      isFavorite: isFavorite,
+                      onFavoriteToggle: onFavoriteToggle,
+                    ),
+                    SizedBox(height: 16.h),
+                    CallButtonsRow(teacher: teacher),
+                  ],
+                ),
+              ),
+              TeacherCardFooter(
+                rating: teacher.rating?.toDouble() ?? 0.0,
+                teacher: teacher,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -95,24 +98,33 @@ class TeacherCardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         TeacherAvatar(
             imageUrl: teacher.photoUrl ?? '',
             isOnline: teacher.isOnline ?? false),
-        SizedBox(width: 10.w),
+        SizedBox(width: 14.w),
         Expanded(
           child: TeacherInfo(teacher: teacher),
         ),
-        GestureDetector(
-          onTap: onFavoriteToggle,
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: EdgeInsets.all(4.w),
-            child: Icon(
-              isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              color: isFavorite ? AppColors.errorColor : AppColors.iconSecondary,
-              size: 20.sp,
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onFavoriteToggle,
+            customBorder: const CircleBorder(),
+            child: Container(
+              padding: EdgeInsets.all(8.w),
+              decoration: BoxDecoration(
+                color: isFavorite 
+                    ? AppColors.errorColor.withValues(alpha: 0.1) 
+                    : AppColors.dividerColor.withValues(alpha: 0.3),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                color: isFavorite ? AppColors.errorColor : AppColors.iconSecondary,
+                size: 22.sp,
+              ),
             ),
           ),
         ),
@@ -138,30 +150,38 @@ class TeacherAvatar extends StatelessWidget {
     return Stack(
       children: [
         Container(
-          width: 48.w,
-          height: 48.w,
+          width: 56.w,
+          height: 56.w,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14.r),
-            image: DecorationImage(
-              image: NetworkImage(imageUrl),
-              fit: BoxFit.cover,
+            borderRadius: BorderRadius.circular(18.r),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18.r),
+            child: imageUrl.isNotEmpty
+              ? Image.network(imageUrl, fit: BoxFit.cover)
+              : Image.asset('assets/images/default_avatar.jpg', fit: BoxFit.cover),
+          ),
+        ),
+        Positioned(
+          bottom: 2,
+          right: 2,
+          child: Container(
+            width: 14.w,
+            height: 14.w,
+            decoration: BoxDecoration(
+              color: isOnline ? AppColors.successColor : Colors.grey[400],
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2.5),
             ),
           ),
         ),
-        if (isOnline)
-          Positioned(
-            bottom: 0,
-            right: 0,
-            child: Container(
-              width: 11.w,
-              height: 11.w,
-              decoration: BoxDecoration(
-                color: AppColors.successColor,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2),
-              ),
-            ),
-          ),
       ],
     );
   }
@@ -181,8 +201,9 @@ class TeacherInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     String specialty = teacher.specialties != null && teacher.specialties!.isNotEmpty
         ? teacher.specialties!.first.name ?? ''
-        : '';
-    bool isOnline = teacher.isOnline ?? false;
+        : (teacher.applicationData?.tracks != null && teacher.applicationData!.tracks!.isNotEmpty 
+            ? teacher.applicationData!.tracks!.first.name ?? '' 
+            : '');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,36 +214,30 @@ class TeacherInfo extends StatelessWidget {
               child: Text(
                 teacher.name ?? '',
                 style: AppTextStyles.labelMedium.copyWith(
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w800,
                   color: AppColors.textPrimaryColor,
+                  fontFamily: 'Cairo',
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            SizedBox(width: 4.w),
+            SizedBox(width: 6.w),
             NationalityBadge(nationality: teacher.country ?? ''),
           ],
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 4.h),
         Text(
           specialty,
-          style: AppTextStyles.bodySmall.copyWith(fontSize: 10.sp),
+          style: AppTextStyles.bodySmall.copyWith(
+            fontSize: 11.sp,
+            color: AppColors.primaryColor,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Cairo',
+          ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-        ),
-        SizedBox(height: 1.h),
-        Text(
-          isOnline ? 'متصل الآن' : 'غير متصل حالياً',
-          style: AppTextStyles.overline.copyWith(
-            fontSize: 9.sp,
-            letterSpacing: 0,
-            color: isOnline
-                ? AppColors.successColor
-                : AppColors.textSecondaryColor,
-            fontWeight: FontWeight.w500,
-          ),
         ),
       ],
     );
@@ -241,16 +256,16 @@ class NationalityBadge extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
       decoration: BoxDecoration(
-        color: AppColors.lightMint,
-        borderRadius: BorderRadius.circular(4.r),
+        color: AppColors.dividerColor.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(6.r),
       ),
       child: Text(
-        nationality,
+        nationality.toUpperCase(),
         style: AppTextStyles.overline.copyWith(
-          fontSize: 8.sp,
-          color: AppColors.primaryColor,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0,
+          fontSize: 9.sp,
+          color: AppColors.textSecondaryColor,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.5,
         ),
       ),
     );
@@ -269,8 +284,9 @@ class CallButtonsRow extends StatelessWidget {
       children: [
         Expanded(
           child: CallButtonWidget(
-            label: 'اتصال مرئي',
-            icon: Icons.videocam_outlined,
+            label: 'فيديو',
+            icon: Icons.videocam_rounded,
+            color: AppColors.primaryColor,
             onPressed: () {
               context.read<HomeCubit>().startCall(
                 teacherId: teacher.id ?? 0,
@@ -281,11 +297,12 @@ class CallButtonsRow extends StatelessWidget {
             },
           ),
         ),
-        SizedBox(width: 8.w),
+        SizedBox(width: 10.w),
         Expanded(
           child: CallButtonWidget(
-            label: 'اتصال صوتي',
-            icon: Icons.phone_outlined,
+            label: 'صوت',
+            icon: Icons.mic_rounded,
+            color: const Color(0xFF10B981), // Emerald
             onPressed: () {
               context.read<HomeCubit>().startCall(
                 teacherId: teacher.id ?? 0,
@@ -304,40 +321,47 @@ class CallButtonsRow extends StatelessWidget {
 class CallButtonWidget extends StatelessWidget {
   final String label;
   final IconData icon;
+  final Color color;
   final VoidCallback onPressed;
 
   const CallButtonWidget({
     super.key,
     required this.label,
     required this.icon,
+    required this.color,
     required this.onPressed,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onPressed,
-      borderRadius: BorderRadius.circular(12.r),
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 6.h),
-        decoration: BoxDecoration(
-          color: AppColors.lightMint,
-          borderRadius: BorderRadius.circular(12.r),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              label,
-              style: AppTextStyles.labelSmall.copyWith(
-                fontSize: 10.sp,
-                color: AppColors.primaryColor,
-                fontWeight: FontWeight.w600,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(14.r),
+        child: Container(
+          padding: EdgeInsets.symmetric(vertical: 10.h),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(color: color.withValues(alpha: 0.15), width: 1),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: color, size: 18.sp),
+              SizedBox(width: 8.w),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  color: color,
+                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Cairo',
+                ),
               ),
-            ),
-            SizedBox(width: 5.w),
-            Icon(icon, color: AppColors.primaryColor, size: 15.sp),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -358,44 +382,67 @@ class TeacherCardFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        RatingRow(rating: rating),
-        BookButton(teacher: teacher),
-      ],
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+      decoration: BoxDecoration(
+        color: AppColors.dividerColor.withValues(alpha: 0.15),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          RatingRow(teacher: teacher),
+          BookButton(teacher: teacher),
+        ],
+      ),
     );
   }
 }
 
 class RatingRow extends StatelessWidget {
-  final double rating;
+  final TeacherModelPublic teacher;
 
-  const RatingRow({super.key, required this.rating});
+  const RatingRow({super.key, required this.teacher});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(Icons.star_rounded, color: AppColors.accentColor, size: 15.sp),
-        SizedBox(width: 3.w),
-        Text(
-          rating.toStringAsFixed(1),
-          style: AppTextStyles.labelSmall.copyWith(
-            fontSize: 11.sp,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimaryColor,
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+          decoration: BoxDecoration(
+            color: Colors.amber.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(8.r),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.star_rounded, color: Colors.amber, size: 16.sp),
+              SizedBox(width: 4.w),
+              Text(
+                teacher.rating?.toDouble().toStringAsFixed(1) ?? '0.0',
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w900,
+                  color: const Color(0xFF92400E), // Amber-900
+                ),
+              ),
+            ],
           ),
         ),
+        SizedBox(width: 10.w),
         Container(
-          margin: EdgeInsets.symmetric(horizontal: 6.w),
-          height: 10.h,
           width: 1,
+          height: 14.h,
           color: AppColors.dividerColor,
         ),
+        SizedBox(width: 10.w),
         Text(
-          '120 طالب',
-          style: AppTextStyles.bodySmall.copyWith(fontSize: 10.sp),
+          '${teacher.studentsCount ?? 0} طالب',
+          style: TextStyle(
+            fontSize: 11.sp,
+            color: AppColors.textSecondaryColor,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Cairo',
+          ),
         ),
       ],
     );
@@ -408,38 +455,55 @@ class BookButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () {
-        Navigator.pushNamed(
-          context,
-          RoutesName.teacherProfileScreen,
-          arguments: {
-            'teacher': teacher,
-            'cubit': context.read<TeacherCubit>(),
-            'initialTabIndex': 1,
-          },
-        );
-      },
-      borderRadius: BorderRadius.circular(10.r),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
-        decoration: BoxDecoration(
-          color: AppColors.primaryColor,
-          borderRadius: BorderRadius.circular(10.r),
-        ),
-        child: Row(
-          children: [
-            Text(
-              'حجز موعد',
-              style: AppTextStyles.buttonSmall.copyWith(fontSize: 10.sp),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          Navigator.pushNamed(
+            context,
+            RoutesName.teacherProfileScreen,
+            arguments: {
+              'teacher': teacher,
+              'cubit': context.read<TeacherCubit>(),
+              'initialTabIndex': 1,
+            },
+          );
+        },
+        borderRadius: BorderRadius.circular(12.r),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [AppColors.primaryColor, AppColors.greenLight],
             ),
-            SizedBox(width: 4.w),
-            Icon(
-              Icons.calendar_today_outlined,
-              color: AppColors.iconOnPrimary,
-              size: 13.sp,
-            ),
-          ],
+            borderRadius: BorderRadius.circular(12.r),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primaryColor.withValues(alpha: 0.2),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Text(
+                'حجز موعد',
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Cairo',
+                ),
+              ),
+              SizedBox(width: 6.w),
+              Icon(
+                Icons.calendar_today_rounded,
+                color: Colors.white,
+                size: 13.sp,
+              ),
+            ],
+          ),
         ),
       ),
     );

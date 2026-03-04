@@ -50,6 +50,7 @@ SessionModel _$SessionModelFromJson(Map<String, dynamic> json) => SessionModel(
   endAt: json['end_at'] as String?,
   durationMinutes: (json['duration_minutes'] as num?)?.toInt(),
   isJoinable: json['is_joinable'] as bool?,
+  participantsCount: (json['participants_count'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$SessionModelToJson(SessionModel instance) =>
@@ -63,4 +64,5 @@ Map<String, dynamic> _$SessionModelToJson(SessionModel instance) =>
       'end_at': instance.endAt,
       'duration_minutes': instance.durationMinutes,
       'is_joinable': instance.isJoinable,
+      'participants_count': instance.participantsCount,
     };
