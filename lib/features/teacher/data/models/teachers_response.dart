@@ -35,6 +35,17 @@ class TeacherModelPublic {
   final String? photoUrl;
   @JsonKey(name: 'is_online')
   final bool? isOnline;
+  final num? rating;
+  @JsonKey(name: 'reviews_count')
+  final int? reviewsCount;
+  @JsonKey(name: 'students_count')
+  final int? studentsCount;
+  @JsonKey(name: 'calls_count')
+  final int? callsCount;
+  @JsonKey(name: 'slots_count')
+  final int? slotsCount;
+  @JsonKey(name: 'sessions_count')
+  final int? sessionsCount;
   final String? qualification;
   final String? country;
   final List<String>? languages;
@@ -42,6 +53,8 @@ class TeacherModelPublic {
   @JsonKey(name: 'experience_years')
   final int? experienceYears;
   final String? about;
+  @JsonKey(name: 'user_data')
+  final UserData? userData;
   @JsonKey(name: 'profile_data')
   final ProfileData? profileData;
   @JsonKey(name: 'application_data')
@@ -53,18 +66,52 @@ class TeacherModelPublic {
     this.name,
     this.photoUrl,
     this.isOnline,
+    this.rating,
+    this.reviewsCount,
+    this.studentsCount,
+    this.callsCount,
+    this.slotsCount,
+    this.sessionsCount,
     this.qualification,
     this.country,
     this.languages,
     this.specialties,
     this.experienceYears,
     this.about,
+    this.userData,
     this.profileData,
     this.applicationData,
   });
 
   factory TeacherModelPublic.fromJson(Map<String, dynamic> json) =>
       _$TeacherModelPublicFromJson(json);
+}
+
+@JsonSerializable()
+class UserData {
+  final int? id;
+  final String? name;
+  final String? email;
+  @JsonKey(name: 'email_verified_at')
+  final String? emailVerifiedAt;
+  final String? role;
+  @JsonKey(name: 'created_at')
+  final String? createdAt;
+  @JsonKey(name: 'updated_at')
+  final String? updatedAt;
+
+  UserData({
+    this.id,
+    this.name,
+    this.email,
+    this.emailVerifiedAt,
+    this.role,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory UserData.fromJson(Map<String, dynamic> json) =>
+      _$UserDataFromJson(json);
 }
 
 @JsonSerializable()
@@ -76,10 +123,19 @@ class ProfileData {
   final int? teacherApplicationId;
   final int? minutes;
   final String? salary;
-  @JsonKey(name: 'profile_photo_path')
-  final String? profilePhotoPath;
   @JsonKey(name: 'is_online')
   final int? isOnline;
+  @JsonKey(name: 'created_at')
+  final String? createdAt;
+  @JsonKey(name: 'updated_at')
+  final String? updatedAt;
+  @JsonKey(name: 'ratings_avg_rating')
+  final dynamic ratingsAvgRating;
+  @JsonKey(name: 'ratings_count')
+  final int? ratingsCount;
+  @JsonKey(name: 'average_rating')
+  final num? averageRating;
+  final UserData? user;
 
   ProfileData({
     this.id,
@@ -87,8 +143,14 @@ class ProfileData {
     this.teacherApplicationId,
     this.minutes,
     this.salary,
-    this.profilePhotoPath,
+    
     this.isOnline,
+    this.createdAt,
+    this.updatedAt,
+    this.ratingsAvgRating,
+    this.ratingsCount,
+    this.averageRating,
+    this.user,
   });
 
   factory ProfileData.fromJson(Map<String, dynamic> json) =>
@@ -122,11 +184,18 @@ class ApplicationData {
   final String? techSkills;
   @JsonKey(name: 'ijazas_text')
   final String? ijazasText;
+  @JsonKey(name: 'video_path')
+  final String? videoPath;
+  @JsonKey(name: 'photo_path')
+  final String? photoPath;
+  @JsonKey(name: 'user_id')
+  final int? userId;
   final String? status;
   final List<Track>? tracks;
 
   ApplicationData({
     this.id,
+    this.userId,
     this.fullName,
     this.gender,
     this.email,
@@ -141,6 +210,8 @@ class ApplicationData {
     this.internetQuality,
     this.techSkills,
     this.ijazasText,
+    this.videoPath,
+    this.photoPath,
     this.status,
     this.tracks,
   });

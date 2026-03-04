@@ -88,8 +88,8 @@ class RegisteredProfile {
 
   final String gender;
 
-  @JsonKey(name: 'profile_photo_path')
-  final String? profilePhotoPath;
+  @JsonKey(name: 'profile_photo_url')
+  final String? profilePhotoUrl;
 
   @JsonKey(name: 'created_at')
   final String createdAt;
@@ -106,7 +106,7 @@ class RegisteredProfile {
     this.qualification,
     this.professionalStatus,
     required this.gender,
-    this.profilePhotoPath,
+    this.profilePhotoUrl,
     required this.createdAt,
     required this.updatedAt,
   });

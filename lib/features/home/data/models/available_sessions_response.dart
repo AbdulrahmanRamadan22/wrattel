@@ -44,6 +44,9 @@ class SessionModel {
   @JsonKey(name: 'is_joinable')
   final bool? isJoinable;
 
+  @JsonKey(name: 'participants_count')
+  final int? participantsCount;
+
   SessionModel({
     this.id,
     this.title,
@@ -54,7 +57,11 @@ class SessionModel {
     this.endAt,
     this.durationMinutes,
     this.isJoinable,
+    this.participantsCount,
   });
+
+  int? get duration => durationMinutes;
+  String? get startTime => startAt;
 
   factory SessionModel.fromJson(Map<String, dynamic> json) =>
       _$SessionModelFromJson(json);

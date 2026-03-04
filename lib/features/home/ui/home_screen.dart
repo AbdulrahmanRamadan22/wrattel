@@ -6,6 +6,8 @@ import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/core/theme/app_dimensions.dart';
 import 'package:wrattel/core/widgets/app_shimmer.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
+import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.dart';
+import '../../quran_recitation/logic/quran_recitation_state.dart';
 import '../logic/home_cubit.dart';
 import '../logic/home_state.dart';
 import '../data/models/available_sessions_response.dart';
@@ -69,7 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _handleRefresh() async {
     await Future.wait([
-      _homeCubit.getAvailableSessions(),
+      context.read<QuranRecitationCubit>().getSessions(isRefresh: true),
       _homeCubit.getAds(),
       _homeCubit.getTracks(),
       _homeCubit.getUserPackages(),
@@ -85,51 +87,36 @@ class _HomeScreenState extends State<HomeScreen> {
         onRefresh: _handleRefresh,
         color: AppColors.primaryColor,
         backgroundColor: Colors.white,
-        child: BlocListener<HomeCubit, HomeState>(
-          listener: (context, state) {
-            if (state is JoinSessionLoading) {
-              showDialog(
-                context: context,
-                barrierDismissible: false,
-                builder: (context) => const Center(
-                  child: CircularProgressIndicator(
-                    color: AppColors.primaryColor,
-                  ),
-                ),
-              );
-            } else if (state is JoinSessionSuccess) {
-              Navigator.of(context).pop(); // Close loading dialog
-              Navigator.pushNamed(
-                context,
-                RoutesName.voiceSessionScreen,
-                arguments: {
-                  'joinResponse': state.response,
-                  'sessionId': _homeCubit.lastJoinedSessionId ?? 0,
-                  'teacherName': state.sessions.firstWhere((s) => s.id == _homeCubit.lastJoinedSessionId).teacherName,
-                  'teacherAvatar': state.sessions.firstWhere((s) => s.id == _homeCubit.lastJoinedSessionId).teacherAvatar,
-                },
-              );
-            } else if (state is JoinSessionFailure) {
-              Navigator.of(context).pop(); // Close loading dialog
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(state.error.getErrorMessage())),
-              );
-            }
-          },
+        child: MultiBlocListener(
+          listeners: [
+            BlocListener<HomeCubit, HomeState>(
+              listener: (context, state) {
+                // Home specific listeners if any
+              },
+            ),
+          ],
           child: BlocBuilder<HomeCubit, HomeState>(
             builder: (context, state) {
-              final bool isInitialLoading = state is HomeInitial || 
-                (_homeCubit.sessions.isEmpty && _homeCubit.ads.isEmpty && _homeCubit.tracks.isEmpty);
-              
-              final bool isAnyLoading = state is GetAvailableSessionsLoading || 
-                                        state is GetAdsLoading || 
-                                        state is GetTracksLoading || 
-                                        state is JoinSessionLoading ||
-                                        isInitialLoading;
+              final quranCubit = context.read<QuranRecitationCubit>();
+              final bool isInitialLoading =
+                  state is HomeInitial ||
+                  (quranCubit.sessions.isEmpty &&
+                      _homeCubit.ads.isEmpty &&
+                      _homeCubit.tracks.isEmpty);
+
+              final bool isAnyLoading =
+                  state is GetAdsLoading ||
+                  state is GetTracksLoading ||
+                  state is GetUserPackagesLoading ||
+                  isInitialLoading;
 
               return AppShimmer(
                 isLoading: isAnyLoading,
-                child: _buildHomeScreenContent(_homeCubit.sessions, state, isAnyLoading),
+                child: _buildHomeScreenContent(
+                  quranCubit.sessions,
+                  state,
+                  isAnyLoading,
+                ),
               );
             },
           ),
@@ -138,7 +125,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildHomeScreenContent(List<SessionModel> sessions, HomeState state, bool isAnyLoading) {
+  Widget _buildHomeScreenContent(
+    List<SessionModel> sessions,
+    HomeState state,
+    bool isAnyLoading,
+  ) {
     return CustomScrollView(
       key: const PageStorageKey<String>('home_scroll'),
       physics: const AlwaysScrollableScrollPhysics(
@@ -173,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
           sliver: SliverList.list(
             children: [
               Center(child: PageIndicator(currentPromoPage: _currentPromoPage)),
-              SizedBox(height: 16.h),
+              // SizedBox(height: 16.h),
               const LiveMaqraCard(),
               SizedBox(height: 8.h),
               SectionHeader(

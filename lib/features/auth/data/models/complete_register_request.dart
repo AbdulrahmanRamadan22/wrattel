@@ -51,7 +51,7 @@ class CompleteRegisterRequest {
 
     // ✅ لو في صورة بس ابعتها، لو لأ متبعتش الـ field خالص
     if (profilePhoto != null) {
-      map['profile_photo_path'] = await MultipartFile.fromFile(
+      map['profile_photo_url'] = await MultipartFile.fromFile(
         profilePhoto!.path,
         filename: profilePhoto!.path.split('/').last,
       );

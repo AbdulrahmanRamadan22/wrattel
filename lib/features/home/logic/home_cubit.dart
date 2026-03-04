@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wrattel/features/home/data/models/available_sessions_response.dart';
 import 'package:wrattel/features/home/data/models/ads_response.dart';
 import 'package:wrattel/features/home/data/models/tracks_response.dart';
 import 'package:wrattel/features/packages/data/models/user_packages_response.dart';
@@ -14,98 +13,46 @@ class HomeCubit extends Cubit<HomeState> {
 
   HomeCubit(this._homeRepo) : super(const HomeInitial());
 
-  int? lastJoinedSessionId;
-  List<SessionModel> sessions = [];
   List<AdModel> ads = [];
   List<TrackModel> tracks = [];
   PackageSummary? packageSummary;
   bool isHomeDataLoaded = false;
+  bool _isHomeDataLoading = false;
 
   Future<void> initHomeData() async {
-    if (isClosed) return;
-    emit(const GetAvailableSessionsLoading()); // Using one of the loading states as a general one or a specific HomeLoading
-
-    final results = await Future.wait([
-      _homeRepo.getAvailableSessions(),
-      _homeRepo.getAds(1, 5),
-      _homeRepo.getTracks(1, 10),
-      _homeRepo.getUserPackages(1, 5),
-    ]);
-
-    if (isClosed) return;
-
-    final sessionsResult = results[0] as ApiResult<AvailableSessionsResponse>;
-    final adsResult = results[1] as ApiResult<AdsResponse>;
-    final tracksResult = results[2] as ApiResult<TracksResponse>;
-    final packagesResult = results[3] as ApiResult<UserPackagesResponse>;
-
-    // Process all results
-    if (sessionsResult is Success<AvailableSessionsResponse>) {
-      sessions = sessionsResult.data.data?.data ?? [];
-    }
-    if (adsResult is Success<AdsResponse>) {
-      ads = adsResult.data.data?.data ?? [];
-    }
-    if (tracksResult is Success<TracksResponse>) {
-      tracks = tracksResult.data.data?.data ?? [];
-    }
-    if (packagesResult is Success<UserPackagesResponse>) {
-      packageSummary = packagesResult.data.summary;
-    }
-
-    isHomeDataLoaded = true;
-    emit(GetAvailableSessionsSuccess(sessions)); // Or a new consolidated success state if needed, but this works for now to trigger UI
-  }
-
-  Future<void> getAvailableSessions() async {
-    if (isClosed) return;
-    emit(const GetAvailableSessionsLoading());
+    if (isClosed || isHomeDataLoaded || _isHomeDataLoading) return;
     
-    final result = await _homeRepo.getAvailableSessions();
-    
-    if (isClosed) return;
-    
-    switch (result) {
-      case Success(data: final response):
-        sessions = response.data?.data ?? [];
-        emit(GetAvailableSessionsSuccess(sessions));
-      case Failure(error: final error):
-        emit(GetAvailableSessionsFailure(error));
-    }
-  }
+    _isHomeDataLoading = true;
+    emit(const GetAdsLoading()); // Changed from GetAvailableSessionsLoading
 
-  Future<void> joinSession(int id) async {
-    lastJoinedSessionId = id;
-    if (isClosed) return;
-    emit(const JoinSessionLoading());
+    try {
+      final results = await Future.wait([
+        _homeRepo.getAds(1, 5),
+        _homeRepo.getTracks(1, 10),
+        _homeRepo.getUserPackages(1, 5),
+      ]);
 
-    final result = await _homeRepo.joinSession(id);
+      if (isClosed) return;
 
-    if (isClosed) return;
+      final adsResult = results[0] as ApiResult<AdsResponse>;
+      final tracksResult = results[1] as ApiResult<TracksResponse>;
+      final packagesResult = results[2] as ApiResult<UserPackagesResponse>;
 
-    switch (result) {
-      case Success(data: final response):
-        emit(JoinSessionSuccess(response, sessions));
-      case Failure(error: final error):
-        emit(JoinSessionFailure(error));
-    }
-  }
+      // Process all results
+      if (adsResult is Success<AdsResponse>) {
+        ads = adsResult.data.data?.data ?? [];
+      }
+      if (tracksResult is Success<TracksResponse>) {
+        tracks = tracksResult.data.data?.data ?? [];
+      }
+      if (packagesResult is Success<UserPackagesResponse>) {
+        packageSummary = packagesResult.data.summary;
+      }
 
-  Future<void> leaveSession(int id) async {
-    if (isClosed) return;
-    emit(const LeaveSessionLoading());
-
-    final result = await _homeRepo.leaveSession(id);
-
-    if (isClosed) return;
-
-    switch (result) {
-      case Success(data: final response):
-        emit(LeaveSessionSuccess(response, sessions));
-        // Refresh sessions to show latest state on home
-        getAvailableSessions();
-      case Failure(error: final error):
-        emit(LeaveSessionFailure(error));
+      isHomeDataLoaded = true;
+      emit(GetAdsSuccess(ads)); // Trigger UI update with ads success
+    } finally {
+      _isHomeDataLoading = false;
     }
   }
 
