@@ -2,8 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/features/home/data/models/ads_response.dart';
 import 'package:wrattel/features/home/data/models/tracks_response.dart';
 import 'package:wrattel/features/packages/data/models/user_packages_response.dart';
-import 'package:wrattel/features/teacher/data/models/start_call_response.dart';
-import 'package:wrattel/features/teacher/data/models/end_call_response.dart';
+import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import '../../../../core/networking/api_result.dart';
 import '../data/repo/home_repo.dart';
 import 'home_state.dart';
@@ -15,6 +14,7 @@ class HomeCubit extends Cubit<HomeState> {
 
   List<AdModel> ads = [];
   List<TrackModel> tracks = [];
+  List<TeacherModelPublic> featuredTeachers = [];
   PackageSummary? packageSummary;
   bool isHomeDataLoaded = false;
   bool _isHomeDataLoading = false;
@@ -30,6 +30,7 @@ class HomeCubit extends Cubit<HomeState> {
         _homeRepo.getAds(1, 5),
         _homeRepo.getTracks(1, 10),
         _homeRepo.getUserPackages(1, 5),
+        _homeRepo.getFeaturedTeachers(),
       ]);
 
       if (isClosed) return;
@@ -37,6 +38,7 @@ class HomeCubit extends Cubit<HomeState> {
       final adsResult = results[0] as ApiResult<AdsResponse>;
       final tracksResult = results[1] as ApiResult<TracksResponse>;
       final packagesResult = results[2] as ApiResult<UserPackagesResponse>;
+      final featuredResult = results[3] as ApiResult<TeachersResponse>;
 
       // Process all results
       if (adsResult is Success<AdsResponse>) {
@@ -48,11 +50,31 @@ class HomeCubit extends Cubit<HomeState> {
       if (packagesResult is Success<UserPackagesResponse>) {
         packageSummary = packagesResult.data.summary;
       }
+      if (featuredResult is Success<TeachersResponse>) {
+        featuredTeachers = featuredResult.data.data?.teachers ?? [];
+      }
 
       isHomeDataLoaded = true;
       emit(GetAdsSuccess(ads)); // Trigger UI update with ads success
     } finally {
       _isHomeDataLoading = false;
+    }
+  }
+
+  Future<void> getFeaturedTeachers() async {
+    if (isClosed) return;
+    emit(const GetFeaturedTeachersLoading());
+    
+    final result = await _homeRepo.getFeaturedTeachers();
+    
+    if (isClosed) return;
+    
+    switch (result) {
+      case Success(data: final response):
+        featuredTeachers = response.data?.teachers ?? [];
+        emit(GetFeaturedTeachersSuccess(featuredTeachers));
+      case Failure(error: final error):
+        emit(GetFeaturedTeachersFailure(error));
     }
   }
 

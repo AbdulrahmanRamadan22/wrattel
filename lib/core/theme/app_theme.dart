@@ -28,6 +28,12 @@ class AppTheme {
     chipTheme: _chipTheme,
     dialogTheme: _dialogTheme,
     snackBarTheme: _snackBarTheme,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(), // تأثير التلاشي والصعود الهادئ
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(), // سلايد الآيفون الافتراضي
+      },
+    ),
   );
 
   // ─── Color Scheme ───────────────────────────────────────────────────────
@@ -264,7 +270,7 @@ class AppTheme {
 
   static SnackBarThemeData get _snackBarTheme => SnackBarThemeData(
     backgroundColor: AppColors.textPrimaryColor,
-    contentTextStyle: AppTextStyles.bodyMedium,
+    contentTextStyle: AppTextStyles.bodyMedium.copyWith(color: Colors.white),
     behavior: SnackBarBehavior.floating,
     elevation: 0,
     shape: RoundedRectangleBorder(

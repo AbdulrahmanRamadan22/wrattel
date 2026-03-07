@@ -7,7 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/routing/routes_name.dart';
 import '../../../home/logic/home_cubit.dart';
-import '../../logic/teacher_cubit.dart';
+import '../../../home/logic/home_cubit.dart';
 
 class TeacherCard extends StatelessWidget {
   final TeacherModelPublic teacher;
@@ -30,7 +30,6 @@ class TeacherCard extends StatelessWidget {
           RoutesName.teacherProfileScreen,
           arguments: {
             'teacher': teacher,
-            'cubit': context.read<TeacherCubit>(),
             'initialTabIndex': 0,
           },
         );
@@ -513,7 +512,6 @@ class BookButton extends StatelessWidget {
             RoutesName.teacherProfileScreen,
             arguments: {
               'teacher': teacher,
-              'cubit': context.read<TeacherCubit>(),
               'initialTabIndex': 1,
             },
           );

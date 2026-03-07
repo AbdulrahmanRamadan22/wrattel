@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/features/packages/data/models/dummy_packages.dart';
+import 'package:wrattel/features/packages/ui/widgets/build_footer_info.dart';
 import 'package:wrattel/features/packages/ui/widgets/section_header.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_shimmer.dart';
@@ -54,7 +55,9 @@ class PackagesBody extends StatelessWidget {
                   itemBuilder: (_, index) =>
                       PremiumPackageCard(package: packages[index]),
                 ),
-
+                SizedBox(height: 40.h),
+                // 4. Footer Info
+                BuildFooterInfoPackages(),
                 SizedBox(height: 40.h),
               ],
             ),

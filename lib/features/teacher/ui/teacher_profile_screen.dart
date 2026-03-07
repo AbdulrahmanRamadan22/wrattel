@@ -2334,10 +2334,25 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                height: 150.h,
-                child: Lottie.asset(
-                  'assets/lottie/loading.json',
-                  fit: BoxFit.contain,
+                width: 80.w,
+                height: 80.w,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryColor,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primaryColor.withValues(alpha: 0.3),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: Icon(
+                    Icons.check_rounded,
+                    color: Colors.white,
+                    size: 45.sp,
+                  ),
                 ),
               ),
               SizedBox(height: 16.h),

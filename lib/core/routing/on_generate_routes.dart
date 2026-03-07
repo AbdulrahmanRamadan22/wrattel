@@ -24,6 +24,7 @@ import '../../features/home/ui/voice_session_screen.dart';
 import '../../features/layout/ui/layout_screen.dart';
 import '../../features/onboarding/ui/onboarding_screen.dart';
 import '../../features/packages/ui/packages_screen.dart';
+import '../../features/quran_recitation/logic/quran_recitation_cubit.dart';
 
 Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
@@ -110,12 +111,11 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
     case RoutesName.teacherProfileScreen:
       final args = settings.arguments as Map<String, dynamic>;
       final teacher = args['teacher'] as TeacherModelPublic;
-      final cubit = args['cubit'] as TeacherCubit;
       final initialTabIndex = args['initialTabIndex'] as int? ?? 0;
       return MaterialPageRoute(
         builder: (_) => MultiBlocProvider(
           providers: [
-            BlocProvider.value(value: cubit),
+            BlocProvider.value(value: getIt<TeacherCubit>()),
             BlocProvider.value(value: getIt<BookingCubit>()),
             BlocProvider.value(value: getIt<HomeCubit>()),
           ],
@@ -136,8 +136,11 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       final isVideo = args['isVideo'] as bool? ?? false;
       final isPrivateCall = args['isPrivateCall'] as bool? ?? false;
       return MaterialPageRoute(
-        builder: (_) => BlocProvider.value(
-          value: getIt<HomeCubit>(),
+        builder: (_) => MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: getIt<HomeCubit>()),
+            BlocProvider.value(value: getIt<QuranRecitationCubit>()),
+          ],
           child: VoiceSessionScreen(
             joinResponse: joinResponse,
             sessionId: sessionId,

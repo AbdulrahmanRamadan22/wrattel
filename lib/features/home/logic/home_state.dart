@@ -1,9 +1,6 @@
 import 'package:wrattel/features/packages/data/models/user_packages_response.dart';
-
+import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import '../../../../core/networking/api_error_model.dart';
-import '../data/models/available_sessions_response.dart';
-import '../data/models/join_session_response.dart';
-import '../data/models/leave_session_response.dart';
 import '../data/models/ads_response.dart';
 import '../data/models/tracks_response.dart';
 import '../../teacher/data/models/start_call_response.dart';
@@ -96,4 +93,19 @@ final class EndCallSuccess extends HomeState {
 final class EndCallFailure extends HomeState {
   final ApiErrorModel error;
   const EndCallFailure(this.error);
+}
+
+// ── Featured Teachers ───────────────────────────────────────────────────────────
+final class GetFeaturedTeachersLoading extends HomeState {
+  const GetFeaturedTeachersLoading();
+}
+
+final class GetFeaturedTeachersSuccess extends HomeState {
+  final List<TeacherModelPublic> teachers;
+  const GetFeaturedTeachersSuccess(this.teachers);
+}
+
+final class GetFeaturedTeachersFailure extends HomeState {
+  final ApiErrorModel error;
+  const GetFeaturedTeachersFailure(this.error);
 }

@@ -26,14 +26,7 @@ Map<String, dynamic> _$TeacherAvailabilityResponseToJson(
 
 AvailabilityData _$AvailabilityDataFromJson(Map<String, dynamic> json) =>
     AvailabilityData(
-      calendar: (json['calendar'] as Map<String, dynamic>?)?.map(
-        (k, e) => MapEntry(
-          k,
-          (e as List<dynamic>)
-              .map((e) => Slot.fromJson(e as Map<String, dynamic>))
-              .toList(),
-        ),
-      ),
+      calendar: AvailabilityData._calendarFromJson(json['calendar']),
       pagination: json['pagination'] == null
           ? null
           : AvailabilityPagination.fromJson(

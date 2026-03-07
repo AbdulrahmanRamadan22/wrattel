@@ -204,4 +204,8 @@ abstract class ApiServices {
   Future<EndCallResponse> endCall(
     @Path("id") int callId,
   );
+
+  /// Get featured teachers
+  @GET(ApiConstant.featuredTeachers)
+  Future<TeachersResponse> getFeaturedTeachers();
 }

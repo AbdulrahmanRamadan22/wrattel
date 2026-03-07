@@ -18,7 +18,7 @@ class SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      // height: 48.h,
+      height: 48.h,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14.r),
@@ -36,7 +36,7 @@ class SearchField extends StatelessWidget {
             size: 22.sp,
           ),
           border: InputBorder.none,
-          // contentPadding: EdgeInsets.symmetric(vertical: 12.h),
+          contentPadding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 16.w),
         ),
       ),
     );

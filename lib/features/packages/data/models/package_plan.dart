@@ -24,15 +24,15 @@ class PackagesResponse {
 
 @JsonSerializable()
 class UserCountry {
-  final String name;
-  final String currency;
+  final String? name;
+  final String? currency;
   @JsonKey(name: 'rate_to_usd')
-  final String rateToUsd;
+  final String? rateToUsd;
 
   UserCountry({
-    required this.name,
-    required this.currency,
-    required this.rateToUsd,
+    this.name,
+    this.currency,
+    this.rateToUsd,
   });
 
   factory UserCountry.fromJson(Map<String, dynamic> json) => _$UserCountryFromJson(json);
@@ -57,70 +57,99 @@ class PackagesData {
 @JsonSerializable()
 class PackagePlan {
   @JsonKey(name: 'id')
-  final int id;
+  final int? id;
   
   @JsonKey(name: 'name')
-  final String name;
+  final String? name;
   
   @JsonKey(name: 'description')
-  final String description;
+  final String? description;
 
   @JsonKey(name: 'base_minutes')
-  final int baseMinutes;
+  final int? baseMinutes;
   
   @JsonKey(name: 'bonus_minutes')
-  final int bonusMinutes;
+  final int? bonusMinutes;
   
   @JsonKey(name: 'validity_days')
-  final int validityDays;
+  final int? validityDays;
 
-  @JsonKey(name: 'price_usd')
-  final double priceUsd;
+  @JsonKey(name: 'discount_percent')
+  final int? discountPercent;
 
-  @JsonKey(name: 'local_price')
-  final double localPrice;
+  @JsonKey(name: 'has_discount')
+  final bool? hasDiscount;
+
+  @JsonKey(name: 'local_original_price')
+  final dynamic localOriginalPrice;
+
+  @JsonKey(name: 'local_final_price')
+  final dynamic localFinalPrice;
+
+  @JsonKey(name: 'original_price_usd')
+  final dynamic originalPriceUsd;
+
+  @JsonKey(name: 'final_price_usd')
+  final dynamic finalPriceUsd;
 
   @JsonKey(name: 'currency_code')
-  final String currencyCode;
+  final String? currencyCode;
 
   @JsonKey(name: 'currency_symbol')
-  final String currencySymbol;
+  final String? currencySymbol;
 
-  @JsonKey(name: 'display_price')
-  final String displayPrice;
-  
-  @JsonKey(name: 'is_popular')
-  final bool isPopular;
+  @JsonKey(name: 'display_original_price')
+  final String? displayOriginalPrice;
+
+  @JsonKey(name: 'display_final_price')
+  final String? displayFinalPrice;
 
   const PackagePlan({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.baseMinutes,
-    required this.bonusMinutes,
-    required this.validityDays,
-    required this.priceUsd,
-    required this.localPrice,
-    required this.currencyCode,
-    required this.currencySymbol,
-    required this.displayPrice,
-    this.isPopular = false,
+    this.id,
+    this.name,
+    this.description,
+    this.baseMinutes,
+    this.bonusMinutes,
+    this.validityDays,
+    this.discountPercent,
+    this.hasDiscount,
+    this.localOriginalPrice,
+    this.localFinalPrice,
+    this.originalPriceUsd,
+    this.finalPriceUsd,
+    this.currencyCode,
+    this.currencySymbol,
+    this.displayOriginalPrice,
+    this.displayFinalPrice,
   });
 
   factory PackagePlan.fromJson(Map<String, dynamic> json) => _$PackagePlanFromJson(json);
   
   Map<String, dynamic> toJson() => _$PackagePlanToJson(this);
 
-  /// Returns a clean, localized price string (e.g., "١٤٠,٠٠٠ فرنك قمري")
+  /// Returns a clean, localized price string 
   String get localizedPrice {
+    if (localFinalPrice == null) return '';
     // Format number with commas
     final formatter = NumberFormat('#,###');
-    final formattedNumber = formatter.format(localPrice);
+    final formattedNumber = formatter.format(localFinalPrice);
     
     // Translation logic: Symbol or Code? Let's use Code for translation but Symbol for fallback
-    final localizedCurr = currencyCode.localizeCurrency;
+    final localizedCurr = currencyCode?.localizeCurrency ?? currencySymbol ?? '';
     
-    // Return formatted string: "140,000 فرنك قمري"
+    return '$formattedNumber $localizedCurr';
+  }
+
+  String get localizedOriginalPrice {
+    if (localOriginalPrice == null) return '';
+    // Format number with commas
+    final formatter = NumberFormat('#,###');
+    final formattedNumber = formatter.format(localOriginalPrice);
+    
+    // Translation logic: Symbol or Code? Let's use Code for translation but Symbol for fallback
+    final localizedCurr = currencyCode?.localizeCurrency ?? currencySymbol ?? '';
+    
     return '$formattedNumber $localizedCurr';
   }
 }
+

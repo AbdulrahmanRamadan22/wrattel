@@ -25,9 +25,9 @@ Map<String, dynamic> _$PackagesResponseToJson(PackagesResponse instance) =>
     };
 
 UserCountry _$UserCountryFromJson(Map<String, dynamic> json) => UserCountry(
-  name: json['name'] as String,
-  currency: json['currency'] as String,
-  rateToUsd: json['rate_to_usd'] as String,
+  name: json['name'] as String?,
+  currency: json['currency'] as String?,
+  rateToUsd: json['rate_to_usd'] as String?,
 );
 
 Map<String, dynamic> _$UserCountryToJson(UserCountry instance) =>
@@ -53,18 +53,22 @@ Map<String, dynamic> _$PackagesDataToJson(PackagesData instance) =>
     };
 
 PackagePlan _$PackagePlanFromJson(Map<String, dynamic> json) => PackagePlan(
-  id: (json['id'] as num).toInt(),
-  name: json['name'] as String,
-  description: json['description'] as String,
-  baseMinutes: (json['base_minutes'] as num).toInt(),
-  bonusMinutes: (json['bonus_minutes'] as num).toInt(),
-  validityDays: (json['validity_days'] as num).toInt(),
-  priceUsd: (json['price_usd'] as num).toDouble(),
-  localPrice: (json['local_price'] as num).toDouble(),
-  currencyCode: json['currency_code'] as String,
-  currencySymbol: json['currency_symbol'] as String,
-  displayPrice: json['display_price'] as String,
-  isPopular: json['is_popular'] as bool? ?? false,
+  id: (json['id'] as num?)?.toInt(),
+  name: json['name'] as String?,
+  description: json['description'] as String?,
+  baseMinutes: (json['base_minutes'] as num?)?.toInt(),
+  bonusMinutes: (json['bonus_minutes'] as num?)?.toInt(),
+  validityDays: (json['validity_days'] as num?)?.toInt(),
+  discountPercent: (json['discount_percent'] as num?)?.toInt(),
+  hasDiscount: json['has_discount'] as bool?,
+  localOriginalPrice: json['local_original_price'],
+  localFinalPrice: json['local_final_price'],
+  originalPriceUsd: json['original_price_usd'],
+  finalPriceUsd: json['final_price_usd'],
+  currencyCode: json['currency_code'] as String?,
+  currencySymbol: json['currency_symbol'] as String?,
+  displayOriginalPrice: json['display_original_price'] as String?,
+  displayFinalPrice: json['display_final_price'] as String?,
 );
 
 Map<String, dynamic> _$PackagePlanToJson(PackagePlan instance) =>
@@ -75,10 +79,14 @@ Map<String, dynamic> _$PackagePlanToJson(PackagePlan instance) =>
       'base_minutes': instance.baseMinutes,
       'bonus_minutes': instance.bonusMinutes,
       'validity_days': instance.validityDays,
-      'price_usd': instance.priceUsd,
-      'local_price': instance.localPrice,
+      'discount_percent': instance.discountPercent,
+      'has_discount': instance.hasDiscount,
+      'local_original_price': instance.localOriginalPrice,
+      'local_final_price': instance.localFinalPrice,
+      'original_price_usd': instance.originalPriceUsd,
+      'final_price_usd': instance.finalPriceUsd,
       'currency_code': instance.currencyCode,
       'currency_symbol': instance.currencySymbol,
-      'display_price': instance.displayPrice,
-      'is_popular': instance.isPopular,
+      'display_original_price': instance.displayOriginalPrice,
+      'display_final_price': instance.displayFinalPrice,
     };
