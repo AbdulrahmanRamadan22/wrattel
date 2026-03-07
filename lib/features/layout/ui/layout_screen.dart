@@ -56,11 +56,10 @@ class _LayoutScreenState extends State<LayoutScreen> {
   final Set<int> _visitedTabs = {};
 
   static const List<Widget> _screens = [
-    HomeScreen(),
-    TeachersScreen(),
-    BookingScreen(),
-    QuranRecitationScreen(),
-    
+    HomeScreen(key: PageStorageKey('home')),
+    TeachersScreen(key: PageStorageKey('teachers')),
+    BookingScreen(key: PageStorageKey('bookings')),
+    QuranRecitationScreen(key: PageStorageKey('quran_recitation')),
     // MessagesScreen(),
   ];
 
@@ -146,7 +145,10 @@ class _LayoutScreenState extends State<LayoutScreen> {
                   } else if (state is StartCallFailure) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(state.error.getErrorMessage()),
+                        content: Text(
+                          state.error.getErrorMessage(),
+                          style: const TextStyle(color: Colors.white),
+                        ),
                         backgroundColor: AppColors.errorColor,
                       ),
                     );
@@ -216,7 +218,21 @@ class _LayoutScreenState extends State<LayoutScreen> {
                 },
               ),
             ],
-            child: IndexedStack(index: _selectedIndex, children: _screens),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              switchInCurve: Curves.easeIn,
+              switchOutCurve: Curves.easeOut,
+              transitionBuilder: (child, animation) {
+                return FadeTransition(
+                  opacity: animation,
+                  child: child,
+                );
+              },
+              child: KeyedSubtree(
+                key: ValueKey<int>(_selectedIndex),
+                child: _screens[_selectedIndex],
+              ),
+            ),
           ),
           bottomNavigationBar: BottomNavBar(
             selectedIndex: _selectedIndex,

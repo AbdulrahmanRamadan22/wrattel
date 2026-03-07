@@ -75,6 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _homeCubit.getAds(),
       _homeCubit.getTracks(),
       _homeCubit.getUserPackages(),
+      _homeCubit.getFeaturedTeachers(),
     ]);
     if (mounted) setState(() {});
   }
@@ -176,9 +177,10 @@ class _HomeScreenState extends State<HomeScreen> {
               SectionHeader(
                 title: 'المعلمون المتميزون',
                 actionText: 'عرض الكل',
-                onActionTap: () {},
+                onActionTap: (){}
+                //  => Navigator.pushNamed(context, RoutesName.teacher),
               ),
-              const EliteTeachersList(),
+              EliteTeachersList(teachers: _homeCubit.featuredTeachers),
               SizedBox(height: 24.h),
             ],
           ),

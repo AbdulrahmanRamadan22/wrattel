@@ -167,7 +167,10 @@ class _BookingScreenState extends State<BookingScreen> {
                 } else if (state is BookingError) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(state.errorModel.getErrorMessage()),
+                      content: Text(
+                        state.errorModel.getErrorMessage(),
+                        style: const TextStyle(color: Colors.white),
+                      ),
                       backgroundColor: Colors.red,
                     ),
                   );
@@ -499,7 +502,6 @@ class _SessionCard extends StatelessWidget {
             RoutesName.teacherProfileScreen,
             arguments: {
               'teacher': teacherModel,
-              'cubit': context.read<TeacherCubit>(),
               'initialTabIndex': 0,
             },
           );
@@ -715,6 +717,30 @@ class _SessionCard extends StatelessWidget {
   }
 
   void _showBookingDetails(BuildContext context, BookingModel session, String fullTimeRange) {
+    bool canCancel = false;
+    if (session.date != null && session.startTime != null && session.status == 'scheduled') {
+      try {
+        final parts = session.startTime!.split(':');
+        final dateParts = session.date!.split('-');
+        if (parts.length >= 2 && dateParts.length == 3) {
+          final sessionDateTime = DateTime(
+            int.parse(dateParts[0]),
+            int.parse(dateParts[1]),
+            int.parse(dateParts[2]),
+            int.parse(parts[0]),
+            int.parse(parts[1]),
+          );
+          final now = DateTime.now();
+          final difference = sessionDateTime.difference(now);
+          if (difference.inMinutes >= 60) {
+            canCancel = true;
+          }
+        }
+      } catch (e) {
+        debugPrint('Error parsing date for cancel check: $e');
+      }
+    }
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -963,6 +989,33 @@ class _SessionCard extends StatelessWidget {
                           style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, fontFamily: 'Cairo'),
                         ),
                       ),
+                    
+                    if (session.status == 'scheduled' && session.canJoinNow != true) ...[
+                      SizedBox(height: 12.h),
+                      ElevatedButton(
+                        onPressed: canCancel ? () => _showCancelConfirmation(context, session) : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          foregroundColor: AppColors.errorColor,
+                          minimumSize: Size(double.infinity, 60.h),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20.r),
+                            side: BorderSide(color: canCancel ? AppColors.errorColor : Colors.grey.withValues(alpha: 0.3)),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: Text(
+                          canCancel ? 'إلغاء الحجز' : 'لا يمكن الإلغاء (متبقي أقل من ساعة)',
+                          style: TextStyle(
+                            fontSize: 16.sp, 
+                            fontWeight: FontWeight.w800, 
+                            fontFamily: 'Cairo',
+                            color: canCancel ? AppColors.errorColor : Colors.grey,
+                          ),
+                        ),
+                      ),
+                    ],
+
                     SizedBox(height: 20.h),
                   ],
                 ),
@@ -970,6 +1023,69 @@ class _SessionCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showCancelConfirmation(BuildContext context, BookingModel session) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+        title: Text(
+          'تأكيد إلغاء الحجز',
+          style: AppTextStyles.titleMedium.copyWith(
+            fontWeight: FontWeight.bold,
+            fontFamily: 'Cairo',
+            color: AppColors.textPrimaryColor,
+          ),
+        ),
+        content: Text(
+          'هل أنت متأكد من رغبتك في إلغاء الحجز مع المعلم ${session.teacher?.name ?? 'المعلم'}؟',
+          style: AppTextStyles.bodyMedium.copyWith(
+            fontFamily: 'Cairo',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              'تراجع',
+              style: TextStyle(
+                color: AppColors.textSecondaryColor,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Cairo',
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              // TODO: Implement actual cancel call to BookingCubit here
+              Navigator.pop(context); // Close dialog
+              Navigator.pop(context); // Close bottom sheet
+              
+              // Simulate success to test UI
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('تم إلغاء الحجز بنجاح', style: TextStyle(fontFamily: 'Cairo')),
+                  backgroundColor: AppColors.successColor,
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.errorColor,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+            ),
+            child: Text(
+              'تأكيد الإلغاء',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Cairo',
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

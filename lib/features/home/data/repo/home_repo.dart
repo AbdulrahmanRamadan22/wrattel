@@ -1,5 +1,5 @@
 import 'package:wrattel/features/packages/data/models/user_packages_response.dart';
-
+import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import '../../../../core/networking/api_error_handler.dart';
 import '../../../../core/networking/api_result.dart';
 import '../../../../core/networking/api_services.dart';
@@ -52,6 +52,15 @@ class HomeRepo {
   Future<ApiResult<EndCallResponse>> endCall(int callId) async {
     try {
       final response = await _apiServices.endCall(callId);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<TeachersResponse>> getFeaturedTeachers() async {
+    try {
+      final response = await _apiServices.getFeaturedTeachers();
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

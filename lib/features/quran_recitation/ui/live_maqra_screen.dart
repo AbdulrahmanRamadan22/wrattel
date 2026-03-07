@@ -106,16 +106,12 @@ class QuranRecitationScreen extends StatelessWidget {
                     ? state.sessions 
                     : context.read<QuranRecitationCubit>().sessions;
                 
-                return RefreshIndicator(
-                  onRefresh: () => context.read<QuranRecitationCubit>().getSessions(isRefresh: true),
-                  color: AppColors.primaryColor,
-                  child: TabBarView(
-                    children: [
-                      _buildOngoingTab(context, sessions),
-                      _buildUpcomingTab(context, sessions),
-                      _buildRecordedTab(context, sessions),
-                    ],
-                  ),
+                return TabBarView(
+                  children: [
+                    _buildOngoingTab(context, sessions),
+                    _buildUpcomingTab(context, sessions),
+                    _buildRecordedTab(context, sessions),
+                  ],
                 );
               },
             ),
@@ -129,30 +125,38 @@ class QuranRecitationScreen extends StatelessWidget {
     final ongoing = sessions.where((s) => s.status == 'ongoing' || s.status == 'live').toList();
     
     if (ongoing.isEmpty) {
-      return _buildEmptyState(
-        icon: Icons.mic_off_rounded,
-        title: 'لا يوجد حلقات جارية الآن',
-        subtitle: 'سيتم إشعارك فور بدء أي حلقة جديدة.',
+      return RefreshIndicator(
+        onRefresh: () => context.read<QuranRecitationCubit>().getSessions(isRefresh: true),
+        color: AppColors.primaryColor,
+        child: _buildEmptyState(
+          icon: Icons.mic_off_rounded,
+          title: 'لا يوجد حلقات جارية الآن',
+          subtitle: 'سيتم إشعارك فور بدء أي حلقة جديدة.',
+        ),
       );
     }
 
-    return ListView.builder(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 100.h),
-      itemCount: ongoing.length,
-      itemBuilder: (context, index) {
-        final session = ongoing[index];
-        return Padding(
-          padding: EdgeInsets.only(bottom: 16.h),
-          child: _buildMaqraCard(
-            context: context,
-            session: session,
-            icon: Icons.headset_mic_rounded,
-            iconBg: AppColors.lightMint,
-            iconColor: AppColors.primaryColor,
-          ),
-        );
-      },
+    return RefreshIndicator(
+      onRefresh: () => context.read<QuranRecitationCubit>().getSessions(isRefresh: true),
+      color: AppColors.primaryColor,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 100.h),
+        itemCount: ongoing.length,
+        itemBuilder: (context, index) {
+          final session = ongoing[index];
+          return Padding(
+            padding: EdgeInsets.only(bottom: 16.h),
+            child: _buildMaqraCard(
+              context: context,
+              session: session,
+              icon: Icons.headset_mic_rounded,
+              iconBg: AppColors.lightMint,
+              iconColor: AppColors.primaryColor,
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -160,54 +164,66 @@ class QuranRecitationScreen extends StatelessWidget {
     final upcoming = sessions.where((s) => s.status == 'upcoming' || s.status == 'scheduled').toList();
     
     if (upcoming.isEmpty) {
-      return _buildEmptyState(
-        icon: Icons.event_note_rounded,
-        title: 'لا توجد حلقات قادمة حالياً',
-        subtitle: 'ترقب الحلقات القادمة من معلميك المفضلين.',
+      return RefreshIndicator(
+        onRefresh: () => context.read<QuranRecitationCubit>().getSessions(isRefresh: true),
+        color: AppColors.primaryColor,
+        child: _buildEmptyState(
+          icon: Icons.event_note_rounded,
+          title: 'لا توجد حلقات قادمة حالياً',
+          subtitle: 'ترقب الحلقات القادمة من معلميك المفضلين.',
+        ),
       );
     }
 
-    return ListView.builder(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 100.h),
-      itemCount: upcoming.length,
-      itemBuilder: (context, index) {
-        final session = upcoming[index];
-        return Padding(
-          padding: EdgeInsets.only(bottom: 16.h),
-          child: _buildMaqraCard(
-            context: context,
-            session: session,
-            icon: Icons.auto_stories_rounded,
-            iconBg: AppColors.lightBlue,
-            iconColor: Colors.blue,
-            buttonText: 'تذكير',
-          ),
-        );
-      },
+    return RefreshIndicator(
+      onRefresh: () => context.read<QuranRecitationCubit>().getSessions(isRefresh: true),
+      color: AppColors.primaryColor,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 100.h),
+        itemCount: upcoming.length,
+        itemBuilder: (context, index) {
+          final session = upcoming[index];
+          return Padding(
+            padding: EdgeInsets.only(bottom: 16.h),
+            child: _buildMaqraCard(
+              context: context,
+              session: session,
+              icon: Icons.auto_stories_rounded,
+              iconBg: AppColors.lightBlue,
+              iconColor: Colors.blue,
+              buttonText: 'تذكير',
+            ),
+          );
+        },
+      ),
     );
   }
 
   Widget _buildRecordedTab(BuildContext context, List<SessionModel> sessions) {
     // For now, using mock data as in original, but fixing the call
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 100.h),
-      children: [
-        _buildMaqraCard(
-          context: context,
-          title: 'مراجعة أحكام التجويد',
-          teacher: 'الشيخ أيمن سويد',
-          participants: '850 مشاهدة',
-          startDate: 'أمس',
-          startTime: '04:00 م',
-          endTime: '04:45 م',
-          icon: Icons.videocam_rounded,
-          iconBg: AppColors.lightPink,
-          iconColor: Colors.redAccent,
-          buttonText: 'مشاهدة',
-        ),
-      ],
+    return RefreshIndicator(
+      onRefresh: () => context.read<QuranRecitationCubit>().getSessions(isRefresh: true),
+      color: AppColors.primaryColor,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 100.h),
+        children: [
+          _buildMaqraCard(
+            context: context,
+            title: 'مراجعة أحكام التجويد',
+            teacher: 'الشيخ أيمن سويد',
+            participants: '850 مشاهدة',
+            startDate: 'أمس',
+            startTime: '04:00 م',
+            endTime: '04:45 م',
+            icon: Icons.videocam_rounded,
+            iconBg: AppColors.lightPink,
+            iconColor: Colors.redAccent,
+            buttonText: 'مشاهدة',
+          ),
+        ],
+      ),
     );
   }
 

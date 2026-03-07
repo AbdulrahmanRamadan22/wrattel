@@ -30,19 +30,24 @@ class TeacherListView extends StatelessWidget {
     if (teachers.isEmpty) {
       return TeacherEmptyState(title: emptyTitle, subtitle: emptySubtitle);
     }
-    return ListView.builder(
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.only(top: 4.h, bottom: 100.h),
-      itemCount: teachers.length,
-      itemBuilder: (_, index) {
-        final t = teachers[index];
-        final cubit = context.read<TeacherCubit>();
-        return TeacherCard(
-          teacher: t,
-          isFavorite: cubit.isFavorite(t.id ?? 0),
-          onFavoriteToggle: () => cubit.toggleFavorite(t.id ?? 0),
-        );
-      },
+    return RefreshIndicator(
+      onRefresh: () =>
+          context.read<TeacherCubit>().getTeachers(isRefresh: true),
+      color: AppColors.primaryColor,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.only(top: 4.h, bottom: 100.h),
+        itemCount: teachers.length,
+        itemBuilder: (_, index) {
+          final t = teachers[index];
+          final cubit = context.read<TeacherCubit>();
+          return TeacherCard(
+            teacher: t,
+            isFavorite: cubit.isFavorite(t.id ?? 0),
+            onFavoriteToggle: () => cubit.toggleFavorite(t.id ?? 0),
+          );
+        },
+      ),
     );
   }
 }
@@ -55,55 +60,65 @@ class TeacherEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 40.w),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: EdgeInsets.all(24.w),
-              decoration: BoxDecoration(
-                color: AppColors.lightMint.withValues(alpha: 0.5),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.person_search_rounded,
-                size: 80.sp,
-                color: AppColors.primaryColor,
-              ),
-            ),
-            SizedBox(height: 24.h),
-            Text(
-              title ?? 'لم يتم العثور على معلمين',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.titleSmall.copyWith(fontSize: 18.sp),
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              subtitle ?? 'حاول تغيير كلمات البحث أو الفلاتر المطبقة',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.caption.copyWith(fontSize: 13.sp),
-            ),
-            SizedBox(height: 32.h),
-            OutlinedButton(
-              onPressed: () =>
-                  context.read<TeacherCubit>().getTeachers(isRefresh: true),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.primaryColor),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12.r),
+    return RefreshIndicator(
+      onRefresh: () =>
+          context.read<TeacherCubit>().getTeachers(isRefresh: true),
+      color: AppColors.primaryColor,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Container(
+          height: 0.6.sh,
+          padding: EdgeInsets.symmetric(horizontal: 40.w),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: EdgeInsets.all(24.w),
+                decoration: BoxDecoration(
+                  color: AppColors.lightMint.withValues(alpha: 0.5),
+                  shape: BoxShape.circle,
                 ),
-                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
-              ),
-              child: Text(
-                'إعادة المحاولة',
-                style: AppTextStyles.buttonSmall.copyWith(
+                child: Icon(
+                  Icons.person_search_rounded,
+                  size: 80.sp,
                   color: AppColors.primaryColor,
                 ),
               ),
-            ),
-          ],
+              SizedBox(height: 24.h),
+              Text(
+                title ?? 'لم يتم العثور على معلمين',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.titleSmall.copyWith(fontSize: 18.sp),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                subtitle ?? 'حاول تغيير كلمات البحث أو الفلاتر المطبقة',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.caption.copyWith(fontSize: 13.sp),
+              ),
+              SizedBox(height: 32.h),
+              OutlinedButton(
+                onPressed: () =>
+                    context.read<TeacherCubit>().getTeachers(isRefresh: true),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: AppColors.primaryColor),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 24.w,
+                    vertical: 12.h,
+                  ),
+                ),
+                child: Text(
+                  'إعادة المحاولة',
+                  style: AppTextStyles.buttonSmall.copyWith(
+                    color: AppColors.primaryColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -118,62 +133,67 @@ class TeachersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-        length: 3,
-        child: Column(
-          children: [
-            const AppTabBar(tabs: ['الكل', "المتاحون", "المفضلون"]),
-            BlocBuilder<TeacherCubit, TeacherState>(
+      length: 3,
+      child: Column(
+        children: [
+          const AppTabBar(tabs: ['الكل', "المتاحون", "المفضلون"]),
+          BlocBuilder<TeacherCubit, TeacherState>(
+            builder: (context, state) {
+              return Column(
+                children: [
+                  AppSearchBar(
+                    hintText: 'ابحث عن معلم...',
+                    onChanged: (val) =>
+                        context.read<TeacherCubit>().updateFilters(name: val),
+                    onFilterTap: () => _showFilterBottomSheet(context),
+                  ),
+                ],
+              );
+            },
+          ),
+          Expanded(
+            child: BlocBuilder<TeacherCubit, TeacherState>(
               builder: (context, state) {
-                return Column(
-                  children: [
-                    AppSearchBar(
-                      hintText: 'ابحث عن معلم...',
-                      onChanged: (val) => context.read<TeacherCubit>().updateFilters(name: val),
-                      onFilterTap: () => _showFilterBottomSheet(context),
-                    ),
-                  ],
-                );
+                if (state is TeacherLoading) {
+                  return const TeacherShimmer();
+                } else if (state is TeacherError) {
+                  return Center(
+                    child: Text(state.errorHandler.message ?? 'Error'),
+                  );
+                } else if (state is TeacherSuccess) {
+                  return TabBarView(
+                    children: [
+                      TeacherListView(teachers: state.teachers),
+                      TeacherListView(
+                        teachers: state.teachers
+                            .where((t) => t.isOnline ?? false)
+                            .toList(),
+                        emptyTitle: 'لا يوجد معلمون متاحون حالياً',
+                        emptySubtitle:
+                            'يرجى المحاولة لاحقاً أو استكشاف جميع المعلمين',
+                      ),
+                      TeacherListView(
+                        teachers: state.teachers
+                            .where(
+                              (t) => context.read<TeacherCubit>().isFavorite(
+                                t.id ?? 0,
+                              ),
+                            )
+                            .toList(),
+                        emptyTitle: 'قائمة المفضلة فارغة',
+                        emptySubtitle:
+                            'أضف بعض المعلمين إلى مفضلتك للوصول إليهم بسرعة',
+                      ),
+                    ],
+                  );
+                }
+                return const SizedBox.shrink();
               },
             ),
-            Expanded(
-              child: BlocBuilder<TeacherCubit, TeacherState>(
-                builder: (context, state) {
-                  if (state is TeacherLoading) {
-                    return const TeacherShimmer();
-                  } else if (state is TeacherError) {
-                    return Center(
-                      child: Text(state.errorHandler.message ?? 'Error'),
-                    );
-                  } else if (state is TeacherSuccess) {
-                    return TabBarView(
-                      children: [
-                        TeacherListView(teachers: state.teachers),
-                        TeacherListView(
-                          teachers: state.teachers
-                              .where((t) => t.isOnline ?? false)
-                              .toList(),
-                          emptyTitle: 'لا يوجد معلمون متاحون حالياً',
-                          emptySubtitle:
-                              'يرجى المحاولة لاحقاً أو استكشاف جميع المعلمين',
-                        ),
-                        TeacherListView(
-                          teachers: state.teachers
-                              .where((t) => context.read<TeacherCubit>().isFavorite(t.id ?? 0))
-                              .toList(),
-                          emptyTitle: 'قائمة المفضلة فارغة',
-                          emptySubtitle:
-                              'أضف بعض المعلمين إلى مفضلتك للوصول إليهم بسرعة',
-                        ),
-                      ],
-                    );
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
-            ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
   }
 
   void _showFilterBottomSheet(BuildContext context) {
@@ -182,10 +202,8 @@ class TeachersScreen extends StatelessWidget {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (_) => BlocProvider.value(
-        value: cubit,
-        child: const FilterBottomSheet(),
-      ),
+      builder: (_) =>
+          BlocProvider.value(value: cubit, child: const FilterBottomSheet()),
     );
   }
 }
@@ -236,22 +254,50 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
               physics: const BouncingScrollPhysics(),
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
               children: [
-                _buildSection('الجنسية', ['الكل', 'EG', 'SA', 'SY', 'MA'], (val) => selectedNationality = val),
-                 _buildSection('لغة المعلم', ['الكل', 'arabic', 'english', 'french'], (val) => selectedLanguage = val),
-                 _buildSection('حالة المعلم', ['الكل', 'online', 'offline'], (val) => selectedStatus = val),
-                 _buildSection('الرواية', ['الكل', 'حفص', 'ورش', 'قالون'], (val) => selectedRiwaya = val),
-                 _buildSection('التقييم', ['الكل', '4.5', '4.0', '3.0'], (val) => selectedRating = val == 'الكل' ? null : double.tryParse(val)),
+                _buildSection('الجنسية', [
+                  'الكل',
+                  'EG',
+                  'SA',
+                  'SY',
+                  'MA',
+                ], (val) => selectedNationality = val),
+                _buildSection('لغة المعلم', [
+                  'الكل',
+                  'arabic',
+                  'english',
+                  'french',
+                ], (val) => selectedLanguage = val),
+                _buildSection('حالة المعلم', [
+                  'الكل',
+                  'online',
+                  'offline',
+                ], (val) => selectedStatus = val),
+                _buildSection('الرواية', [
+                  'الكل',
+                  'حفص',
+                  'ورش',
+                  'قالون',
+                ], (val) => selectedRiwaya = val),
+                _buildSection(
+                  'التقييم',
+                  ['الكل', '4.5', '4.0', '3.0'],
+                  (val) => selectedRating = val == 'الكل'
+                      ? null
+                      : double.tryParse(val),
+                ),
               ],
             ),
           ),
           FilterSheetActions(
             onReset: () {
-               context.read<TeacherCubit>().clearFilters();
-               Navigator.pop(context);
+              context.read<TeacherCubit>().clearFilters();
+              Navigator.pop(context);
             },
             onApply: () {
               context.read<TeacherCubit>().updateFilters(
-                nationality: selectedNationality == 'الكل' ? null : selectedNationality,
+                nationality: selectedNationality == 'الكل'
+                    ? null
+                    : selectedNationality,
                 language: selectedLanguage == 'الكل' ? null : selectedLanguage,
                 status: selectedStatus == 'الكل' ? null : selectedStatus,
                 riwaya: selectedRiwaya == 'الكل' ? null : selectedRiwaya,
@@ -265,30 +311,47 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
     );
   }
 
-  Widget _buildSection(String title, List<String> options, Function(String) onSelected) {
+  Widget _buildSection(
+    String title,
+    List<String> options,
+    Function(String) onSelected,
+  ) {
     String currentSelection;
-    if (title == 'الجنسية') currentSelection = selectedNationality ?? 'الكل';
-    else if (title == 'لغة المعلم') currentSelection = selectedLanguage ?? 'الكل';
-    else if (title == 'حالة المعلم') currentSelection = selectedStatus ?? 'الكل';
-    else if (title == 'الرواية') currentSelection = selectedRiwaya ?? 'الكل';
-    else if (title == 'التقييم') currentSelection = (selectedRating?.toString() ?? 'الكل');
-    else currentSelection = 'الكل';
+    if (title == 'الجنسية')
+      currentSelection = selectedNationality ?? 'الكل';
+    else if (title == 'لغة المعلم')
+      currentSelection = selectedLanguage ?? 'الكل';
+    else if (title == 'حالة المعلم')
+      currentSelection = selectedStatus ?? 'الكل';
+    else if (title == 'الرواية')
+      currentSelection = selectedRiwaya ?? 'الكل';
+    else if (title == 'التقييم')
+      currentSelection = (selectedRating?.toString() ?? 'الكل');
+    else
+      currentSelection = 'الكل';
 
     return Padding(
       padding: EdgeInsets.only(bottom: 24.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppTextStyles.titleSmall.copyWith(fontSize: 16.sp)),
+          Text(
+            title,
+            style: AppTextStyles.titleSmall.copyWith(fontSize: 16.sp),
+          ),
           SizedBox(height: 12.h),
           Wrap(
             spacing: 8.w,
             runSpacing: 8.h,
-            children: options.map((opt) => FilterChipWidget(
-              label: opt,
-              isSelected: opt == currentSelection,
-              onTap: () => setState(() => onSelected(opt)),
-            )).toList(),
+            children: options
+                .map(
+                  (opt) => FilterChipWidget(
+                    label: opt,
+                    isSelected: opt == currentSelection,
+                    onTap: () => setState(() => onSelected(opt)),
+                  ),
+                )
+                .toList(),
           ),
         ],
       ),
@@ -377,7 +440,11 @@ class FilterSheetActions extends StatelessWidget {
   final VoidCallback onReset;
   final VoidCallback onApply;
 
-  const FilterSheetActions({super.key, required this.onReset, required this.onApply});
+  const FilterSheetActions({
+    super.key,
+    required this.onReset,
+    required this.onApply,
+  });
 
   @override
   Widget build(BuildContext context) {

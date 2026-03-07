@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:flutter/material.dart';
@@ -46,6 +47,10 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   late bool _isVideoEnabled;
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
+  
+  // Timer for call duration
+  Timer? _timer;
+  int _duration = 0;
 
   @override
   void initState() {
@@ -95,11 +100,13 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             debugPrint("remote user $remoteUid joined");
             setState(() {
               _remoteUid = remoteUid;
+              _startTimer();
             });
           },
           onUserOffline: (RtcConnection connection, int remoteUid,
               UserOfflineReasonType reason) {
             debugPrint("remote user $remoteUid left channel");
+            _stopTimer();
             if (mounted) {
               Navigator.of(context).pop();
               if (widget.isPrivateCall) {
@@ -140,7 +147,10 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("خطأ في الاتصال: $e"),
+            content: Text(
+              "خطأ في الاتصال: $e",
+              style: const TextStyle(color: Colors.white),
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -157,9 +167,33 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   }
 
   Future<void> _disposeAgora() async {
+    _stopTimer();
     if (!_engineInitialized) return;
     await _engine.leaveChannel();
     await _engine.release();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    _duration = 0;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (mounted) {
+        setState(() {
+          _duration++;
+        });
+      }
+    });
+  }
+
+  void _stopTimer() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  String _formatDuration(int seconds) {
+    final minutes = (seconds ~/ 60).toString().padLeft(2, '0');
+    final remainingSeconds = (seconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$remainingSeconds';
   }
 
   void _onToggleMute() {
@@ -260,11 +294,12 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                     SizedBox(height: 8.h),
                     Text(
                       _remoteUid != null 
-                          ? "متصل الآن" 
+                          ? _formatDuration(_duration) 
                           : (_isVideoEnabled ? "جاري الاتصال فيديو..." : "جاري الاتصال الصوتي..."),
                       style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 16.sp,
+                        color: _remoteUid != null ? AppColors.primaryColor : Colors.white70,
+                        fontSize: _remoteUid != null ? 20.sp : 16.sp,
+                        fontWeight: _remoteUid != null ? FontWeight.bold : FontWeight.normal,
                         fontFamily: 'Cairo',
                         letterSpacing: 1.2,
                         shadows: const [
