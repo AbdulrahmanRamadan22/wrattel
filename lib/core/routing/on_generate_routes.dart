@@ -26,6 +26,7 @@ import '../../features/layout/ui/layout_screen.dart';
 import '../../features/onboarding/ui/onboarding_screen.dart';
 import '../../features/packages/ui/packages_screen.dart';
 import '../../features/quran_recitation/logic/quran_recitation_cubit.dart';
+import '../../features/mybalance/ui/balance_screen.dart';
 
 Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
@@ -103,6 +104,8 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
 
     case RoutesName.packagesScreen:
       return MaterialPageRoute(builder: (_) => const PackagesScreen());
+    case RoutesName.balanceScreen:
+      return MaterialPageRoute(builder: (_) => const BalanceScreen());
     case RoutesName.layoutScreen:
       final initialIndex = settings.arguments as int? ?? 0;
       return MaterialPageRoute(

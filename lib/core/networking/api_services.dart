@@ -30,6 +30,8 @@ import '../../features/booking/data/models/join_call_response.dart';
 import '../../features/teacher/data/models/start_call_response.dart';
 import '../../features/teacher/data/models/end_call_response.dart';
 import 'package:wrattel/features/profile/data/models/profile_response.dart';
+import 'package:wrattel/features/mybalance/data/models/wallet_response.dart';
+import 'package:wrattel/features/mybalance/data/models/transactions_response.dart';
 import 'api_constants.dart';
 
 part 'api_services.g.dart';
@@ -218,4 +220,12 @@ abstract class ApiServices {
   @POST(ApiConstant.updateProfile)
   @MultiPart()
   Future<ProfileResponse> updateProfile(@Body() FormData formData);
+
+  /// Get wallet details
+  @GET(ApiConstant.wallet)
+  Future<WalletResponse> getWallet();
+
+  /// Get transaction history
+  @GET(ApiConstant.transactions)
+  Future<TransactionsResponse> getTransactions();
 }

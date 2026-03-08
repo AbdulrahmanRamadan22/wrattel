@@ -773,7 +773,7 @@ class ProfileScreen extends StatelessWidget {
           title: 'رصيدي',
           subtitle: 'عرض تفاصيل الرصيد',
           color: AppColors.primaryColor,
-          onTap: () {},
+          onTap: () => Navigator.pushNamed(context, RoutesName.balanceScreen),
         ),
         SizedBox(height: 12.h),
         _buildSettingCard(

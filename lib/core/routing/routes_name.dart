@@ -18,6 +18,7 @@ class RoutesName {
   static const String settingsScreen = "/settingsScreen";
   static const String changePasswordScreen = "/changePasswordScreen";
   static const String packagesScreen = "/packagesScreen";
+  static const String balanceScreen = "/balanceScreen";
 
   //layout
   static const String layoutScreen = "/layoutScreen";

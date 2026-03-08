@@ -60,6 +60,12 @@ class _LayoutScreenState extends State<LayoutScreen> {
     TeachersScreen(key: PageStorageKey('teachers')),
     BookingScreen(key: PageStorageKey('bookings')),
     QuranRecitationScreen(key: PageStorageKey('quran_recitation')),
+    // SessionsScreen(key: PageStorageKey('sessions')),
+
+    // جلساتي
+    
+    
+    
     // MessagesScreen(),
   ];
 

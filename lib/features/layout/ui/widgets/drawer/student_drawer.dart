@@ -46,8 +46,8 @@ class StudentDrawer extends StatelessWidget {
 
                 BuildDrawerItem(
                   icon: Icons.account_balance_wallet_outlined,
-                  title: 'محفظتي',
-                  onTap: () => Navigator.pop(context),
+                  title: 'رصيدي',
+                  onTap: () => context.pushNamed(RoutesName.balanceScreen),
                 ),
                 BuildDrawerItem(
                   icon: Icons.card_giftcard_rounded,
@@ -114,3 +114,6 @@ class StudentDrawer extends StatelessWidget {
     );
   }
 }
+
+    
+

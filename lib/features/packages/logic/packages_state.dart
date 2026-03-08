@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../home/data/models/ads_response.dart';
 import '../data/models/package_plan.dart';
 import '../../../../core/networking/api_error_model.dart';
 
@@ -17,7 +18,8 @@ final class PackagesLoading extends PackagesState {
 
 final class PackagesSuccess extends PackagesState {
   final List<PackagePlan> packages;
-  const PackagesSuccess(this.packages);
+  final List<AdModel> ads;
+  const PackagesSuccess(this.packages, {this.ads = const []});
 }
 
 final class PackagesError extends PackagesState {
