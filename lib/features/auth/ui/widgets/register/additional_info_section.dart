@@ -35,7 +35,7 @@ class AdditionalInfoSection extends StatelessWidget {
           labelText: 'الجنس',
           hintText: 'اختر الجنس',
           prefixIcon: Icons.wc_outlined,
-          items: ProfileData.genders,      // ✅ ['ذكر', 'أنثى']
+          items: ProfileConstants.genders,      // ✅ ['ذكر', 'أنثى']
           onChanged: onGenderChanged,      // ✅ بيبعت 'ذكر' أو 'أنثى'
         ),
         SizedBox(height: 14.h),
@@ -44,7 +44,7 @@ class AdditionalInfoSection extends StatelessWidget {
           labelText: 'المؤهل الدراسي',
           hintText: 'اختر مؤهلك',
           prefixIcon: Icons.school_outlined,
-          items: ProfileData.qualifications,
+          items: ProfileConstants.qualifications,
           onChanged: onQualificationChanged,
         ),
         SizedBox(height: 14.h),
@@ -53,7 +53,7 @@ class AdditionalInfoSection extends StatelessWidget {
           labelText: 'الحالة المهنية',
           hintText: 'اختر حالتك المهنية',
           prefixIcon: Icons.work_outline_rounded,
-          items: ProfileData.professions,
+          items: ProfileConstants.professions,
           onChanged: onProfessionChanged,
         ),
       ],

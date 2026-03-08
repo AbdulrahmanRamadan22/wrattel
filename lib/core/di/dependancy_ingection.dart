@@ -17,6 +17,8 @@ import '../../features/booking/data/repo/booking_repo.dart';
 import '../../features/booking/logic/booking_cubit.dart';
 import '../../features/quran_recitation/data/repo/quran_recitation_repo.dart';
 import '../../features/quran_recitation/logic/quran_recitation_cubit.dart';
+import '../../features/profile/data/repo/profile_repo.dart';
+import '../../features/profile/logic/profile_cubit.dart';
 
 final getIt = GetIt.instance;
 Future<void> setupGetIt() async {
@@ -49,4 +51,8 @@ Future<void> setupGetIt() async {
   // quran recitation
   getIt.registerLazySingleton<QuranRecitationRepo>(() => QuranRecitationRepo(getIt()));
   getIt.registerLazySingleton<QuranRecitationCubit>(() => QuranRecitationCubit(getIt()));
+
+  // profile
+  getIt.registerLazySingleton<ProfileRepo>(() => ProfileRepo(getIt()));
+  getIt.registerFactory<ProfileCubit>(() => ProfileCubit(getIt()));
 }

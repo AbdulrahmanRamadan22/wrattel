@@ -5,18 +5,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/core/theme/app_dimensions.dart';
 import 'package:wrattel/core/widgets/app_shimmer.dart';
-import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.dart';
-import '../../quran_recitation/logic/quran_recitation_state.dart';
 import '../logic/home_cubit.dart';
 import '../logic/home_state.dart';
 import '../data/models/available_sessions_response.dart';
 import 'widgets/educational_tracks_list.dart';
 import 'widgets/elite_teachers_list.dart';
+import 'widgets/next_session_card.dart';
 import 'widgets/promo_banner_page_view.dart';
 import 'widgets/section_header.dart';
 import 'widgets/live_maqra_card.dart';
-import 'widgets/next_session_card.dart';
 import 'widgets/page_indicator.dart';
 import 'widgets/student_stats.dart';
 
@@ -143,9 +141,13 @@ class _HomeScreenState extends State<HomeScreen> {
             const StudentStats(),
 
             NextSessionCard(
-              sheikhName: 'الشيخ منصور علي',
-              sessionTime: '12:30 م',
-              isLoading: isAnyLoading && sessions.isEmpty,
+              session: _homeCubit.nextSession,
+              isLoading: isAnyLoading && _homeCubit.nextSession == null,
+              onJoin: () {
+                if (_homeCubit.nextSession?.callSessionId != null) {
+                  // Navigate to call session or perform join action
+                }
+              },
             ),
           ],
         ),

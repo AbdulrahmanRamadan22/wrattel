@@ -1,9 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/features/home/data/models/ads_response.dart';
 import 'package:wrattel/features/home/data/models/tracks_response.dart';
-import 'package:wrattel/features/packages/data/models/user_packages_response.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
+import 'package:wrattel/features/booking/data/models/booking_response.dart';
 import '../../../../core/networking/api_result.dart';
+import '../../packages/data/models/user_packages_response.dart';
 import '../data/repo/home_repo.dart';
 import 'home_state.dart';
 
@@ -16,6 +17,7 @@ class HomeCubit extends Cubit<HomeState> {
   List<TrackModel> tracks = [];
   List<TeacherModelPublic> featuredTeachers = [];
   PackageSummary? packageSummary;
+  BookingModel? nextSession;
   bool isHomeDataLoaded = false;
   bool _isHomeDataLoading = false;
 
@@ -31,6 +33,7 @@ class HomeCubit extends Cubit<HomeState> {
         _homeRepo.getTracks(1, 10),
         _homeRepo.getUserPackages(1, 5),
         _homeRepo.getFeaturedTeachers(),
+        _homeRepo.getMyBookings(1, 1),
       ]);
 
       if (isClosed) return;
@@ -39,6 +42,7 @@ class HomeCubit extends Cubit<HomeState> {
       final tracksResult = results[1] as ApiResult<TracksResponse>;
       final packagesResult = results[2] as ApiResult<UserPackagesResponse>;
       final featuredResult = results[3] as ApiResult<TeachersResponse>;
+      final bookingsResult = results[4] as ApiResult<BookingResponse>;
 
       // Process all results
       if (adsResult is Success<AdsResponse>) {
@@ -52,6 +56,14 @@ class HomeCubit extends Cubit<HomeState> {
       }
       if (featuredResult is Success<TeachersResponse>) {
         featuredTeachers = featuredResult.data.data?.teachers ?? [];
+      }
+      if (bookingsResult is Success<BookingResponse>) {
+        final sessions = bookingsResult.data.data?.data ?? [];
+        if (sessions.isNotEmpty) {
+          nextSession = sessions.first;
+        } else {
+          nextSession = null;
+        }
       }
 
       isHomeDataLoaded = true;
