@@ -44,8 +44,13 @@ class PackagesBody extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const PackagePromoBanner(),
-                SizedBox(height: 20.h),
+                if (state is PackagesSuccess && state.ads.isNotEmpty)
+                  Column(
+                    children: [
+                      PackagePromoBanner(ads: state.ads),
+                      SizedBox(height: 20.h),
+                    ],
+                  ),
                 const SectionHeaderPackages(),
                 SizedBox(height: 20.h),
                 ListView.builder(

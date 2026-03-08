@@ -19,6 +19,8 @@ import '../../features/quran_recitation/data/repo/quran_recitation_repo.dart';
 import '../../features/quran_recitation/logic/quran_recitation_cubit.dart';
 import '../../features/profile/data/repo/profile_repo.dart';
 import '../../features/profile/logic/profile_cubit.dart';
+import '../../features/mybalance/data/repo/my_balance_repo.dart';
+import '../../features/mybalance/logic/my_balance_cubit.dart';
 
 final getIt = GetIt.instance;
 Future<void> setupGetIt() async {
@@ -55,4 +57,8 @@ Future<void> setupGetIt() async {
   // profile
   getIt.registerLazySingleton<ProfileRepo>(() => ProfileRepo(getIt()));
   getIt.registerFactory<ProfileCubit>(() => ProfileCubit(getIt()));
+
+  // my balance
+  getIt.registerLazySingleton<MyBalanceRepo>(() => MyBalanceRepo(getIt()));
+  getIt.registerFactory<MyBalanceCubit>(() => MyBalanceCubit(getIt()));
 }

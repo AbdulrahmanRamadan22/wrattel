@@ -41,4 +41,6 @@ class ApiConstant {
    static const String featuredTeachers = 'student/featured';
   static const String profile = 'student/profile';
   static const String updateProfile = 'student/profile/update';
+  static const String wallet = 'student/wallet';
+  static const String transactions = '/student/wallet/transactions';
 }

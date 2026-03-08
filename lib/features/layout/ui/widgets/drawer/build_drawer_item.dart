@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../../core/theme/app_colors.dart';
+
 class BuildDrawerItem extends StatelessWidget {
   const BuildDrawerItem({
     super.key,
@@ -14,10 +16,10 @@ class BuildDrawerItem extends StatelessWidget {
   final VoidCallback onTap;
 
   // Constant gradient colors for menu icons
-  static const List<Color> _iconGradient = [
-    Color(0xFF14B8A6),
-    Color(0xFF0D9488),
-  ];
+  // static const List<Color> _iconGradient = [
+  //   AppColors.primaryColor,
+  //   AppColors.primaryColor,
+  // ];
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -30,13 +32,13 @@ class BuildDrawerItem extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                width: 42.w,
-                height: 42.w,
+                width: 38.w,
+                height: 38.w,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE0F2F1), // Light teal background
-                  borderRadius: BorderRadius.circular(12.r),
+                  color: AppColors.primaryColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10.r),
                 ),
-                child: Icon(icon, color: _iconGradient[1], size: 22.sp),
+                child: Icon(icon, color: AppColors.primaryColor, size: 20.sp),
               ),
               SizedBox(width: 14.w),
               Expanded(
