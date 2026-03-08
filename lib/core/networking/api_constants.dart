@@ -38,6 +38,7 @@ class ApiConstant {
   static const String joinScheduledCall = 'student/bookings/join';
   static const String startCall = 'student/call/start';
   static const String endCall = 'student/call/{id}/end';
-  static const String featuredTeachers = 'student/featured';
-  
+   static const String featuredTeachers = 'student/featured';
+  static const String profile = 'student/profile';
+  static const String updateProfile = 'student/profile/update';
 }

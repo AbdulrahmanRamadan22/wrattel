@@ -29,6 +29,7 @@ import '../../features/booking/data/models/book_slot_response.dart';
 import '../../features/booking/data/models/join_call_response.dart';
 import '../../features/teacher/data/models/start_call_response.dart';
 import '../../features/teacher/data/models/end_call_response.dart';
+import 'package:wrattel/features/profile/data/models/profile_response.dart';
 import 'api_constants.dart';
 
 part 'api_services.g.dart';
@@ -208,4 +209,13 @@ abstract class ApiServices {
   /// Get featured teachers
   @GET(ApiConstant.featuredTeachers)
   Future<TeachersResponse> getFeaturedTeachers();
+
+  /// Get student profile
+  @GET(ApiConstant.profile)
+  Future<ProfileResponse> getProfile();
+
+  /// Update student profile
+  @POST(ApiConstant.updateProfile)
+  @MultiPart()
+  Future<ProfileResponse> updateProfile(@Body() FormData formData);
 }

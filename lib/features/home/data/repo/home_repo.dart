@@ -1,5 +1,6 @@
 import 'package:wrattel/features/packages/data/models/user_packages_response.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
+import 'package:wrattel/features/booking/data/models/booking_response.dart';
 import '../../../../core/networking/api_error_handler.dart';
 import '../../../../core/networking/api_result.dart';
 import '../../../../core/networking/api_services.dart';
@@ -61,6 +62,15 @@ class HomeRepo {
   Future<ApiResult<TeachersResponse>> getFeaturedTeachers() async {
     try {
       final response = await _apiServices.getFeaturedTeachers();
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<BookingResponse>> getMyBookings(int page, int perPage) async {
+    try {
+      final response = await _apiServices.getMyBookings(page, perPage);
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

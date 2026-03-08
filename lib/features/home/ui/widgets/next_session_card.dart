@@ -4,89 +4,146 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_shimmer.dart';
+import '../../../booking/data/models/booking_response.dart';
+import '../../../../core/routing/routes_name.dart';
 
 class NextSessionCard extends StatelessWidget {
   const NextSessionCard({
     super.key,
-    required this.sheikhName,
-    required this.sessionTime,
+    this.session,
     this.onJoin,
     this.isLoading = false,
   });
 
-  final String sheikhName;
-  final String sessionTime;
+  final BookingModel? session;
   final VoidCallback? onJoin;
   final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
+    if (!isLoading && session == null) return const SizedBox.shrink();
+
     return AppShimmer(
       isLoading: isLoading,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
         margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
         decoration: BoxDecoration(
           color: AppColors.primaryColorDark,
           borderRadius: BorderRadius.circular(12.r),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+        child: InkWell(
+          onTap: () {
+            if (session?.bookingId != null) {
+              Navigator.pushNamed(
+                context,
+                RoutesName.teacherProfileScreen,
+                arguments: session!.teacher?.id,
+              );
+            }
+          },
+          borderRadius: BorderRadius.circular(12.r),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'جلستك القادمة',
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: Colors.white.withValues(alpha: 0.7),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'جلستك القادمة',
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: Colors.white.withValues(alpha: 0.7),
+                            ),
+                          ),
+                          SizedBox(width: 8.w),
+                          Icon(
+                            Icons.calendar_month_outlined,
+                            size: 10.sp,
+                            color: Colors.white.withValues(alpha: 0.6),
+                          ),
+                          SizedBox(width: 4.w),
+                          Text(
+                            _formatDateTime(session?.date, session?.startTime),
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: Colors.white.withValues(alpha: 0.8),
+                              fontSize: 10.sp,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 6.h),
+                      Text(
+                        session?.teacher?.name ?? '',
+                        style: AppTextStyles.labelMedium.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15.sp,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ],
                   ),
                 ),
-                SizedBox(height: 4.h),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      sheikhName,
-                      style: AppTextStyles.labelMedium.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      ' | ',
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: Colors.white.withValues(alpha: 0.6),
-                      ),
-                    ),
-                    Text(
-                      sessionTime,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: Colors.white.withValues(alpha: 0.9),
-                      ),
-                    ),
-                  ],
+                SizedBox(width: 8.w),
+                AppButton(
+                  buttonText: 'دخول الآن',
+                  onPressed: (session?.canJoinNow ?? false) ? onJoin : null,
+                  backgroundColor: (session?.canJoinNow ?? false)
+                      ? Colors.white
+                      : Colors.grey.withValues(alpha: 0.3),
+                  borderColor: Colors.transparent,
+                  borderRadius: 12.r,
+                  buttonWidth: 90.w,
+                  buttonHeight: 38.h,
+                  verticalPadding: 0,
+                  textStyle: AppTextStyles.buttonMedium.copyWith(
+                    color: (session?.canJoinNow ?? false)
+                        ? AppColors.primaryColor
+                        : Colors.white38,
+                  ),
                 ),
               ],
             ),
-  
-            AppButton(
-              buttonText: 'دخول الآن',
-              onPressed: onJoin,
-              backgroundColor: Colors.white,
-              borderColor: Colors.transparent,
-              borderRadius: 12.r,
-              buttonWidth: 90.w,
-              buttonHeight: 38.h,
-              verticalPadding: 0,
-              textStyle: AppTextStyles.buttonMedium.copyWith(
-                color: AppColors.primaryColor,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  String _formatDateTime(String? date, String? time) {
+    if (date == null || time == null) return '';
+    try {
+      // Input usually: 2026-03-07 and 04:30:00
+      final dateTime = DateTime.parse('$date $time');
+      final now = DateTime.now();
+
+      String dayStr;
+      if (dateTime.year == now.year &&
+          dateTime.month == now.month &&
+          dateTime.day == now.day) {
+        dayStr = 'اليوم';
+      } else if (dateTime.year == now.year &&
+          dateTime.month == now.month &&
+          dateTime.day == now.day + 1) {
+        dayStr = 'غداً';
+      } else {
+        dayStr = '${dateTime.day}/${dateTime.month}/${dateTime.year}';
+      }
+
+      // Format time safely
+      final hour = dateTime.hour > 12 ? dateTime.hour - 12 : (dateTime.hour == 0 ? 12 : dateTime.hour);
+      final period = dateTime.hour >= 12 ? 'م' : 'ص';
+      final minute = dateTime.minute.toString().padLeft(2, '0');
+
+      return '$dayStr في $hour:$minute $period';
+    } catch (e) {
+      return '$date $time';
+    }
   }
 }

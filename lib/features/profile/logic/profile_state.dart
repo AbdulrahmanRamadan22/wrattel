@@ -1,0 +1,38 @@
+import 'package:wrattel/features/profile/data/models/profile_response.dart';
+import '../../../../core/networking/api_error_model.dart';
+
+sealed class ProfileState {
+  const ProfileState();
+}
+
+final class ProfileInitial extends ProfileState {
+  const ProfileInitial();
+}
+
+final class ProfileLoading extends ProfileState {
+  const ProfileLoading();
+}
+
+final class ProfileSuccess extends ProfileState {
+  final ProfileData profile;
+  const ProfileSuccess(this.profile);
+}
+
+final class ProfileFailure extends ProfileState {
+  final ApiErrorModel error;
+  const ProfileFailure(this.error);
+}
+
+final class UpdateProfileLoading extends ProfileState {
+  const UpdateProfileLoading();
+}
+
+final class UpdateProfileSuccess extends ProfileState {
+  final ProfileData profile;
+  const UpdateProfileSuccess(this.profile);
+}
+
+final class UpdateProfileFailure extends ProfileState {
+  final ApiErrorModel error;
+  const UpdateProfileFailure(this.error);
+}

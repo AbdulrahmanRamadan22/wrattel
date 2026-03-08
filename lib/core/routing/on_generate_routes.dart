@@ -10,6 +10,7 @@ import 'package:wrattel/features/auth/ui/screens/login_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/register_email_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/reset_password_screen.dart';
 import 'package:wrattel/features/layout/ui/settings_screen.dart';
+import 'package:wrattel/features/profile/ui/profile_screen.dart';
 import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
@@ -30,10 +31,8 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
     case RoutesName.loginScreen:
       return MaterialPageRoute(
-        builder: (_) => BlocProvider.value(
-          value: getIt<AuthCubit>(),
-          child: LoginScreen(),
-        ),
+        builder: (_) =>
+            BlocProvider.value(value: getIt<AuthCubit>(), child: LoginScreen()),
       );
     case RoutesName.registerEmailScreen:
       return MaterialPageRoute(
@@ -84,6 +83,9 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
         ),
       );
 
+    case RoutesName.profileScreen:
+      return MaterialPageRoute(builder: (_) => const ProfileScreen());
+
     case RoutesName.settingsScreen:
       return MaterialPageRoute(
         builder: (_) => BlocProvider.value(
@@ -103,7 +105,9 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       return MaterialPageRoute(builder: (_) => const PackagesScreen());
     case RoutesName.layoutScreen:
       final initialIndex = settings.arguments as int? ?? 0;
-      return MaterialPageRoute(builder: (_) => LayoutScreen(initialIndex: initialIndex));
+      return MaterialPageRoute(
+        builder: (_) => LayoutScreen(initialIndex: initialIndex),
+      );
     case RoutesName.homeScreen:
       return MaterialPageRoute(builder: (_) => HomeScreen());
     case RoutesName.teacherScreen:

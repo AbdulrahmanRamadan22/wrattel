@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wrattel/core/cache/shared_pref_keys.dart';
 
 class SharedPrefHelper {
   static late SharedPreferences sharedPreferences;
@@ -73,5 +74,17 @@ class SharedPrefHelper {
     await flutterSecureStorage.deleteAll();
   }
 
-
+  static Future<void> logout() async {
+    // Preserve onboarding status
+    final bool onBoardingIsDone = getData(key: SharedPrefKeys.onBoardingIsDone) ?? false;
+    
+    // Clear all other data
+    await sharedPreferences.clear();
+    await flutterSecureStorage.deleteAll();
+    
+    // Restore onboarding status
+    await saveData(key: SharedPrefKeys.onBoardingIsDone, value: onBoardingIsDone);
+    
+    debugPrint('SharedPrefHelper : Logout completed, onboarding status preserved: $onBoardingIsDone');
+  }
 }

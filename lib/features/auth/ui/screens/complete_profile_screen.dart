@@ -70,7 +70,7 @@ void _onCompletePressed() {
     }
 
     // ✅ التحويل للـ API بيحصل هنا بس
-    final genderApiValue = ProfileData.genderApiMap[_selectedGender!]!;
+    final genderApiValue = ProfileConstants.genderApiMap[_selectedGender!]!;
 
     context.read<AuthCubit>().completeRegister(
           CompleteRegisterRequest(
