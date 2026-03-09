@@ -1,640 +1,836 @@
-// import 'package:flutter/material.dart';
-// import 'package:flutter/services.dart';
-// import 'package:flutter_screenutil/flutter_screenutil.dart';
-// import 'package:intl/intl.dart' hide TextDirection;
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart' hide TextDirection;
+import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/di/dependancy_ingection.dart';
+import '../../../../core/helpers/extensions.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../data/models/coupon_response.dart';
+import '../data/models/package_plan.dart';
+import '../logic/checkout_cubit.dart';
+import '../logic/checkout_state.dart';
 
-// import '../../../../core/helpers/extensions.dart';
-// import '../../../../core/theme/app_colors.dart';
-// import '../../../../core/theme/app_text_styles.dart';
-// import '../../../../core/widgets/app_button.dart';
-// import '../data/models/package_plan.dart';
+class PackageCheckoutScreen extends StatelessWidget {
+  const PackageCheckoutScreen({super.key, required this.package});
 
-// /// Checkout screen for confirming and paying for a selected package.
-// class PackageCheckoutScreen extends StatefulWidget {
-//   const PackageCheckoutScreen({super.key, required this.package});
+  final PackagePlan package;
 
-//   final PackagePlan package;
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => getIt<CheckoutCubit>(),
+      child: PackageCheckoutBody(package: package),
+    );
+  }
+}
 
-//   @override
-//   State<PackageCheckoutScreen> createState() => _PackageCheckoutScreenState();
-// }
+class PackageCheckoutBody extends StatefulWidget {
+  const PackageCheckoutBody({super.key, required this.package});
 
-// class _PackageCheckoutScreenState extends State<PackageCheckoutScreen> {
-//   final _couponController = TextEditingController();
+  final PackagePlan package;
 
-//   bool _isCouponApplied = false;
-//   double _couponDiscount = 0.0;
+  @override
+  State<PackageCheckoutBody> createState() => _PackageCheckoutBodyState();
+}
 
-//   // ─── Computed ──────────────────────────────────────────────────────────────
+class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
+  final _couponController = TextEditingController();
 
-//   double get _subtotal => widget.package.localizedOriginalPrice
-//   double get _total => (_subtotal - _couponDiscount).clamp(0, double.infinity);
+  CouponData? _appliedCouponData;
+  bool _isCouponApplied = false;
 
-//   // ─── Coupon ────────────────────────────────────────────────────────────────
+  @override
+  void initState() {
+    super.initState();
+    _couponController.addListener(() {
+      setState(() {}); // Rebuild to update button text and clear icon visibility
+    });
+  }
 
-//   void _applyCoupon() {
-//     if (_couponController.text.trim().toUpperCase() == 'RATTEL25') {
-//       setState(() {
-//         _isCouponApplied = true;
-//         _couponDiscount = _subtotal * 0.25;
-//       });
-//       _showSnackBar('تم تطبيق الكوبون بنجاح', isSuccess: true);
-//     } else {
-//       _showSnackBar('كود الخصم غير صحيح', isSuccess: false);
-//     }
-//   }
+  @override
+  void dispose() {
+    _couponController.dispose();
+    super.dispose();
+  }
 
-//   void _removeCoupon() {
-//     setState(() {
-//       _isCouponApplied = false;
-//       _couponDiscount = 0.0;
-//       _couponController.clear();
-//     });
-//   }
+  // ─── Data Extraction Logic ──────────────────────────────────────────────────
 
-//   void _showSnackBar(String message, {required bool isSuccess}) {
-//     ScaffoldMessenger.of(context)
-//       ..hideCurrentSnackBar()
-//       ..showSnackBar(
-//         SnackBar(
-//           content: Row(
-//             children: [
-//               Icon(
-//                 isSuccess ? Icons.check_circle_rounded : Icons.error_rounded,
-//                 color: Colors.white,
-//                 size: 18.sp,
-//               ),
-//               SizedBox(width: 10.w),
-//               Text(
-//                 message,
-//                 style: AppTextStyles.bodySmall.copyWith(color: Colors.white),
-//               ),
-//             ],
-//           ),
-//           backgroundColor:
-//               isSuccess ? AppColors.successColor : AppColors.errorColor,
-//           behavior: SnackBarBehavior.floating,
-//           margin: EdgeInsets.all(16.w),
-//           shape: RoundedRectangleBorder(
-//             borderRadius: BorderRadius.circular(12.r),
-//           ),
-//           duration: const Duration(seconds: 3),
-//         ),
-//       );
-//   }
+  double _toNum(dynamic val) {
+    if (val is num) return val.toDouble();
+    if (val is String) {
+      return double.tryParse(val.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0.0;
+    }
+    return 0.0;
+  }
 
-//   String _formatPrice(double amount) {
-//     final formatted = NumberFormat('#,###').format(amount);
-//     return '$formatted ${widget.package.currencyCode.localizeCurrency}';
-//   }
+  // Real Data Fields
+  String get _packageName => widget.package.name ?? 'باقة الاشتراك';
+  int get _baseMinutes => widget.package.baseMinutes ?? 0;
+  int get _bonusMinutes => widget.package.bonusMinutes ?? 0;
+  int get _validityDays => widget.package.validityDays ?? 0;
 
-//   @override
-//   void dispose() {
-//     _couponController.dispose();
-//     super.dispose();
-//   }
+  // Pricing
+  double get _originalPackagePrice => _toNum(widget.package.localOriginalPrice);
+  double get _packageFinalPrice => _toNum(widget.package.localFinalPrice);
 
-//   // ─── Build ─────────────────────────────────────────────────────────────────
+  // Calculations
+  double get _packageDiscountAmount =>
+      (_originalPackagePrice - _packageFinalPrice).clamp(0, double.infinity);
 
-//   @override
-//   Widget build(BuildContext context) {
-//     return Directionality(
-//       textDirection: TextDirection.rtl,
-//       child: Scaffold(
-//         backgroundColor: AppColors.backgroundColor,
-//         appBar: _CheckoutAppBar(),
-//         body: Column(
-//           children: [
-//             Expanded(
-//               child: SingleChildScrollView(
-//                 physics: const BouncingScrollPhysics(),
-//                 padding:
-//                     EdgeInsets.symmetric(horizontal: 20.w, vertical: 20.h),
-//                 child: Column(
-//                   children: [
-//                     _PackageSummaryCard(package: widget.package),
-//                     SizedBox(height: 16.h),
-//                     _CouponField(
-//                       controller: _couponController,
-//                       isApplied: _isCouponApplied,
-//                       onApply: _applyCoupon,
-//                       onRemove: _removeCoupon,
-//                     ),
-//                     SizedBox(height: 16.h),
-//                     _ReceiptCard(
-//                       subtotal: _subtotal,
-//                       couponDiscount: _couponDiscount,
-//                       total: _total,
-//                       formatPrice: _formatPrice,
-//                       currencyLabel:
-//                           widget.package.currencyCode.localizeCurrency,
-//                     ),
-//                     SizedBox(height: 24.h),
-//                   ],
-//                 ),
-//               ),
-//             ),
-//             _CheckoutFooter(),
-//           ],
-//         ),
-//       ),
-//     );
-//   }
-// }
+  double get _couponDiscountAmount {
+    if (_appliedCouponData != null) {
+      return _toNum(_appliedCouponData!.discountAmount);
+    }
+    return 0.0;
+  }
 
-// // ─── AppBar ───────────────────────────────────────────────────────────────────
+  // Helper to check if current text matches applied coupon
+  bool get _isCurrentTextApplied {
+    if (_appliedCouponData == null) return false;
+    return _couponController.text.trim().toLowerCase() ==
+        (_appliedCouponData!.couponUsed ?? '').toLowerCase();
+  }
 
-// class _CheckoutAppBar extends StatelessWidget implements PreferredSizeWidget {
-//   const _CheckoutAppBar();
+  double get _finalTotal {
+    double total = _packageFinalPrice;
+    if (_appliedCouponData != null) {
+      total = _packageFinalPrice - _couponDiscountAmount;
+    }
+    return total.clamp(0, double.infinity);
+  }
 
-//   @override
-//   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  String _formatPrice(double amount) {
+    final formatter = NumberFormat('#,###.##');
+    final formattedNumber = formatter.format(amount);
+    final currency =
+        _appliedCouponData?.countryCurrency ??
+        widget.package.currencyCode?.localizeCurrency ??
+        widget.package.currencySymbol ??
+        '';
+    return '$formattedNumber $currency';
+  }
 
-//   @override
-//   Widget build(BuildContext context) {
-//     return AppBar(
-//       backgroundColor: AppColors.surfaceColor,
-//       elevation: 0,
-//       centerTitle: true,
-//       systemOverlayStyle: SystemUiOverlayStyle.dark,
-//       title: Text(
-//         'إتمام الاشتراك',
-//         style: AppTextStyles.titleSmall.copyWith(fontWeight: FontWeight.w900),
-//       ),
-//       // In RTL, leading is on the right — use automaticallyImplyLeading
-//       leading: IconButton(
-//         icon: Icon(
-//           Icons.arrow_back_ios_new_rounded,
-//           color: AppColors.textPrimaryColor,
-//           size: 18.sp,
-//         ),
-//         onPressed: () => Navigator.pop(context),
-//       ),
-//       bottom: PreferredSize(
-//         preferredSize: const Size.fromHeight(1),
-//         child: Divider(height: 1, color: AppColors.dividerColor),
-//       ),
-//     );
-//   }
-// }
+  // ─── Actions ────────────────────────────────────────────────────────────────
 
-// // ─── Package Summary Card ─────────────────────────────────────────────────────
+  Future<void> _launchPaymentUrl(String urlString) async {
+    final Uri url = Uri.parse(urlString);
+    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      _showSnackBar('تعذر فتح رابط الدفع', isSuccess: false);
+    }
+  }
 
-// class _PackageSummaryCard extends StatelessWidget {
-//   const _PackageSummaryCard({required this.package});
+  void _applyCoupon() {
+    final code = _couponController.text.trim();
+    if (code.isEmpty) {
+      _showSnackBar('يرجى إدخال كود الخصم', isSuccess: false);
+      return;
+    }
+    context.read<CheckoutCubit>().applyCoupon(widget.package.id ?? 0, code);
+  }
 
-//   final PackagePlan package;
+  void _removeCoupon() {
+    setState(() {
+      _isCouponApplied = false;
+      _appliedCouponData = null;
+      _couponController.clear();
+    });
+  }
 
-//   @override
-//   Widget build(BuildContext context) {
-//     return Container(
-//       padding: EdgeInsets.all(20.w),
-//       decoration: BoxDecoration(
-//         color: AppColors.surfaceColor,
-//         borderRadius: BorderRadius.circular(20.r),
-//         border: Border.all(color: AppColors.borderColor),
-//       ),
-//       child: Column(
-//         children: [
-//           // Header: icon right, text left (RTL natural order)
-//           Row(
-//             children: [
-//               Container(
-//                 padding: EdgeInsets.all(14.w),
-//                 decoration: BoxDecoration(
-//                   color: AppColors.primaryColor,
-//                   borderRadius: BorderRadius.circular(16.r),
-//                 ),
-//                 child: Icon(
-//                   Icons.workspace_premium_rounded,
-//                   color: AppColors.iconOnPrimary,
-//                   size: 26.sp,
-//                 ),
-//               ),
-//               SizedBox(width: 16.w),
-//               Expanded(
-//                 child: Column(
-//                   crossAxisAlignment: CrossAxisAlignment.start,
-//                   children: [
-//                     Text(
-//                       'الباقة المختارة',
-//                       style: AppTextStyles.caption.copyWith(
-//                         color: AppColors.primaryColor,
-//                         fontWeight: FontWeight.bold,
-//                       ),
-//                     ),
-//                     SizedBox(height: 4.h),
-//                     Text(
-//                       package.name,
-//                       style: AppTextStyles.titleSmall
-//                           .copyWith(fontWeight: FontWeight.w900),
-//                     ),
-//                   ],
-//                 ),
-//               ),
-//             ],
-//           ),
+  void _showSnackBar(String message, {required bool isSuccess}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: isSuccess
+              ? AppColors.successColor
+              : AppColors.errorColor,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12.r),
+          ),
+        ),
+      );
+  }
 
-//           SizedBox(height: 20.h),
-//           Divider(color: AppColors.dividerColor, height: 1),
-//           SizedBox(height: 20.h),
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<CheckoutCubit, CheckoutState>(
+      listener: (context, state) {
+        if (state is ApplyCouponSuccess) {
+          setState(() {
+            _isCouponApplied = true;
+            _appliedCouponData = state.couponResponse.data;
+          });
+          _showSnackBar(
+            state.couponResponse.message ?? 'تم تطبيق الخصم بنجاح',
+            isSuccess: true,
+          );
+        } else if (state is ApplyCouponError) {
+          _showSnackBar(state.message, isSuccess: false);
+        } else if (state is BuyPackageSuccess) {
+          final url = state.buyPackageResponse.paymentUrl;
+          if (url != null && url.isNotEmpty) {
+            _launchPaymentUrl(url);
+          } else {
+            _showSnackBar('رابط الدفع غير متوفر حالياً', isSuccess: false);
+          }
+        } else if (state is BuyPackageError) {
+          _showSnackBar(state.message, isSuccess: false);
+        }
+      },
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          backgroundColor: const Color(0xFFF9FAFB),
+          appBar: _buildAppBar(context),
+          body: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    children: [
+                      _buildOrderHeader(),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 20.w),
+                        child: Column(
+                          children: [
+                            _buildPackageInfoCard(),
+                            SizedBox(height: 24.h),
+                            _buildStunningCouponSection(),
+                            SizedBox(height: 24.h),
+                            _buildPaymentMethodCard(),
+                            SizedBox(height: 24.h),
+                            _buildStunningPriceSummary(),
+                            SizedBox(height: 30.h),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              _buildCheckoutFooter(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-//           // Info chips — always horizontal
-//           Row(
-//             children: [
-//               Expanded(
-//                 child: _InfoChip(
-//                   icon: Icons.timer_rounded,
-//                   value: '${package.baseMinutes}',
-//                   label: 'دقيقة تعلم',
-//                 ),
-//               ),
-//               SizedBox(width: 10.w),
-//               Expanded(
-//                 child: _InfoChip(
-//                   icon: Icons.calendar_today_rounded,
-//                   value: '${package.validityDays}',
-//                   label: 'يوم صلاحية',
-//                 ),
-//               ),
-//               SizedBox(width: 10.w),
-//               Expanded(
-//                 child: _InfoChip(
-//                   icon: Icons.verified_rounded,
-//                   value: 'مميز',
-//                   label: 'نوع الحساب',
-//                 ),
-//               ),
-//             ],
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
+  // ─── Component Builders ─────────────────────────────────────────────────────
 
-// /// Single stat chip inside the summary card.
-// class _InfoChip extends StatelessWidget {
-//   const _InfoChip({
-//     required this.icon,
-//     required this.value,
-//     required this.label,
-//   });
+  PreferredSizeWidget _buildAppBar(BuildContext context) {
+    return AppBar(
+      backgroundColor: Colors.white,
+      elevation: 0,
+      centerTitle: true,
+      title: Text(
+        'إتمام الاشتراك',
+        style: TextStyle(
+          fontSize: 18.sp,
+          fontWeight: FontWeight.bold,
+          color: AppColors.textPrimaryColor,
+        ),
+      ),
+      leading: IconButton(
+        icon: const Icon(
+          Icons.arrow_back_ios,
+          color: AppColors.textPrimaryColor,
+          size: 20,
+        ),
+        onPressed: () => Navigator.pop(context),
+      ),
+    );
+  }
 
-//   final IconData icon;
-//   final String value;
-//   final String label;
+  Widget _buildOrderHeader() {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(vertical: 28.h, horizontal: 20.w),
+      margin: EdgeInsets.only(bottom: 20.h),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white,
+            const Color(0xFFF0F9FF).withValues(alpha: 0.5),
+          ],
+        ),
+        border: Border(
+          bottom: BorderSide(
+            color: AppColors.borderColor.withValues(alpha: 0.3),
+          ),
+        ),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: EdgeInsets.all(16.w),
+            decoration: BoxDecoration(
+              color: AppColors.primaryColor.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.auto_awesome_rounded,
+              color: AppColors.primaryColor,
+              size: 32,
+            ),
+          ),
+          SizedBox(height: 16.h),
+          Text(
+            'رحلة التعلم الخاصة بك تبدأ من هنا',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 18.sp,
+              fontWeight: FontWeight.w900,
+              color: AppColors.primaryColorDark,
+              letterSpacing: -0.5,
+            ),
+          ),
+          SizedBox(height: 6.h),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20.w),
+            child: Text(
+              'استمتع بتجربة تعلم فريدة ومميزة مع باقتك الجديدة المختارة بعناية لتناسب احتياجاتك',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12.sp,
+                color: AppColors.textSecondaryColor,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-//   @override
-//   Widget build(BuildContext context) {
-//     return Container(
-//       padding: EdgeInsets.symmetric(vertical: 12.h),
-//       decoration: BoxDecoration(
-//         color: AppColors.primaryColor.withValues(alpha: 0.05),
-//         borderRadius: BorderRadius.circular(12.r),
-//         border:
-//             Border.all(color: AppColors.primaryColor.withValues(alpha: 0.1)),
-//       ),
-//       child: Column(
-//         children: [
-//           Icon(icon, size: 18.sp, color: AppColors.primaryColor),
-//           SizedBox(height: 6.h),
-//           Text(
-//             value,
-//             style: AppTextStyles.labelLarge.copyWith(
-//               color: AppColors.textPrimaryColor,
-//               fontWeight: FontWeight.w900,
-//             ),
-//           ),
-//           SizedBox(height: 2.h),
-//           Text(
-//             label,
-//             style:
-//                 AppTextStyles.caption.copyWith(color: AppColors.textSecondaryColor),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
+  Widget _buildPackageInfoCard() {
+    return Container(
+      padding: EdgeInsets.all(24.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(8.w),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryColor,
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: const Icon(
+                  Icons.star_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              SizedBox(width: 15.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _packageName,
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.textPrimaryColor,
+                      ),
+                    ),
+                    Text(
+                      'خطة الاشتراك المختارة',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        color: AppColors.textSecondaryColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 20.h),
+          const Divider(height: 1),
+          SizedBox(height: 20.h),
+          _buildInfoRow(
+            Icons.timer_outlined,
+            'الدقائق الأساسية',
+            '$_baseMinutes دقيقة',
+          ),
+          if (_bonusMinutes > 0)
+            _buildInfoRow(
+              Icons.card_giftcard_rounded,
+              'هدية مجانية إضافية',
+              '$_bonusMinutes دقيقة هدية',
+              isGift: true,
+            ),
+          _buildInfoRow(
+            Icons.event_available_outlined,
+            'مدة الصلاحية',
+            '$_validityDays يوم من تاريخ التفعيل',
+          ),
+        ],
+      ),
+    );
+  }
 
-// // ─── Coupon Field ─────────────────────────────────────────────────────────────
+  Widget _buildInfoRow(
+    IconData icon,
+    String label,
+    String value, {
+    bool isGift = false,
+  }) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 14.h),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 18.sp,
+            color: isGift ? AppColors.successColor : AppColors.primaryColor,
+          ),
+          SizedBox(width: 12.w),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: AppColors.textSecondaryColor,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
+              color: isGift
+                  ? AppColors.successColor
+                  : AppColors.textPrimaryColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-// /// Input field with embedded apply/remove button inside the TextField suffix.
-// class _CouponField extends StatelessWidget {
-//   const _CouponField({
-//     required this.controller,
-//     required this.isApplied,
-//     required this.onApply,
-//     required this.onRemove,
-//   });
+  Widget _buildStunningCouponSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(right: 6.w, bottom: 12.h),
+          child: Row(
+            children: [
+              const Icon(Icons.local_offer_rounded, size: 16, color: AppColors.primaryColor),
+              SizedBox(width: 8.w),
+              Text(
+                'هل تمتلك كود خصم؟',
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimaryColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+        TextFormField(
+          controller: _couponController,
+          // Field is always enabled to allow editing
+          style: TextStyle(
+            fontSize: 16.sp,
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimaryColor,
+            letterSpacing: 1.5,
+          ),
+          decoration: InputDecoration(
+            hintText: 'ادخل الكود هنا',
+            hintStyle: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.normal,
+              color: Colors.grey[400],
+              letterSpacing: 0,
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
+            isDense: true,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18.r),
+              borderSide: BorderSide(color: AppColors.borderColor.withValues(alpha: 0.5)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18.r),
+              borderSide: BorderSide(color: _isCurrentTextApplied ? AppColors.successColor : AppColors.borderColor.withValues(alpha: 0.5)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18.r),
+              borderSide: BorderSide(color: _isCurrentTextApplied ? AppColors.successColor : AppColors.primaryColor, width: 1.5),
+            ),
+            prefixIcon: IconButton(
+              icon: Icon(
+                _couponController.text.isEmpty ? Icons.confirmation_num_rounded : Icons.cancel_rounded,
+                color: _couponController.text.isEmpty ? AppColors.primaryColor : Colors.grey[400],
+                size: 20,
+              ),
+              onPressed: _couponController.text.isEmpty ? null : () => _couponController.clear(),
+            ),
+            suffixIcon: Padding(
+              padding: EdgeInsets.all(6.w),
+              child: BlocBuilder<CheckoutCubit, CheckoutState>(
+                builder: (context, state) {
+                  // Button text toggles based on whether current text matches the applied coupon
+                  final String buttonText = _isCurrentTextApplied ? 'إزالة' : 'تطبيق';
+                  final Color buttonColor = _isCurrentTextApplied ? AppColors.errorColor : AppColors.primaryColor;
 
-//   final TextEditingController controller;
-//   final bool isApplied;
-//   final VoidCallback onApply;
-//   final VoidCallback onRemove;
+                  return SizedBox(
+                    width: 90.w,
+                    child: AppButton(
+                      buttonWidth: 90.w,
+                      buttonHeight: double.infinity,
+                      isLoading: state is ApplyCouponLoading,
+                      buttonText: buttonText,
+                      backgroundColor: _isCurrentTextApplied ? AppColors.errorColor.withValues(alpha: 0.1) : AppColors.primaryColor,
+                      borderRadius: 12,
+                      textStyle: TextStyle(
+                        fontSize: 14.sp, 
+                        color: _isCurrentTextApplied ? AppColors.errorColor : Colors.white, 
+                        fontWeight: FontWeight.w900,
+                      ),
+                      onPressed: () {
+                        if (_isCurrentTextApplied) {
+                          _removeCoupon();
+                        } else {
+                          _applyCoupon();
+                        }
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
-//   @override
-//   Widget build(BuildContext context) {
-//     return Container(
-//       padding: EdgeInsets.all(18.w),
-//       decoration: BoxDecoration(
-//         color: AppColors.surfaceColor,
-//         borderRadius: BorderRadius.circular(20.r),
-//         border: Border.all(
-//           color: isApplied
-//               ? AppColors.successColor.withValues(alpha: 0.4)
-//               : AppColors.borderColor,
-//         ),
-//       ),
-//       child: Column(
-//         crossAxisAlignment: CrossAxisAlignment.start,
-//         children: [
-//           // Section label
-//           Row(
-//             children: [
-//               Icon(Icons.local_offer_rounded,
-//                   size: 16.sp, color: AppColors.primaryColor),
-//               SizedBox(width: 8.w),
-//               Text(
-//                 'كود الخصم',
-//                 style: AppTextStyles.labelMedium,
-//               ),
-//             ],
-//           ),
-//           SizedBox(height: 12.h),
+  Widget _buildPaymentMethodCard() {
+    return Container(
+      padding: EdgeInsets.all(22.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24.r),
+        border: Border.all(color: AppColors.borderColor.withValues(alpha: 0.7)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.verified_user_outlined,
+                color: AppColors.successColor,
+                size: 22,
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Text(
+                  'بوابة الدفع الآمنة',
+                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold),
+                ),
+              ),
+              Icon(Icons.lock, size: 16.sp, color: Colors.grey[400]),
+            ],
+          ),
+          SizedBox(height: 18.h),
+          Container(
+            padding: EdgeInsets.all(16.w),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(
+                color: AppColors.borderColor.withValues(alpha: 0.5),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: AppColors.primaryColor,
+                  size: 22,
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'الدفع عبر PayTabs',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimaryColor,
+                        ),
+                      ),
+                      Text(
+                        'دعم كامل لـ Visa, Mastercard, Mada',
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          color: AppColors.textSecondaryColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-//           // Coupon row RTL: [icon] | [input] | [button]
-//           Container(
-//             decoration: BoxDecoration(
-//               color: const Color(0xFFF8FAFC),
-//               borderRadius: BorderRadius.circular(12.r),
-//               border: Border.all(
-//                 color: isApplied
-//                     ? AppColors.successColor.withValues(alpha: 0.4)
-//                     : AppColors.borderColor,
-//               ),
-//             ),
-//             child: IntrinsicHeight(
-//               child: Row(
-//                 crossAxisAlignment: CrossAxisAlignment.stretch,
-//                 children: [
-//                   // Coupon icon — leftmost in RTL
-//                   Padding(
-//                     padding: EdgeInsets.symmetric(horizontal: 14.w),
-//                     child: Icon(
-//                       isApplied
-//                           ? Icons.check_circle_rounded
-//                           : Icons.confirmation_number_outlined,
-//                       color: isApplied
-//                           ? AppColors.successColor
-//                           : AppColors.textSecondaryColor,
-//                       size: 22.sp,
-//                     ),
-//                   ),
+  Widget _buildStunningPriceSummary() {
+    return Container(
+      padding: EdgeInsets.all(26.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28.r),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryColor.withValues(alpha: 0.04),
+            blurRadius: 25,
+            offset: const Offset(0, 10),
+          ),
+        ],
+        border: Border.all(
+          color: AppColors.primaryColor.withValues(alpha: 0.08),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 4.w,
+                height: 18.h,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryColor,
+                  borderRadius: BorderRadius.circular(2.r),
+                ),
+              ),
+              SizedBox(width: 12.w),
+              Text(
+                'تفاصيل الفاتورة النهائية',
+                style: TextStyle(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimaryColor,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 22.h),
+          _buildSummaryRow(
+            'قيمة الباقة الأصلية',
+            _formatPrice(_originalPackagePrice),
+          ),
+          if (_packageDiscountAmount > 0)
+            _buildSummaryRow(
+              'خصم',
+              '- ${_formatPrice(_packageDiscountAmount)}',
+              isDiscount: true,
+            ),
+          if (_couponDiscountAmount > 0)
+            _buildSummaryRow(
+              'خصم الكوبون الإضافي',
+              '- ${_formatPrice(_couponDiscountAmount)}',
+              isDiscount: true,
+              isCoupon: true,
+            ),
+          SizedBox(height: 18.h),
+          const Divider(height: 1),
+          SizedBox(height: 18.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  'المبلغ المستحق للدفع', // Changed label
+                  style: TextStyle(
+                    fontSize: 14.sp, // Reduced from 16.sp
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.textPrimaryColor,
+                  ),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _formatPrice(_finalTotal),
+                    style: TextStyle(
+                      fontSize: 18.sp, // Reduced from 20.sp
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.primaryColor,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
-//                   // Divider
-//                   VerticalDivider(
-//                     width: 1,
-//                     thickness: 1,
-//                     color: AppColors.borderColor,
-//                   ),
+  Widget _buildSummaryRow(
+    String label,
+    String value, {
+    bool isDiscount = false,
+    bool isCoupon = false,
+  }) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 12.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.sp,
+                color: isCoupon
+                    ? AppColors.primaryColor
+                    : AppColors.textPrimaryColor.withValues(alpha: 0.6),
+                fontWeight: isCoupon ? FontWeight.w900 : FontWeight.w600,
+              ),
+            ),
+          ),
+          SizedBox(width: 10.w),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w900,
+              color: isDiscount
+                  ? AppColors.successColor
+                  : AppColors.textPrimaryColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-//                   // Text input — middle
-//                   Expanded(
-//                     child: TextField(
-//                       controller: controller,
-//                       enabled: !isApplied,
-//                       textDirection: TextDirection.ltr,
-//                       textAlign: TextAlign.center,
-//                       style: AppTextStyles.labelMedium.copyWith(
-//                         color: AppColors.textPrimaryColor,
-//                         fontWeight: FontWeight.w900,
-//                       ),
-//                       decoration: InputDecoration(
-//                         hintText: 'أدخل الكود هنا',
-//                         hintStyle: AppTextStyles.labelMedium.copyWith(
-//                           color: AppColors.textHintColor,
-//                           fontWeight: FontWeight.normal,
-//                         ),
-//                         border: InputBorder.none,
-//                         contentPadding: EdgeInsets.symmetric(
-//                           horizontal: 12.w,
-//                           vertical: 14.h,
-//                         ),
-//                       ),
-//                     ),
-//                   ),
-
-//                   // Divider
-//                   VerticalDivider(
-//                     width: 1,
-//                     thickness: 1,
-//                     color: AppColors.borderColor,
-//                   ),
-
-//                   // Apply / Remove button — stretches to match input height
-//                   Material(
-//                     color: isApplied
-//                         ? AppColors.errorColor.withValues(alpha: 0.08)
-//                         : AppColors.primaryColor,
-//                     borderRadius: BorderRadius.only(
-//                       topLeft: Radius.circular(12.r),
-//                       bottomLeft: Radius.circular(12.r),
-//                     ),
-//                     child: InkWell(
-//                       onTap: isApplied ? onRemove : onApply,
-//                       borderRadius: BorderRadius.only(
-//                         topLeft: Radius.circular(12.r),
-//                         bottomLeft: Radius.circular(12.r),
-//                       ),
-//                       child: Padding(
-//                         padding: EdgeInsets.symmetric(horizontal: 20.w),
-//                         child: Center(
-//                           child: Text(
-//                             isApplied ? 'إلغاء' : 'تطبيق',
-//                             style: AppTextStyles.buttonSmall.copyWith(
-//                               color: isApplied
-//                                   ? AppColors.errorColor
-//                                   : AppColors.textOnPrimary,
-//                             ),
-//                           ),
-//                         ),
-//                       ),
-//                     ),
-//                   ),
-//                 ],
-//               ),
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
-
-// // ─── Receipt Card ─────────────────────────────────────────────────────────────
-
-// /// Itemized price breakdown: subtotal, coupon discount, and final total.
-// class _ReceiptCard extends StatelessWidget {
-//   const _ReceiptCard({
-//     required this.subtotal,
-//     required this.couponDiscount,
-//     required this.total,
-//     required this.formatPrice,
-//     required this.currencyLabel,
-//   });
-
-//   final double subtotal;
-//   final double couponDiscount;
-//   final double total;
-//   final String Function(double) formatPrice;
-//   final String currencyLabel;
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Container(
-//       padding: EdgeInsets.all(20.w),
-//       decoration: BoxDecoration(
-//         color: AppColors.surfaceColor,
-//         borderRadius: BorderRadius.circular(20.r),
-//         border: Border.all(color: AppColors.borderColor),
-//       ),
-//       child: Column(
-//         crossAxisAlignment: CrossAxisAlignment.start,
-//         children: [
-//           Text(
-//             'تفاصيل الفاتورة',
-//             style: AppTextStyles.labelLarge.copyWith(fontWeight: FontWeight.w900),
-//           ),
-//           SizedBox(height: 16.h),
-
-//           _ReceiptRow(label: 'قيمة الباقة', value: formatPrice(subtotal)),
-//           _ReceiptRow(
-//             label: 'خصم الكوبون',
-//             value: couponDiscount > 0
-//                 ? '- ${formatPrice(couponDiscount)}'
-//                 : '0 $currencyLabel',
-//             isDiscount: couponDiscount > 0,
-//           ),
-
-//           SizedBox(height: 12.h),
-//           Divider(color: AppColors.dividerColor),
-//           SizedBox(height: 12.h),
-
-//           // Final total row
-//           Row(
-//             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//             children: [
-//               Text(
-//                 'المبلغ النهائي',
-//                 style:
-//                     AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w900),
-//               ),
-//               Text(
-//                 formatPrice(total),
-//                 style: AppTextStyles.headlineSmall.copyWith(
-//                   color: AppColors.primaryColor,
-//                   fontWeight: FontWeight.w900,
-//                 ),
-//               ),
-//             ],
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
-
-// /// Single row in the receipt: label on one side, value on the other.
-// class _ReceiptRow extends StatelessWidget {
-//   const _ReceiptRow({
-//     required this.label,
-//     required this.value,
-//     this.isDiscount = false,
-//   });
-
-//   final String label;
-//   final String value;
-//   final bool isDiscount;
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Padding(
-//       padding: EdgeInsets.only(bottom: 12.h),
-//       child: Row(
-//         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//         children: [
-//           Text(label, style: AppTextStyles.bodySmall),
-//           Text(
-//             value,
-//             style: AppTextStyles.labelMedium.copyWith(
-//               color: isDiscount
-//                   ? AppColors.successColor
-//                   : AppColors.textPrimaryColor,
-//               fontWeight: FontWeight.w800,
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
-
-// // ─── Checkout Footer ──────────────────────────────────────────────────────────
-
-// /// Sticky bottom bar with a security note and confirm payment button.
-// class _CheckoutFooter extends StatelessWidget {
-//   const _CheckoutFooter();
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Container(
-//       padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 0),
-//       decoration: BoxDecoration(
-//         color: AppColors.surfaceColor,
-//         border: Border(top: BorderSide(color: AppColors.dividerColor)),
-//       ),
-//       child: SafeArea(
-//         child: Column(
-//           mainAxisSize: MainAxisSize.min,
-//           children: [
-//             // Security note
-//             Row(
-//               mainAxisAlignment: MainAxisAlignment.center,
-//               children: [
-//                 Icon(Icons.verified_user_rounded,
-//                     size: 14.sp, color: AppColors.successColor),
-//                 SizedBox(width: 6.w),
-//                 Text(
-//                   'بوابة دفع آمنة ومشفرة 100%',
-//                   style: AppTextStyles.caption.copyWith(
-//                     color: AppColors.successColor,
-//                     fontWeight: FontWeight.bold,
-//                   ),
-//                 ),
-//               ],
-//             ),
-//             SizedBox(height: 12.h),
-
-//             // Confirm button
-//             AppButton(
-//               buttonText: 'تأكيد الدفع والمتابعة',
-//               suffixIcon: Icon(
-//                 Icons.arrow_back_ios_rounded,
-//                 size: 14.sp,
-//                 color: AppColors.iconOnPrimary,
-//               ),
-//               borderRadius: 16,
-//               borderColor: Colors.transparent,
-//               onPressed: () {
-//                 // TODO: Trigger payment gateway
-//               },
-//             ),
-//             SizedBox(height: 4.h),
-//           ],
-//         ),
-//       ),
-//     );
-//   }
-// }
+  Widget _buildCheckoutFooter() {
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        25.w,
+        15.h,
+        25.w,
+        ScreenUtil().bottomBarHeight + 15.h,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, -5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'إجمالي القيمة', // More elegant label
+                  style: TextStyle(
+                    fontSize: 11.sp, // Reduced from 12.sp
+                    color: AppColors.textSecondaryColor,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      _formatPrice(_finalTotal),
+                      style: TextStyle(
+                        fontSize: 17.sp, // Reduced from 19.sp
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.primaryColor,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 15.w),
+            child: Container(
+              height: 40.h,
+              width: 1,
+              color: AppColors.borderColor.withValues(alpha: 0.5),
+            ),
+          ),
+          BlocBuilder<CheckoutCubit, CheckoutState>(
+            builder: (context, state) {
+              return AppButton(
+                buttonWidth: 190.w,
+                buttonHeight: 58.h,
+                isLoading: state is BuyPackageLoading,
+                buttonText: 'تأكيد الدفع',
+                borderRadius: 18,
+                backgroundColor: AppColors.primaryColor,
+                textStyle: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                ),
+                onPressed: () {
+                  final couponCode = _isCouponApplied ? _appliedCouponData?.couponUsed : null;
+                  context.read<CheckoutCubit>().buyPackage(widget.package.id ?? 0, couponCode);
+                },
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
