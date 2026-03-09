@@ -32,6 +32,9 @@ import '../../features/teacher/data/models/end_call_response.dart';
 import 'package:wrattel/features/profile/data/models/profile_response.dart';
 import 'package:wrattel/features/mybalance/data/models/wallet_response.dart';
 import 'package:wrattel/features/mybalance/data/models/transactions_response.dart';
+import '../../features/packages/data/models/coupon_response.dart';
+import '../../features/packages/data/models/buy_package_response.dart';
+import '../../features/packages/data/models/buy_package_request.dart';
 import 'api_constants.dart';
 
 part 'api_services.g.dart';
@@ -228,4 +231,16 @@ abstract class ApiServices {
   /// Get transaction history
   @GET(ApiConstant.transactions)
   Future<TransactionsResponse> getTransactions();
+
+  /// Apply a coupon to a package
+  @POST(ApiConstant.applyCoupon)
+  @FormUrlEncoded()
+  Future<CouponResponse> applyCoupon(
+    @Path("id") int packageId,
+    @Field("coupon") String coupon,
+  );
+
+  /// Buy a package
+  @POST(ApiConstant.buyPackage)
+  Future<BuyPackageResponse> buyPackage(@Body() BuyPackageRequest request);
 }

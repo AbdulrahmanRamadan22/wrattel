@@ -9,6 +9,7 @@ import '../../features/auth/logic/auth_cubit.dart';
 import '../../features/auth/logic/user_global_cubit.dart';
 import '../../features/packages/data/repos/packages_repo.dart';
 import '../../features/packages/logic/packages_cubit.dart';
+import '../../features/packages/logic/checkout_cubit.dart';
 import '../../features/home/data/repo/home_repo.dart';
 import '../../features/home/logic/home_cubit.dart';
 import '../../features/teacher/data/repo/teacher_repo.dart';
@@ -37,6 +38,7 @@ Future<void> setupGetIt() async {
   // packages
   getIt.registerLazySingleton<PackagesRepo>(() => PackagesRepo(getIt()));
   getIt.registerFactory<PackagesCubit>(() => PackagesCubit(getIt()));
+  getIt.registerFactory<CheckoutCubit>(() => CheckoutCubit(getIt()));
 
   // home
   getIt.registerLazySingleton<HomeRepo>(() => HomeRepo(getIt()));

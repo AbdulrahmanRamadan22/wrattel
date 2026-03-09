@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:wrattel/features/packages/ui/package_checkout_screen.dart';
 import 'package:wrattel/features/packages/ui/widgets/discount_badge.dart';
 import 'package:wrattel/features/packages/ui/widgets/header_package.dart';
 import 'package:wrattel/features/packages/ui/widgets/info_box.dart';
@@ -108,13 +109,12 @@ class _PurchaseButton extends StatelessWidget {
       ),
       borderRadius: 12,
       borderColor: Colors.transparent,
-      onPressed: () {},
-      // => Navigator.push(
-      //   context,
-      //   MaterialPageRoute(
-      //     builder: (_) => PackageCheckoutScreen(package: package),
-      //   ),
-      // ),
+      onPressed: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PackageCheckoutScreen(package: package),
+        ),
+      ),
     );
   }
 }
