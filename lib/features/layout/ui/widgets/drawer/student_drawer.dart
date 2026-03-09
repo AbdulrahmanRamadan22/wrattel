@@ -5,6 +5,7 @@ import 'package:wrattel/core/theme/app_dimensions.dart';
 
 import '../../../../../core/routing/routes_name.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../quran_reader/ui/quran_reader_screen.dart';
 import 'build_drawer_item.dart';
 import 'build_header_drawer.dart';
 import 'build_logout_item.dart';
@@ -16,6 +17,7 @@ class StudentDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    
     return Drawer(
       backgroundColor: AppColors.backgroundColor,
       elevation: 0,
@@ -71,7 +73,11 @@ class StudentDrawer extends StatelessWidget {
                   icon: Icons.menu_book_rounded,
                   title: 'القرآن الكريم',
 
-                  onTap: () => Navigator.pop(context),
+                  onTap: () =>  Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const QuranReaderScreen()),
+                    
+                  ),
                 ),
 
                 SizedBox(height: 12.h),
