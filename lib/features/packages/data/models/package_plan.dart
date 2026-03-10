@@ -27,7 +27,7 @@ class UserCountry {
   final String? name;
   final String? currency;
   @JsonKey(name: 'rate_to_usd')
-  final String? rateToUsd;
+  final dynamic rateToUsd;
 
   UserCountry({
     this.name,
@@ -74,6 +74,9 @@ class PackagePlan {
   @JsonKey(name: 'validity_days')
   final int? validityDays;
 
+  @JsonKey(name: 'is_best_seller')
+  final bool? isBestSeller;
+
   @JsonKey(name: 'discount_percent')
   final int? discountPercent;
 
@@ -111,6 +114,7 @@ class PackagePlan {
     this.baseMinutes,
     this.bonusMinutes,
     this.validityDays,
+    this.isBestSeller,
     this.discountPercent,
     this.hasDiscount,
     this.localOriginalPrice,

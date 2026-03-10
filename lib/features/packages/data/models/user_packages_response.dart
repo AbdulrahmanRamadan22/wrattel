@@ -25,11 +25,11 @@ class UserPackagesResponse {
 @JsonSerializable()
 class PackageSummary {
   @JsonKey(name: 'total_original_minutes')
-  final int? totalOriginalMinutes;
+  final num? totalOriginalMinutes;
   @JsonKey(name: 'total_remaining_minutes')
-  final int? totalRemainingMinutes;
+  final num? totalRemainingMinutes;
   @JsonKey(name: 'total_active_remaining_minutes')
-  final int? totalActiveRemainingMinutes;
+  final num? totalActiveRemainingMinutes;
 
   PackageSummary({
     this.totalOriginalMinutes,
@@ -57,7 +57,7 @@ class UserPackagesData {
 class UserPackageItem {
   final int? id;
   @JsonKey(name: 'remaining_minutes')
-  final int? remainingMinutes;
+  final dynamic remainingMinutes;
   @JsonKey(name: 'expires_at')
   final String? expiresAt;
   final String? status;

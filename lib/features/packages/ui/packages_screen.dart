@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wrattel/core/di/dependancy_ingection.dart';
+import 'package:wrattel/core/di/dependency_injection.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/back_app_bar.dart';

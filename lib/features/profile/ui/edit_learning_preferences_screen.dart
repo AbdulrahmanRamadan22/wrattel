@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/features/auth/data/profile_data.dart';
-import 'package:wrattel/features/profile/data/models/profile_response.dart';
 import 'package:wrattel/features/profile/logic/profile_cubit.dart';
 import 'package:wrattel/features/profile/logic/profile_state.dart';
 import '../../../core/theme/app_colors.dart';
@@ -224,7 +223,7 @@ class _EditLearningPreferencesScreenState
             ),
           ),
           child: DropdownButtonFormField<String>(
-            value: safeValue,
+            initialValue: safeValue,
             decoration: InputDecoration(
               prefixIcon: Icon(icon, color: AppColors.primaryColor),
               border: InputBorder.none,

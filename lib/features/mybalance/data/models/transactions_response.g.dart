@@ -28,22 +28,20 @@ TransactionModel _$TransactionModelFromJson(Map<String, dynamic> json) =>
     TransactionModel(
       id: (json['id'] as num?)?.toInt(),
       title: json['title'] as String?,
+      subtitle: json['subtitle'] as String?,
       minutes: json['minutes'] as String?,
       type: json['type'] as String?,
-      date: json['date'] as String?,
-      time: json['time'] as String?,
       datetime: json['datetime'] as String?,
-      icon: json['icon'] as String?,
+      iconType: json['icon_type'] as String?,
     );
 
 Map<String, dynamic> _$TransactionModelToJson(TransactionModel instance) =>
     <String, dynamic>{
       'id': instance.id,
       'title': instance.title,
+      'subtitle': instance.subtitle,
       'minutes': instance.minutes,
       'type': instance.type,
-      'date': instance.date,
-      'time': instance.time,
       'datetime': instance.datetime,
-      'icon': instance.icon,
+      'icon_type': instance.iconType,
     };

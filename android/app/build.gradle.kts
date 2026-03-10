@@ -40,6 +40,18 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+
+    packagingOptions {
+        exclude("lib/*/libagora_ai_denoise_extension.so")
+        exclude("lib/*/libagora_spatial_audio_extension.so")
+        exclude("lib/*/libagora_clear_vision_extension.so")
+        exclude("lib/*/libagora_segmentation_extension.so")
+        exclude("lib/*/libagora_content_inspect_extension.so")
+        exclude("lib/*/libagora_screen_capture_extension.so")
+        exclude("lib/*/libagora_beauty_extension.so")
+        exclude("lib/*/libagora_super_resolution_extension.so")
+        exclude("lib/*/libagora_face_detection_extension.so")
+    }
 }
 
 flutter {

@@ -190,8 +190,7 @@ class AuthRepo {
   Future<ApiResult<void>> logout() async {
     try {
       await _apiServices.logout();
-      await SharedPrefHelper.clearAllData();
-      await SharedPrefHelper.clearAllSecuredData();
+      await SharedPrefHelper.logout();
       return const Success(null);
     } catch (e) {
       return Failure(ApiErrorHandler.handle(e));

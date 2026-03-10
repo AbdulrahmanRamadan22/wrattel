@@ -59,6 +59,8 @@ class TeacherModelPublic {
   final ProfileData? profileData;
   @JsonKey(name: 'application_data')
   final ApplicationData? applicationData;
+  @JsonKey(name: 'reviews_details')
+  final List<ReviewDetail>? reviewsDetails;
 
   TeacherModelPublic({
     this.id,
@@ -81,6 +83,7 @@ class TeacherModelPublic {
     this.userData,
     this.profileData,
     this.applicationData,
+    this.reviewsDetails,
   });
 
   factory TeacherModelPublic.fromJson(Map<String, dynamic> json) =>
@@ -135,6 +138,9 @@ class ProfileData {
   final int? ratingsCount;
   @JsonKey(name: 'average_rating')
   final num? averageRating;
+  @JsonKey(name: 'profile_photo_path')
+  final String? profilePhotoPath;
+  final List<Rating>? ratings;
   final UserData? user;
 
   ProfileData({
@@ -143,13 +149,14 @@ class ProfileData {
     this.teacherApplicationId,
     this.minutes,
     this.salary,
-    
     this.isOnline,
     this.createdAt,
     this.updatedAt,
     this.ratingsAvgRating,
     this.ratingsCount,
     this.averageRating,
+    this.profilePhotoPath,
+    this.ratings,
     this.user,
   });
 
@@ -281,4 +288,60 @@ class Pagination {
 
   factory Pagination.fromJson(Map<String, dynamic> json) =>
       _$PaginationFromJson(json);
+}
+
+@JsonSerializable()
+class ReviewDetail {
+  final int? id;
+  @JsonKey(name: 'student_name')
+  final String? studentName;
+  final num? rating;
+  final String? comment;
+  final String? date;
+
+  ReviewDetail({
+    this.id,
+    this.studentName,
+    this.rating,
+    this.comment,
+    this.date,
+  });
+
+  factory ReviewDetail.fromJson(Map<String, dynamic> json) =>
+      _$ReviewDetailFromJson(json);
+}
+
+@JsonSerializable()
+class Rating {
+  final int? id;
+  @JsonKey(name: 'user_id')
+  final int? userId;
+  @JsonKey(name: 'teacher_id')
+  final int? teacherId;
+  final num? rating;
+  final String? comment;
+  @JsonKey(name: 'rateable_type')
+  final String? rateableType;
+  @JsonKey(name: 'rateable_id')
+  final int? rateableId;
+  @JsonKey(name: 'created_at')
+  final String? createdAt;
+  @JsonKey(name: 'updated_at')
+  final String? updatedAt;
+  final UserData? user;
+
+  Rating({
+    this.id,
+    this.userId,
+    this.teacherId,
+    this.rating,
+    this.comment,
+    this.rateableType,
+    this.rateableId,
+    this.createdAt,
+    this.updatedAt,
+    this.user,
+  });
+
+  factory Rating.fromJson(Map<String, dynamic> json) => _$RatingFromJson(json);
 }

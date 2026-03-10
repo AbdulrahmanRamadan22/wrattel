@@ -42,6 +42,7 @@ Map<String, dynamic> _$AvailableSessionsDataToJson(
 
 SessionModel _$SessionModelFromJson(Map<String, dynamic> json) => SessionModel(
   id: (json['id'] as num?)?.toInt(),
+  teacherId: (json['teacher_id'] as num?)?.toInt(),
   title: json['title'] as String?,
   teacherName: json['teacher_name'] as String?,
   teacherAvatar: json['teacher_avatar'] as String?,
@@ -56,6 +57,7 @@ SessionModel _$SessionModelFromJson(Map<String, dynamic> json) => SessionModel(
 Map<String, dynamic> _$SessionModelToJson(SessionModel instance) =>
     <String, dynamic>{
       'id': instance.id,
+      'teacher_id': instance.teacherId,
       'title': instance.title,
       'teacher_name': instance.teacherName,
       'teacher_avatar': instance.teacherAvatar,

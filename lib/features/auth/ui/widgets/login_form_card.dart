@@ -21,6 +21,7 @@ class LoginFormCard extends StatefulWidget {
     required this.isPasswordVisible,
     required this.onTogglePassword,
     required this.onLogin,
+    this.isLoading = false,
   });
 
   final GlobalKey<FormState> formKey;
@@ -29,6 +30,7 @@ class LoginFormCard extends StatefulWidget {
   final bool isPasswordVisible;
   final VoidCallback onTogglePassword;
   final VoidCallback onLogin;
+  final bool isLoading;
 
   @override
   State<LoginFormCard> createState() => _LoginFormCardState();
@@ -70,6 +72,7 @@ class _LoginFormCardState extends State<LoginFormCard> {
                 AppButton(
                   buttonText: 'تسجيل الدخول',
                   onPressed: widget.onLogin,
+                  isLoading: widget.isLoading,
                 ),
                 SizedBox(height: 32.h),
                 const OrDivider(),

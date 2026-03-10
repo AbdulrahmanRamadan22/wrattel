@@ -71,6 +71,9 @@ TeacherModelPublic _$TeacherModelPublicFromJson(Map<String, dynamic> json) =>
           : ApplicationData.fromJson(
               json['application_data'] as Map<String, dynamic>,
             ),
+      reviewsDetails: (json['reviews_details'] as List<dynamic>?)
+          ?.map((e) => ReviewDetail.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
 
 Map<String, dynamic> _$TeacherModelPublicToJson(TeacherModelPublic instance) =>
@@ -95,6 +98,7 @@ Map<String, dynamic> _$TeacherModelPublicToJson(TeacherModelPublic instance) =>
       'user_data': instance.userData,
       'profile_data': instance.profileData,
       'application_data': instance.applicationData,
+      'reviews_details': instance.reviewsDetails,
     };
 
 UserData _$UserDataFromJson(Map<String, dynamic> json) => UserData(
@@ -129,6 +133,10 @@ ProfileData _$ProfileDataFromJson(Map<String, dynamic> json) => ProfileData(
   ratingsAvgRating: json['ratings_avg_rating'],
   ratingsCount: (json['ratings_count'] as num?)?.toInt(),
   averageRating: json['average_rating'] as num?,
+  profilePhotoPath: json['profile_photo_path'] as String?,
+  ratings: (json['ratings'] as List<dynamic>?)
+      ?.map((e) => Rating.fromJson(e as Map<String, dynamic>))
+      .toList(),
   user: json['user'] == null
       ? null
       : UserData.fromJson(json['user'] as Map<String, dynamic>),
@@ -147,6 +155,8 @@ Map<String, dynamic> _$ProfileDataToJson(ProfileData instance) =>
       'ratings_avg_rating': instance.ratingsAvgRating,
       'ratings_count': instance.ratingsCount,
       'average_rating': instance.averageRating,
+      'profile_photo_path': instance.profilePhotoPath,
+      'ratings': instance.ratings,
       'user': instance.user,
     };
 
@@ -248,3 +258,48 @@ Map<String, dynamic> _$PaginationToJson(Pagination instance) =>
       'next_page_url': instance.nextPageUrl,
       'prev_page_url': instance.prevPageUrl,
     };
+
+ReviewDetail _$ReviewDetailFromJson(Map<String, dynamic> json) => ReviewDetail(
+  id: (json['id'] as num?)?.toInt(),
+  studentName: json['student_name'] as String?,
+  rating: json['rating'] as num?,
+  comment: json['comment'] as String?,
+  date: json['date'] as String?,
+);
+
+Map<String, dynamic> _$ReviewDetailToJson(ReviewDetail instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'student_name': instance.studentName,
+      'rating': instance.rating,
+      'comment': instance.comment,
+      'date': instance.date,
+    };
+
+Rating _$RatingFromJson(Map<String, dynamic> json) => Rating(
+  id: (json['id'] as num?)?.toInt(),
+  userId: (json['user_id'] as num?)?.toInt(),
+  teacherId: (json['teacher_id'] as num?)?.toInt(),
+  rating: json['rating'] as num?,
+  comment: json['comment'] as String?,
+  rateableType: json['rateable_type'] as String?,
+  rateableId: (json['rateable_id'] as num?)?.toInt(),
+  createdAt: json['created_at'] as String?,
+  updatedAt: json['updated_at'] as String?,
+  user: json['user'] == null
+      ? null
+      : UserData.fromJson(json['user'] as Map<String, dynamic>),
+);
+
+Map<String, dynamic> _$RatingToJson(Rating instance) => <String, dynamic>{
+  'id': instance.id,
+  'user_id': instance.userId,
+  'teacher_id': instance.teacherId,
+  'rating': instance.rating,
+  'comment': instance.comment,
+  'rateable_type': instance.rateableType,
+  'rateable_id': instance.rateableId,
+  'created_at': instance.createdAt,
+  'updated_at': instance.updatedAt,
+  'user': instance.user,
+};

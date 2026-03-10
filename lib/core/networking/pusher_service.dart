@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
 
 class PusherService {

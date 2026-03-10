@@ -7,10 +7,8 @@ import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../data/models/booking_response.dart';
-import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
 import '../../../../core/routing/routes_name.dart';
 import 'package:intl/intl.dart';
-import '../../home/data/models/join_session_response.dart';
 
 class BookingScreen extends StatefulWidget {
   const BookingScreen({super.key});
@@ -24,11 +22,26 @@ class _BookingScreenState extends State<BookingScreen> {
   late ScrollController _dateScrollController;
   DateTime _focusedMonth = DateTime.now();
 
+  List<BookingModel> _bookings = [];
+
+  bool _isFirstLoad = true;
+
   @override
   void initState() {
     super.initState();
     _dateScrollController = ScrollController();
     _dateScrollController.addListener(_onScroll);
+
+    final state = context.read<BookingCubit>().state;
+    if (state is BookingSuccess) {
+      _bookings = state.bookings;
+      _isFirstLoad = false;
+    } else {
+      // Check if we need to load or refresh
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        context.read<BookingCubit>().getBookings();
+      });
+    }
   }
 
   void _onScroll() {
@@ -55,13 +68,13 @@ class _BookingScreenState extends State<BookingScreen> {
       final parts = time24.split(':');
       int hour = int.parse(parts[0]);
       final minute = parts[1];
-      
+
       final isPM = hour >= 12;
-      final period = isPM ? 'مساءً' : 'صباحاً';
-      
+      final period = isPM ? 'م' : 'ص';
+
       hour = hour % 12;
       if (hour == 0) hour = 12;
-      
+
       return '$hour:$minute $period';
     } catch (e) {
       return time24;
@@ -73,23 +86,23 @@ class _BookingScreenState extends State<BookingScreen> {
     try {
       final startParts = start24.split(':');
       final endParts = end24.split(':');
-      
+
       int startHour = int.parse(startParts[0]);
       final startMin = startParts[1];
       int endHour = int.parse(endParts[0]);
       final endMin = endParts[1];
-      
+
       final startIsPM = startHour >= 12;
       final endIsPM = endHour >= 12;
-      
-      final startPeriod = startIsPM ? 'مساءً' : 'صباحاً';
-      final endPeriod = endIsPM ? 'مساءً' : 'صباحاً';
-      
+
+      final startPeriod = startIsPM ? 'م' : 'ص';
+      final endPeriod = endIsPM ? 'م' : 'ص';
+
       startHour = startHour % 12;
       if (startHour == 0) startHour = 12;
       endHour = endHour % 12;
       if (endHour == 0) endHour = 12;
-      
+
       if (startPeriod == endPeriod) {
         return 'من $startHour:$startMin إلى $endHour:$endMin $endPeriod';
       } else {
@@ -126,12 +139,15 @@ class _BookingScreenState extends State<BookingScreen> {
         _selectedDate = picked;
         _focusedMonth = picked;
       });
-      
+
       final difference = picked.difference(now).inDays;
       if (difference >= -1 && difference <= 90) {
         final scrollPosition = (difference + 1) * 72.w;
         _dateScrollController.animateTo(
-          scrollPosition.clamp(0.0, _dateScrollController.position.maxScrollExtent), 
+          scrollPosition.clamp(
+            0.0,
+            _dateScrollController.position.maxScrollExtent,
+          ),
           duration: const Duration(milliseconds: 500),
           curve: Curves.easeInOut,
         );
@@ -143,7 +159,7 @@ class _BookingScreenState extends State<BookingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
- 
+
       body: Column(
         children: [
           _buildPremiumDateHeader(),
@@ -151,7 +167,12 @@ class _BookingScreenState extends State<BookingScreen> {
           Expanded(
             child: BlocListener<BookingCubit, BookingState>(
               listener: (context, state) {
-                if (state is JoinCallSuccess) {
+                if (state is BookingSuccess) {
+                  setState(() {
+                    _bookings = state.bookings;
+                    _isFirstLoad = false;
+                  });
+                } else if (state is JoinCallSuccess) {
                   // Navigate to VoiceSessionScreen using the mapped data
                   Navigator.pushNamed(
                     context,
@@ -159,12 +180,36 @@ class _BookingScreenState extends State<BookingScreen> {
                     arguments: {
                       'joinResponse': state.response.toJoinSessionResponse(),
                       'sessionId': state.response.data?.callSessionId ?? 0,
-                      'teacherName': null, // We can get this from the session card if needed
-                      'teacherAvatar': null,
+                      'teacherId': state.teacherId,
+                      'teacherName': state.teacherName,
+                      'teacherAvatar': state.teacherAvatar,
+                      'targetType': 'slot',
                       'isPrivateCall': false,
                     },
                   );
+                } else if (state is CancelBookingLoading) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'جاري إلغاء الحجز...',
+                        style: TextStyle(fontFamily: 'Cairo'),
+                      ),
+                      backgroundColor: Colors.blue,
+                      duration: Duration(seconds: 1),
+                    ),
+                  );
+                } else if (state is CancelBookingSuccess) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        state.response.message ?? 'تم إلغاء الحجز بنجاح',
+                        style: const TextStyle(fontFamily: 'Cairo'),
+                      ),
+                      backgroundColor: AppColors.successColor,
+                    ),
+                  );
                 } else if (state is BookingError) {
+                  _isFirstLoad = false;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
@@ -178,20 +223,26 @@ class _BookingScreenState extends State<BookingScreen> {
               },
               child: BlocBuilder<BookingCubit, BookingState>(
                 builder: (context, state) {
-                  if (state is BookingLoading) {
-                  return const Center(child: CircularProgressIndicator());
-                } else if (state is BookingSuccess) {
-                  var bookings = state.bookings;
-                  
+                  if (_isFirstLoad && state is BookingLoading) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  var bookings = _bookings;
                   if (_selectedDate != null) {
-                    final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate!);
-                    bookings = bookings.where((b) => b.date == dateStr).toList();
+                    final dateStr = DateFormat(
+                      'yyyy-MM-dd',
+                    ).format(_selectedDate!);
+                    bookings = bookings
+                        .where((b) => b.date == dateStr)
+                        .toList();
                   }
 
                   return RefreshIndicator(
-                    onRefresh: () => context.read<BookingCubit>().getBookings(isRefresh: true),
+                    onRefresh: () => context.read<BookingCubit>().getBookings(
+                      isRefresh: true,
+                    ),
                     color: AppColors.primaryColor,
-                    child: bookings.isEmpty 
+                    child: (bookings.isEmpty && state is! BookingLoading)
                         ? SingleChildScrollView(
                             physics: const AlwaysScrollableScrollPhysics(),
                             child: SizedBox(
@@ -201,45 +252,48 @@ class _BookingScreenState extends State<BookingScreen> {
                           )
                         : ListView.builder(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: EdgeInsets.all(20.w),
-                            itemCount: bookings.length,
+                            padding: EdgeInsets.all(16.w),
+                            itemCount: bookings
+                                .where(
+                                  (b) =>
+                                      b.status == 'scheduled' &&
+                                      b.isPast != true,
+                                )
+                                .length,
                             itemBuilder: (context, index) {
+                              final filtered = bookings
+                                  .where(
+                                    (b) =>
+                                        b.status == 'scheduled' &&
+                                        b.isPast != true,
+                                  )
+                                  .toList();
+                              final session = filtered[index];
                               return _SessionCard(
-                                session: bookings[index],
-                                formattedTime: _formatTo12Hour(bookings[index].startTime),
-                                fullTimeRange: _formatFullTimeRange(bookings[index].startTime, bookings[index].endTime),
+                                session: session,
+                                formattedTime: _formatTo12Hour(
+                                  session.startTime,
+                                ),
+                                fullTimeRange: _formatFullTimeRange(
+                                  session.startTime,
+                                  session.endTime,
+                                ),
                               );
                             },
                           ),
                   );
-                } else if (state is BookingError) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(state.errorModel.getErrorMessage()),
-                        SizedBox(height: 16.h),
-                        ElevatedButton(
-                          onPressed: () => context.read<BookingCubit>().getBookings(isRefresh: true),
-                          child: const Text('إعادة المحاولة'),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                return const SizedBox.shrink();
-              },
+                },
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
-}
+        ],
+      ),
+    );
+  }
 
   Widget _buildPremiumDateHeader() {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 12.h),
       color: Colors.white,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -251,29 +305,47 @@ class _BookingScreenState extends State<BookingScreen> {
                 DateFormat('MMMM yyyy', 'ar').format(_focusedMonth),
                 style: AppTextStyles.titleMedium.copyWith(
                   fontWeight: FontWeight.w900,
-                  fontSize: 20.sp,
-                  color: const Color(0xFF1E293B),
+                  fontSize: 22.sp,
+                  color: const Color(0xFF0F172A),
                   fontFamily: 'Cairo',
                 ),
               ),
-              Text(
-                'جدولة الحجوزات',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.textSecondaryColor,
-                  fontWeight: FontWeight.bold,
-                ),
+              Row(
+                children: [
+                  Container(
+                    width: 8.w,
+                    height: 8.w,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primaryColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  SizedBox(width: 6.w),
+                  Text(
+                    'جلساتك المجدولة',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.textSecondaryColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13.sp,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-          GestureDetector(
-            onTap: () => _selectDate(context),
-            child: Container(
-              padding: EdgeInsets.all(10.w),
-              decoration: BoxDecoration(
-                color: AppColors.primaryColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(15.r),
+          IconButton(
+            onPressed: () => _selectDate(context),
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.primaryColor.withValues(alpha: 0.1),
+              padding: EdgeInsets.all(12.w),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16.r),
               ),
-              child: Icon(Icons.calendar_month_rounded, color: AppColors.primaryColor, size: 24.sp),
+            ),
+            icon: Icon(
+              Icons.calendar_month_rounded,
+              color: AppColors.primaryColor,
+              size: 24.sp,
             ),
           ),
         ],
@@ -300,30 +372,37 @@ class _BookingScreenState extends State<BookingScreen> {
             return GestureDetector(
               onTap: () => setState(() => _selectedDate = null),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
+                duration: const Duration(milliseconds: 150),
                 margin: EdgeInsets.only(right: 12.w, top: 12.h, bottom: 12.h),
                 width: 70.w,
                 decoration: BoxDecoration(
-                  gradient: isSelected 
-                    ? LinearGradient(
-                        colors: [AppColors.primaryColor, AppColors.primaryColor.withValues(alpha: 0.8)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      )
-                    : null,
+                  gradient: isSelected
+                      ? LinearGradient(
+                          colors: [
+                            AppColors.primaryColor,
+                            AppColors.primaryColor.withValues(alpha: 0.8),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        )
+                      : null,
                   color: isSelected ? null : const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(20.r),
                   border: Border.all(
-                    color: isSelected ? Colors.transparent : const Color(0xFFF1F5F9),
+                    color: isSelected
+                        ? Colors.transparent
+                        : const Color(0xFFF1F5F9),
                     width: 1.5,
                   ),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color: AppColors.primaryColor.withValues(alpha: 0.4),
+                            color: AppColors.primaryColor.withValues(
+                              alpha: 0.4,
+                            ),
                             blurRadius: 15,
                             offset: const Offset(0, 8),
-                          )
+                          ),
                         ]
                       : null,
                 ),
@@ -341,7 +420,9 @@ class _BookingScreenState extends State<BookingScreen> {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w900,
-                        color: isSelected ? Colors.white : const Color(0xFF1E293B),
+                        color: isSelected
+                            ? Colors.white
+                            : const Color(0xFF1E293B),
                         fontFamily: 'Cairo',
                       ),
                     ),
@@ -352,11 +433,15 @@ class _BookingScreenState extends State<BookingScreen> {
           }
 
           final date = now.add(Duration(days: index - 1));
-          final isSelected = _selectedDate != null &&
+          final isSelected =
+              _selectedDate != null &&
               _selectedDate!.year == date.year &&
               _selectedDate!.month == date.month &&
               _selectedDate!.day == date.day;
-          final isToday = date.day == now.day && date.month == now.month && date.year == now.year;
+          final isToday =
+              date.day == now.day &&
+              date.month == now.month &&
+              date.year == now.year;
 
           return GestureDetector(
             onTap: () {
@@ -369,23 +454,32 @@ class _BookingScreenState extends State<BookingScreen> {
               });
             },
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
+              duration: const Duration(milliseconds: 150),
               margin: EdgeInsets.only(right: 12.w, top: 12.h, bottom: 12.h),
               width: 60.w,
               decoration: BoxDecoration(
-                gradient: isSelected 
-                  ? LinearGradient(
-                      colors: [AppColors.primaryColor, AppColors.primaryColor.withValues(alpha: 0.8)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    )
-                  : null,
-                color: isSelected ? null : (isToday ? AppColors.primaryColor.withValues(alpha: 0.05) : Colors.transparent),
+                gradient: isSelected
+                    ? LinearGradient(
+                        colors: [
+                          AppColors.primaryColor,
+                          AppColors.primaryColor.withValues(alpha: 0.8),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      )
+                    : null,
+                color: isSelected
+                    ? null
+                    : (isToday
+                          ? AppColors.primaryColor.withValues(alpha: 0.05)
+                          : Colors.transparent),
                 borderRadius: BorderRadius.circular(20.r),
                 border: Border.all(
-                  color: isSelected 
-                    ? Colors.transparent 
-                    : (isToday ? AppColors.primaryColor.withValues(alpha: 0.3) : const Color(0xFFF1F5F9)),
+                  color: isSelected
+                      ? Colors.transparent
+                      : (isToday
+                            ? AppColors.primaryColor.withValues(alpha: 0.3)
+                            : const Color(0xFFF1F5F9)),
                   width: 1.5,
                 ),
                 boxShadow: isSelected
@@ -394,7 +488,7 @@ class _BookingScreenState extends State<BookingScreen> {
                           color: AppColors.primaryColor.withValues(alpha: 0.4),
                           blurRadius: 15,
                           offset: const Offset(0, 8),
-                        )
+                        ),
                       ]
                     : null,
               ),
@@ -406,7 +500,11 @@ class _BookingScreenState extends State<BookingScreen> {
                     style: TextStyle(
                       fontSize: 11.sp,
                       fontWeight: FontWeight.bold,
-                      color: isSelected ? Colors.white70 : (isToday ? AppColors.primaryColor : AppColors.textSecondaryColor),
+                      color: isSelected
+                          ? Colors.white70
+                          : (isToday
+                                ? AppColors.primaryColor
+                                : AppColors.textSecondaryColor),
                       fontFamily: 'Cairo',
                     ),
                   ),
@@ -416,7 +514,11 @@ class _BookingScreenState extends State<BookingScreen> {
                     style: TextStyle(
                       fontSize: 18.sp,
                       fontWeight: FontWeight.w900,
-                      color: isSelected ? Colors.white : (isToday ? AppColors.primaryColor : const Color(0xFF1E293B)),
+                      color: isSelected
+                          ? Colors.white
+                          : (isToday
+                                ? AppColors.primaryColor
+                                : const Color(0xFF1E293B)),
                       fontFamily: 'Cairo',
                     ),
                   ),
@@ -440,9 +542,11 @@ class _BookingScreenState extends State<BookingScreen> {
               color: const Color(0xFFF1F5F9),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.calendar_today_outlined,
-                size: 64.sp,
-                color: const Color(0xFF94A3B8)),
+            child: Icon(
+              Icons.calendar_today_outlined,
+              size: 64.sp,
+              color: const Color(0xFF94A3B8),
+            ),
           ),
           SizedBox(height: 24.h),
           Text(
@@ -456,7 +560,9 @@ class _BookingScreenState extends State<BookingScreen> {
           SizedBox(height: 8.h),
           Text(
             'جرّب اختيار يوم آخر أو عرض كافة الحجوزات',
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondaryColor),
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondaryColor,
+            ),
           ),
           if (_selectedDate != null)
             Padding(
@@ -466,10 +572,21 @@ class _BookingScreenState extends State<BookingScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryColor,
                   foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 12.h),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 32.w,
+                    vertical: 12.h,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15.r),
+                  ),
                 ),
-                child: const Text('عرض كافة الحجوزات', style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'Cairo')),
+                child: const Text(
+                  'عرض كافة الحجوزات',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
               ),
             ),
         ],
@@ -482,140 +599,177 @@ class _SessionCard extends StatelessWidget {
   final BookingModel session;
   final String formattedTime;
   final String fullTimeRange;
-  const _SessionCard({required this.session, required this.formattedTime, required this.fullTimeRange});
+  const _SessionCard({
+    required this.session,
+    required this.formattedTime,
+    required this.fullTimeRange,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final isFinished = session.status == 'finished';
-    final isActive = session.canJoinNow == true;
+    final isActive = session.callDetails?.canJoin == true;
 
-    return InkWell(
-      onTap: () {
-        if (session.teacher != null) {
-          final teacherModel = TeacherModelPublic(
-            id: session.teacher!.id,
-            name: session.teacher!.name,
-            photoUrl: session.teacher!.photo,
-          );
-          Navigator.pushNamed(
-            context,
-            RoutesName.teacherProfileScreen,
-            arguments: {
-              'teacher': teacherModel,
-              'initialTabIndex': 0,
-            },
-          );
-        }
-      },
-      borderRadius: BorderRadius.circular(24.r),
-      child: Padding(
-        padding: EdgeInsets.only(bottom: 24.h),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              SizedBox(
-                width: 75.w,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        formattedTime,
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.titleSmall.copyWith(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.primaryColor,
-                          fontFamily: 'Cairo',
-                        ),
+    return Padding(
+      padding: EdgeInsets.only(bottom: 24.h),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Timeline Side (LEFT) - As requested
+            SizedBox(
+              width: 55.w,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      formattedTime,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.titleSmall.copyWith(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.primaryColor,
+                        fontFamily: 'Cairo',
                       ),
                     ),
-                    SizedBox(height: 4.h),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      child: Text(
-                        session.date ?? '',
-                        style: AppTextStyles.caption.copyWith(
-                          fontSize: 10.sp,
-                          fontWeight: FontWeight.w900,
-                          color: const Color(0xFF1E293B),
+                  ),
+                  if (session.date != null) ...[
+                    SizedBox(height: 2.h),
+                    Text(
+                      session.date!,
+                      style: TextStyle(
+                        fontSize: 9.sp,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textSecondaryColor.withValues(
+                          alpha: 0.6,
                         ),
-                      ),
-                    ),
-                    SizedBox(height: 12.h),
-                    Expanded(
-                      child: Container(
-                        width: 2,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppColors.primaryColor.withValues(alpha: 0.5),
-                              Colors.transparent,
-                            ],
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                          ),
-                        ),
+                        fontFamily: 'Cairo',
                       ),
                     ),
                   ],
-                ),
-              ),
-              
-              Expanded(
-                child: Container(
-                  padding: EdgeInsets.all(16.w),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24.r),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                    border: Border.all(
-                      color: isActive ? AppColors.primaryColor.withValues(alpha: 0.3) : Colors.transparent,
+                  SizedBox(height: 8.h),
+                  Expanded(
+                    child: Container(
                       width: 1.5,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            AppColors.primaryColor.withValues(alpha: 0.4),
+                            const Color(0xFFF1F5F9),
+                          ],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
+                      ),
                     ),
                   ),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 52.w,
-                            height: 52.w,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isActive ? AppColors.primaryColor.withValues(alpha: 0.1) : Colors.white,
-                                width: 2,
-                              ),
-                              image: DecorationImage(
-                                image: (session.teacher?.photo != null)
-                                    ? NetworkImage(session.teacher!.photo!)
-                                    : const AssetImage('assets/images/default_avatar.png') as ImageProvider,
-                                fit: BoxFit.cover,
+                ],
+              ),
+            ),
+
+            // Status and Content Side (RIGHT)
+            Expanded(
+              child: Container(
+                padding: EdgeInsets.all(12.w),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.02),
+                      blurRadius: 15,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                  border: Border.all(
+                    color: isActive
+                        ? AppColors.primaryColor
+                        : AppColors.borderColor.withValues(alpha: 0.8),
+                    width: 1.5,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        // Teacher Image (Now Left)
+                        GestureDetector(
+                          onTap: () {
+                            if (session.teacher != null) {
+                              final teacherModel = TeacherModelPublic(
+                                id: session.teacher!.id,
+                                name: session.teacher!.name,
+                                photoUrl: session.teacher!.photo,
+                              );
+                              Navigator.pushNamed(
+                                context,
+                                RoutesName.teacherProfileScreen,
+                                arguments: {
+                                  'teacher': teacherModel,
+                                  'initialTabIndex': 0,
+                                },
+                              );
+                            }
+                          },
+                          child: Hero(
+                            tag: 'teacher_image_${session.bookingId}',
+                            child: Container(
+                              width: 50.w,
+                              height: 50.w,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFFF1F5F9),
+                                  width: 1.5,
+                                ),
+                                image: DecorationImage(
+                                  image: (session.teacher?.photo != null)
+                                      ? NetworkImage(session.teacher!.photo!)
+                                      : const AssetImage(
+                                              'assets/images/default_avatar.png',
+                                            )
+                                            as ImageProvider,
+                                  fit: BoxFit.cover,
+                                ),
                               ),
                             ),
                           ),
-                          SizedBox(width: 12.w),
-                          Expanded(
+                        ),
+
+                        SizedBox(width: 8.w),
+
+                        // Teacher Info (Center, Align Right)
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              if (session.teacher != null) {
+                                final teacherModel = TeacherModelPublic(
+                                  id: session.teacher!.id,
+                                  name: session.teacher!.name,
+                                  photoUrl: session.teacher!.photo,
+                                );
+                                Navigator.pushNamed(
+                                  context,
+                                  RoutesName.teacherProfileScreen,
+                                  arguments: {
+                                    'teacher': teacherModel,
+                                    'initialTabIndex': 0,
+                                  },
+                                );
+                              }
+                            },
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
+
+                              // mainAxisAlignment:
                               children: [
                                 Text(
                                   session.teacher?.name ?? 'معلم',
                                   style: AppTextStyles.titleSmall.copyWith(
-                                    fontSize: 16.sp,
+                                    fontSize: 15.sp,
                                     fontWeight: FontWeight.w800,
                                     color: AppColors.textPrimaryColor,
                                     fontFamily: 'Cairo',
@@ -623,130 +777,141 @@ class _SessionCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                SizedBox(height: 4.h),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.video_call_rounded, size: 16.sp, color: AppColors.primaryColor),
-                                      SizedBox(width: 4.w),
-                                      Text(
-                                        'جلسة مباشرة',
-                                        style: AppTextStyles.caption.copyWith(
-                                          fontSize: 12.sp,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.textSecondaryColor,
-                                        ),
+                                SizedBox(height: 3.h),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.video_call_rounded,
+                                      size: 14.sp,
+                                      color: AppColors.primaryColor,
+                                    ),
+                                    SizedBox(width: 4.w),
+                                    Text(
+                                      ' 30 دقيقة • جلسة مباشرة',
+                                      style: AppTextStyles.caption.copyWith(
+                                        fontSize: 10.sp,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.textSecondaryColor,
                                       ),
-                                    ],
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        SizedBox(width: 10.w),
+
+                        // Status Badge (Now Right)
+                        _StatusBadgeSmall(
+                          label: isActive ? 'متاح الآن' : 'قريباً',
+                          color: isActive
+                              ? AppColors.primaryColor
+                              : AppColors.primaryColor.withValues(alpha: 0.08),
+                          textColor: isActive
+                              ? Colors.white
+                              : AppColors.primaryColor,
+                        ),
+                      ],
+                    ),
+
+                    SizedBox(height: 6.h),
+
+                    // Bottom Row: Details Button (Far Left)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        GestureDetector(
+                          onTap: () => _showBookingDetails(
+                            context,
+                            session,
+                            fullTimeRange,
+                          ),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 14.w,
+                              vertical: 8.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 14.sp,
+                                  color: const Color(0xFF64748B),
+                                ),
+                                SizedBox(width: 6.w),
+                                Text(
+                                  'التفاصيل',
+                                  style: TextStyle(
+                                    fontSize: 11.sp,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF64748B),
+                                    fontFamily: 'Cairo',
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          _StatusBadgeSmall(
-                            label: isActive ? 'متاح الآن' : (isFinished ? 'انتهى' : 'قريباً'),
-                            color: isActive 
-                                ? AppColors.primaryColor 
-                                : (isFinished ? const Color(0xFFF1F5F9) : AppColors.primaryColor.withValues(alpha: 0.1)),
-                            textColor: isActive 
-                                ? Colors.white 
-                                : (isFinished ? const Color(0xFF94A3B8) : AppColors.primaryColor),
-                          ),
-                        ],
-                      ),
-                      
-                      SizedBox(height: 16.h),
-                      
-                      Divider(height: 1, color: const Color(0xFFF1F5F9)),
-                      
-                      SizedBox(height: 12.h),
-                      
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          if (session.canJoinNow == true)
-                            _JoinButtonSmall(onPressed: () {
-                              if (session.callSessionId != null) {
-                                context.read<BookingCubit>().joinScheduledCall(session.callSessionId!);
-                              }
-                            })
-                          else if (session.status != 'finished')
-                            _MetaItem(
-                              icon: Icons.timer_outlined,
-                              label: '${session.deductedMinutes ?? 30} دقيقة',
-                            )
-                          else
-                            const SizedBox.shrink(),
-                          GestureDetector(
-                            onTap: () => _showBookingDetails(context, session, fullTimeRange),
-                            child: Container(
-                              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryColor.withValues(alpha: 0.05),
-                                borderRadius: BorderRadius.circular(10.r),
-                              ),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    'تفاصيل',
-                                    style: AppTextStyles.labelSmall.copyWith(
-                                      fontSize: 12.sp,
-                                      color: AppColors.primaryColor,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  SizedBox(width: 4.w),
-                                  Icon(Icons.arrow_forward_ios_rounded, size: 10.sp, color: AppColors.primaryColor),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
 
-  void _showBookingDetails(BuildContext context, BookingModel session, String fullTimeRange) {
-    bool canCancel = false;
-    if (session.date != null && session.startTime != null && session.status == 'scheduled') {
-      try {
-        final parts = session.startTime!.split(':');
-        final dateParts = session.date!.split('-');
-        if (parts.length >= 2 && dateParts.length == 3) {
-          final sessionDateTime = DateTime(
-            int.parse(dateParts[0]),
-            int.parse(dateParts[1]),
-            int.parse(dateParts[2]),
-            int.parse(parts[0]),
-            int.parse(parts[1]),
-          );
-          final now = DateTime.now();
-          final difference = sessionDateTime.difference(now);
-          if (difference.inMinutes >= 60) {
-            canCancel = true;
-          }
+void _showBookingDetails(
+  BuildContext context,
+  BookingModel session,
+  String fullTimeRange,
+) {
+  bool canCancel = false;
+  if (session.date != null &&
+      session.startTime != null &&
+      session.status == 'scheduled') {
+    try {
+      final parts = session.startTime!.split(':');
+      final dateParts = session.date!.split('-');
+      if (parts.length >= 2 && dateParts.length == 3) {
+        final sessionDateTime = DateTime(
+          int.parse(dateParts[0]),
+          int.parse(dateParts[1]),
+          int.parse(dateParts[2]),
+          int.parse(parts[0]),
+          int.parse(parts[1]),
+        );
+        final now = DateTime.now();
+        final difference = sessionDateTime.difference(now);
+        if (difference.inMinutes >= 90) {
+          canCancel = true;
         }
-      } catch (e) {
-        debugPrint('Error parsing date for cancel check: $e');
       }
+    } catch (e) {
+      debugPrint('Error parsing date for cancel check: $e');
     }
+  }
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.85,
+  final bookingCubit = context.read<BookingCubit>();
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) => BlocProvider.value(
+      value: bookingCubit,
+      child: Container(
+        height: MediaQuery.of(sheetContext).size.height * 0.85,
         decoration: BoxDecoration(
           color: const Color(0xFFF8FAFC),
           borderRadius: BorderRadius.vertical(top: Radius.circular(32.r)),
@@ -797,11 +962,17 @@ class _SessionCard extends StatelessWidget {
                               height: 70.w,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 3),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.5),
+                                  width: 3,
+                                ),
                                 image: DecorationImage(
                                   image: (session.teacher?.photo != null)
                                       ? NetworkImage(session.teacher!.photo!)
-                                      : const AssetImage('assets/images/default_avatar.png') as ImageProvider,
+                                      : const AssetImage(
+                                              'assets/images/default_avatar.png',
+                                            )
+                                            as ImageProvider,
                                   fit: BoxFit.cover,
                                 ),
                               ),
@@ -823,7 +994,10 @@ class _SessionCard extends StatelessWidget {
                                 ),
                                 SizedBox(height: 4.h),
                                 Container(
-                                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 10.w,
+                                    vertical: 4.h,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.white.withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(20.r),
@@ -843,9 +1017,9 @@ class _SessionCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    
+
                     SizedBox(height: 24.h),
-                    
+
                     Row(
                       children: [
                         Expanded(
@@ -867,9 +1041,9 @@ class _SessionCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    
+
                     SizedBox(height: 16.h),
-                    
+
                     Container(
                       padding: EdgeInsets.all(20.w),
                       decoration: BoxDecoration(
@@ -882,17 +1056,26 @@ class _SessionCard extends StatelessWidget {
                           _DetailRowPremium(
                             icon: Icons.timer_outlined,
                             label: 'مدة الجلسة',
-                            value: '${session.deductedMinutes ?? 30} دقيقة',
+                            value: '30 دقيقة',
                           ),
                           Padding(
                             padding: EdgeInsets.symmetric(vertical: 16.h),
-                            child: const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                            child: const Divider(
+                              height: 1,
+                              color: Color(0xFFF1F5F9),
+                            ),
                           ),
                           _DetailRowPremium(
                             icon: Icons.info_outline_rounded,
                             label: 'حالة الحجز',
-                            value: session.status == 'scheduled' ? 'مجدولة الآن' : 'منتهية',
-                            valueColor: session.status == 'scheduled' ? AppColors.primaryColor : const Color(0xFF94A3B8),
+                            value: session.status == 'scheduled'
+                                ? 'مجدولة الآن'
+                                : (session.status == 'finished'
+                                      ? 'منتهية'
+                                      : 'ملغاة'),
+                            valueColor: session.status == 'scheduled'
+                                ? AppColors.primaryColor
+                                : const Color(0xFF94A3B8),
                           ),
                         ],
                       ),
@@ -900,7 +1083,7 @@ class _SessionCard extends StatelessWidget {
 
                     SizedBox(height: 24.h),
 
-                    if (session.channelName != null)
+                    if (session.callDetails?.channelName != null)
                       Container(
                         padding: EdgeInsets.all(20.w),
                         decoration: BoxDecoration(
@@ -922,7 +1105,11 @@ class _SessionCard extends StatelessWidget {
                                 color: Colors.white.withValues(alpha: 0.1),
                                 shape: BoxShape.circle,
                               ),
-                              child: Icon(Icons.videocam_rounded, color: Colors.white, size: 24.sp),
+                              child: Icon(
+                                Icons.videocam_rounded,
+                                color: Colors.white,
+                                size: 24.sp,
+                              ),
                             ),
                             SizedBox(width: 16.w),
                             Expanded(
@@ -931,11 +1118,17 @@ class _SessionCard extends StatelessWidget {
                                 children: [
                                   Text(
                                     'معرف الجلسة',
-                                    style: AppTextStyles.labelSmall.copyWith(color: const Color(0xFF94A3B8), fontWeight: FontWeight.bold),
+                                    style: AppTextStyles.labelSmall.copyWith(
+                                      color: const Color(0xFF94A3B8),
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                   Text(
-                                    session.channelName!,
-                                    style: AppTextStyles.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+                                    session.callDetails!.channelName!,
+                                    style: AppTextStyles.bodyMedium.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -949,7 +1142,7 @@ class _SessionCard extends StatelessWidget {
                     Text(
                       'تعليمات الحضور',
                       style: AppTextStyles.titleSmall.copyWith(
-                        fontSize: 18.sp, 
+                        fontSize: 18.sp,
                         fontWeight: FontWeight.w900,
                         color: const Color(0xFF1E293B),
                         fontFamily: 'Cairo',
@@ -965,50 +1158,77 @@ class _SessionCard extends StatelessWidget {
                     ),
 
                     SizedBox(height: 40.h),
-                    
-                    if (session.canJoinNow == true) 
-                      _JoinButtonLarge(onPressed: () {
-                        if (session.callSessionId != null) {
-                          context.read<BookingCubit>().joinScheduledCall(session.callSessionId!);
-                        }
-                      })
+
+                    if (session.callDetails?.canJoin == true)
+                      _JoinButtonLarge(
+                        onPressed: () {
+                          if (session.callDetails?.id != null) {
+                            Navigator.pop(sheetContext); // Close details
+                            bookingCubit.joinScheduledCall(
+                              callSessionId: session.callDetails!.id!,
+                              teacherId: session.teacher?.id,
+                              teacherName: session.teacher?.name,
+                              teacherAvatar: session.teacher?.photo,
+                            );
+                          }
+                        },
+                      )
                     else if (session.status != 'finished')
                       _JoinButtonLargeDisabled(onPressed: () {})
-                    else 
+                    else
                       ElevatedButton(
-                        onPressed: () => Navigator.pop(context),
+                        onPressed: () => Navigator.pop(sheetContext),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFE2E8F0),
                           foregroundColor: const Color(0xFF475569),
                           minimumSize: Size(double.infinity, 60.h),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20.r),
+                          ),
                           elevation: 0,
                         ),
                         child: Text(
                           'إغلاق',
-                          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, fontFamily: 'Cairo'),
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w800,
+                            fontFamily: 'Cairo',
+                          ),
                         ),
                       ),
-                    
-                    if (session.status == 'scheduled' && session.canJoinNow != true) ...[
+
+                    if (session.status == 'scheduled' &&
+                        session.callDetails?.canJoin != true) ...[
                       SizedBox(height: 12.h),
                       ElevatedButton(
-                        onPressed: canCancel ? () => _showCancelConfirmation(context, session) : null,
+                        onPressed: canCancel
+                            ? () => _showCancelConfirmation(
+                                  sheetContext,
+                                  bookingCubit,
+                                  session,
+                                )
+                            : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.transparent,
                           foregroundColor: AppColors.errorColor,
                           minimumSize: Size(double.infinity, 60.h),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20.r),
-                            side: BorderSide(color: canCancel ? AppColors.errorColor : Colors.grey.withValues(alpha: 0.3)),
+                            side: BorderSide(
+                              color: canCancel
+                                  ? AppColors.errorColor
+                                  : Colors.grey.withValues(alpha: 0.3),
+                            ),
                           ),
                           elevation: 0,
                         ),
                         child: Text(
-                          canCancel ? 'إلغاء الحجز' : 'لا يمكن الإلغاء (متبقي أقل من ساعة)',
+                          canCancel
+                              ? 'إلغاء الحجز'
+                              : 'لا يمكن الإلغاء (متبقي أقل من ساعة ونصف)',
                           style: TextStyle(
-                            fontSize: 16.sp, 
-                            fontWeight: FontWeight.w800, 
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w800,
                             fontFamily: 'Cairo',
                             color: canCancel ? AppColors.errorColor : Colors.grey,
                           ),
@@ -1024,13 +1244,20 @@ class _SessionCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
-  void _showCancelConfirmation(BuildContext context, BookingModel session) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
+void _showCancelConfirmation(
+  BuildContext context,
+  BookingCubit bookingCubit,
+  BookingModel session,
+) {
+  showDialog(
+    context: context,
+    builder: (_) => BlocProvider.value(
+      value: bookingCubit,
+      child: AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
         title: Text(
           'تأكيد إلغاء الحجز',
@@ -1042,9 +1269,7 @@ class _SessionCard extends StatelessWidget {
         ),
         content: Text(
           'هل أنت متأكد من رغبتك في إلغاء الحجز مع المعلم ${session.teacher?.name ?? 'المعلم'}؟',
-          style: AppTextStyles.bodyMedium.copyWith(
-            fontFamily: 'Cairo',
-          ),
+          style: AppTextStyles.bodyMedium.copyWith(fontFamily: 'Cairo'),
         ),
         actions: [
           TextButton(
@@ -1058,37 +1283,72 @@ class _SessionCard extends StatelessWidget {
               ),
             ),
           ),
-          ElevatedButton(
-            onPressed: () {
-              // TODO: Implement actual cancel call to BookingCubit here
-              Navigator.pop(context); // Close dialog
-              Navigator.pop(context); // Close bottom sheet
-              
-              // Simulate success to test UI
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('تم إلغاء الحجز بنجاح', style: TextStyle(fontFamily: 'Cairo')),
-                  backgroundColor: AppColors.successColor,
+          BlocConsumer<BookingCubit, BookingState>(
+            listener: (context, state) {
+              if (state is CancelBookingSuccess) {
+                Navigator.pop(context); // Close dialog
+              } else if (state is BookingError) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      state.errorModel.getErrorMessage(),
+                      style: const TextStyle(fontFamily: 'Cairo'),
+                    ),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            },
+            builder: (context, state) {
+              return ElevatedButton(
+                onPressed: state is CancelBookingLoading
+                    ? null
+                    : () {
+                        final idToCancel = session.slotId ?? session.bookingId;
+                        if (idToCancel != null) {
+                          bookingCubit.cancelBooking(idToCancel);
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'عذراً لا يوجد معرف لهذا الحجز لإلغائه',
+                                style: TextStyle(fontFamily: 'Cairo'),
+                              ),
+                              backgroundColor: Colors.orange,
+                            ),
+                          );
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.errorColor,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
                 ),
+                child: state is CancelBookingLoading
+                    ? SizedBox(
+                        width: 20.w,
+                        height: 20.w,
+                        child: const CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text(
+                        'تأكيد الإلغاء',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
               );
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.errorColor,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-            ),
-            child: Text(
-              'تأكيد الإلغاء',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Cairo',
-              ),
-            ),
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _DetailSmallCard extends StatelessWidget {
@@ -1097,7 +1357,12 @@ class _DetailSmallCard extends StatelessWidget {
   final String value;
   final Color color;
 
-  const _DetailSmallCard({required this.icon, required this.label, required this.value, required this.color});
+  const _DetailSmallCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1120,9 +1385,21 @@ class _DetailSmallCard extends StatelessWidget {
             child: Icon(icon, color: color, size: 20.sp),
           ),
           SizedBox(height: 12.h),
-          Text(label, style: AppTextStyles.bodySmall.copyWith(color: const Color(0xFF64748B))),
+          Text(
+            label,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: const Color(0xFF64748B),
+            ),
+          ),
           SizedBox(height: 4.h),
-          Text(value, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w900, fontSize: 11.sp, fontFamily: 'Cairo')),
+          Text(
+            value,
+            style: AppTextStyles.bodyLarge.copyWith(
+              fontWeight: FontWeight.w900,
+              fontSize: 11.sp,
+              fontFamily: 'Cairo',
+            ),
+          ),
         ],
       ),
     );
@@ -1135,7 +1412,12 @@ class _DetailRowPremium extends StatelessWidget {
   final String value;
   final Color? valueColor;
 
-  const _DetailRowPremium({required this.icon, required this.label, required this.value, this.valueColor});
+  const _DetailRowPremium({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1145,7 +1427,11 @@ class _DetailRowPremium extends StatelessWidget {
         SizedBox(width: 12.w),
         Text(
           label,
-          style: AppTextStyles.bodyMedium.copyWith(color: const Color(0xFF64748B), fontWeight: FontWeight.w600, fontFamily: 'Cairo'),
+          style: AppTextStyles.bodyMedium.copyWith(
+            color: const Color(0xFF64748B),
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Cairo',
+          ),
         ),
         const Spacer(),
         Text(
@@ -1174,31 +1460,38 @@ class _InstructionCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24.r),
       ),
       child: Column(
-        children: points.map((p) => Padding(
-          padding: EdgeInsets.only(bottom: 12.h),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                margin: EdgeInsets.only(top: 8.h),
-                width: 6.w,
-                height: 6.w,
-                decoration: BoxDecoration(color: AppColors.primaryColor, shape: BoxShape.circle),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Text(
-                  p,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: const Color(0xFF475569),
-                    fontWeight: FontWeight.w600,
-                    height: 1.5,
-                  ),
+        children: points
+            .map(
+              (p) => Padding(
+                padding: EdgeInsets.only(bottom: 12.h),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      margin: EdgeInsets.only(top: 8.h),
+                      width: 6.w,
+                      height: 6.w,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: Text(
+                        p,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: const Color(0xFF475569),
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        )).toList(),
+            )
+            .toList(),
       ),
     );
   }
@@ -1227,7 +1520,9 @@ class _JoinButtonLarge extends StatelessWidget {
           backgroundColor: AppColors.primaryColor,
           foregroundColor: Colors.white,
           minimumSize: Size(double.infinity, 64.h),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20.r),
+          ),
           elevation: 0,
         ),
         child: Row(
@@ -1237,7 +1532,11 @@ class _JoinButtonLarge extends StatelessWidget {
             SizedBox(width: 12.w),
             Text(
               'دخول الجلسة الآن',
-              style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w900, fontFamily: 'Cairo'),
+              style: TextStyle(
+                fontSize: 18.sp,
+                fontWeight: FontWeight.w900,
+                fontFamily: 'Cairo',
+              ),
             ),
           ],
         ),
@@ -1263,7 +1562,11 @@ class _JoinButtonLargeDisabled extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.videocam_off_rounded, size: 24.sp, color: const Color(0xFF94A3B8)),
+            Icon(
+              Icons.videocam_off_rounded,
+              size: 24.sp,
+              color: const Color(0xFF94A3B8),
+            ),
             SizedBox(width: 12.w),
             Text(
               'الجلسة لم تبدأ بعد',
@@ -1305,7 +1608,9 @@ class _JoinButtonSmall extends StatelessWidget {
           foregroundColor: Colors.white,
           minimumSize: Size(120.w, 36.h),
           padding: EdgeInsets.symmetric(horizontal: 12.w),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10.r),
+          ),
           elevation: 0,
         ),
         child: Row(
@@ -1315,7 +1620,11 @@ class _JoinButtonSmall extends StatelessWidget {
             SizedBox(width: 8.w),
             Text(
               'دخول الجلسة',
-              style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w900, fontFamily: 'Cairo'),
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w900,
+                fontFamily: 'Cairo',
+              ),
             ),
           ],
         ),
@@ -1342,14 +1651,14 @@ class _StatusBadgeSmall extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(12.r),
-        boxShadow: color == AppColors.primaryColor 
+        boxShadow: color == AppColors.primaryColor
             ? [
                 BoxShadow(
                   color: AppColors.primaryColor.withValues(alpha: 0.3),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
-                )
-              ] 
+                ),
+              ]
             : null,
       ),
       child: Text(
@@ -1374,7 +1683,11 @@ class _MetaItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 14.sp, color: AppColors.primaryColor.withValues(alpha: 0.4)),
+        Icon(
+          icon,
+          size: 14.sp,
+          color: AppColors.primaryColor.withValues(alpha: 0.4),
+        ),
         SizedBox(width: 4.w),
         Text(
           label,

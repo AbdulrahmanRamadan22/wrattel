@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wrattel/core/config/env_config.dart';
 import 'package:wrattel/core/networking/api_error_model.dart';
 import 'package:wrattel/core/networking/api_result.dart';
 import 'package:wrattel/core/networking/pusher_service.dart';
+import 'package:wrattel/features/home/logic/home_cubit.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import 'package:wrattel/features/teacher/data/repo/teacher_repo.dart';
 
@@ -29,24 +32,35 @@ class TeacherError extends TeacherState {
 class TeacherCubit extends Cubit<TeacherState> {
   final TeacherRepo _teacherRepo;
   final PusherService _pusherService;
+  final HomeCubit _homeCubit;
 
-  TeacherCubit(this._teacherRepo, this._pusherService) : super(TeacherInitial()) {
+  TeacherCubit(this._teacherRepo, this._pusherService, this._homeCubit) : super(TeacherInitial()) {
     _favoriteIds = _teacherRepo.getLocalFavoriteIds();
+    initPusher();
   }
 
   bool isLoaded = false;
 
   void initPusher() {
     _pusherService.initPusher(
-      apiKey: 'YOUR_PUSHER_KEY', 
-      cluster: 'YOUR_CLUSTER',
+      apiKey: EnvConfig.pusherKey, 
+      cluster: EnvConfig.pusherCluster,
       onEvent: (channel, event, data) {
-        if (event == 'teacher-status-updated') {
-           // Parse data and call updateOnlineStatus
+        if (event == EnvConfig.pusherTeacherStatusEvent) {
+           try {
+             // Matching Backend properties: $teacherId, $isOnline
+             final teacherId = data['teacherId'] as int?;
+             final isOnline = data['isOnline'] as bool?;
+             if (teacherId != null && isOnline != null) {
+               updateOnlineStatus(teacherId, isOnline);
+             }
+           } catch (e) {
+             debugPrint("Error parsing Pusher event data: $e");
+           }
         }
       }
     );
-    _pusherService.subscribeToChannel('teachers-status');
+    _pusherService.subscribeToChannel(EnvConfig.pusherTeacherStatusChannel);
   }
 
   final List<TeacherModelPublic> _allTeachersMaster = [];
@@ -212,6 +226,7 @@ class TeacherCubit extends Cubit<TeacherState> {
         experienceYears: t.experienceYears,
         about: t.about,
       );
+      _homeCubit.updateTeacherStatus(teacherId, isOnline);
       _applyLocalFilters();
     }
   }

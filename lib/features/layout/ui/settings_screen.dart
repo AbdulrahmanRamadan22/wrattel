@@ -4,7 +4,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/core/helpers/extensions.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
-import 'package:wrattel/core/theme/app_dimensions.dart';
 import 'package:wrattel/core/widgets/show_error_dialog.dart';
 import 'package:wrattel/core/widgets/show_loading_dialog.dart';
 import 'package:wrattel/features/auth/logic/auth_cubit.dart';

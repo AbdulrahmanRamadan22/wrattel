@@ -21,9 +21,13 @@ class EndCallData {
   @JsonKey(name: 'student_remaining_minutes')
   final int? studentRemainingMinutes;
 
+  @JsonKey(name: 'recording_url')
+  final String? recordingUrl;
+
   EndCallData({
     this.callDurationMinutes,
     this.studentRemainingMinutes,
+    this.recordingUrl,
   });
 
   factory EndCallData.fromJson(Map<String, dynamic> json) =>

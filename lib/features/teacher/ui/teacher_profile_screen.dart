@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:table_calendar/table_calendar.dart';
-import 'package:lottie/lottie.dart';
 import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_state.dart';
@@ -138,6 +137,16 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                   );
                   context.read<BookingCubit>().getTeacherAvailableSlots(
                     teacherId: widget.teacher.id ?? 0,
+                  );
+                } else if (state is BookingError) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        state.errorModel.getErrorMessage(),
+                        style: const TextStyle(fontFamily: 'Cairo', color: Colors.white),
+                      ),
+                      backgroundColor: Colors.red,
+                    ),
                   );
                 }
               },
@@ -658,7 +667,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
               _buildStatDivider(),
               _buildSimpleStatItem(
                 label: 'الخبرة',
-                value: '${widget.teacher.experienceYears ?? 0} سنوات',
+                value: '${widget.teacher.experienceYears ?? 0} سنة',
                 icon: Icons.stars_outlined,
               ),
             ],
@@ -1277,33 +1286,37 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
             ],
           ),
           SizedBox(height: 20.h),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            physics: const BouncingScrollPhysics(),
-            child: Row(
-              children: [
-                _buildReviewItem(
-                  'محمد أحمد',
-                  5.0,
-                  'معلم ممتاز، شرحه واضح ومبسط. استفدت كثيراً من حصصه في تحسين تلاوتي.',
-                  '3 أيام',
+          if (widget.teacher.reviewsDetails != null &&
+              widget.teacher.reviewsDetails!.isNotEmpty)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              physics: const BouncingScrollPhysics(),
+              child: Row(
+                children: widget.teacher.reviewsDetails!
+                    .map((review) => _buildReviewItem(
+                          review.studentName ?? 'طالب',
+                          review.rating?.toDouble() ?? 0.0,
+                          review.comment ?? '',
+                          review.date ?? '',
+                        ))
+                    .toList(),
+              ),
+            )
+          else
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 20.h),
+              child: Center(
+                child: Text(
+                  'لا توجد تقييمات حالياً',
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: AppColors.textSecondaryColor,
+                    fontFamily: 'Cairo',
+                  ),
                 ),
-                _buildReviewItem(
-                  'فاطمة علي',
-                  4.5,
-                  'أسلوب تعليمي رائع وصبور جداً مع الطلاب. أنصح به بشدة.',
-                  'أسبوع',
-                ),
-                _buildReviewItem(
-                  'عبدالله عمر',
-                  4.8,
-                  'طريقة شرح مميزة وتفاعلية. أنصح الجميع بالحجز معه.',
-                  'أسبوعين',
-                ),
-              ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -1316,111 +1329,141 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
     String time,
   ) {
     return Container(
-      width: 290.w,
-      margin: EdgeInsets.only(left: 16.w),
-      padding: EdgeInsets.all(20.w),
+      width: 300.w,
+      margin: EdgeInsets.only(left: 16.w, top: 4.h, bottom: 12.h, right: 4.w),
+      padding: EdgeInsets.all(24.w),
       decoration: BoxDecoration(
-        color: AppColors.dividerColor.withValues(alpha: 0.1),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(24.r),
-        border: Border.all(
-          color: AppColors.dividerColor.withValues(alpha: 0.2),
-        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Positioned(
+            left: 0,
+            top: 0,
+            child: Opacity(
+              opacity: 0.05,
+              child: Icon(
+                Icons.format_quote_rounded,
+                size: 40.sp,
+                color: AppColors.primaryColor,
+              ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    width: 40.w,
-                    height: 40.w,
+                    width: 44.w,
+                    height: 44.w,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppColors.primaryColor, AppColors.greenLight],
-                      ),
+                      color: AppColors.primaryColor.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primaryColor.withValues(alpha: 0.2),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
                     ),
                     child: Center(
                       child: Text(
-                        name[0],
+                        name.isNotEmpty ? name[0].toUpperCase() : '؟',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppColors.primaryColor,
                           fontWeight: FontWeight.w900,
-                          fontSize: 16.sp,
+                          fontSize: 18.sp,
                           fontFamily: 'Cairo',
                         ),
                       ),
                     ),
                   ),
-                  SizedBox(width: 12.w),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimaryColor,
-                          fontFamily: 'Cairo',
+                  SizedBox(width: 14.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: TextStyle(
+                            fontSize: 15.sp,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimaryColor,
+                            fontFamily: 'Cairo',
+                            height: 1.2,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.star_rounded,
-                            color: Colors.amber,
-                            size: 14.sp,
-                          ),
-                          SizedBox(width: 4.w),
-                          Text(
-                            '$rating',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: AppColors.textSecondaryColor,
-                              fontFamily: 'Cairo',
-                              fontWeight: FontWeight.w700,
+                        SizedBox(height: 4.h),
+                        Row(
+                          children: [
+                            ...List.generate(
+                              5,
+                              (index) => Icon(
+                                Icons.star_rounded,
+                                color: index < rating.floor()
+                                    ? Colors.amber
+                                    : Colors.grey[300],
+                                size: 14.sp,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
+                            SizedBox(width: 6.w),
+                            Text(
+                              rating.toStringAsFixed(1),
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                color: AppColors.textSecondaryColor,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'Cairo',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
+              SizedBox(height: 18.h),
               Text(
-                'منذ $time',
+                comment,
                 style: TextStyle(
-                  fontSize: 11.sp,
-                  color: AppColors.textSecondaryColor.withValues(alpha: 0.6),
+                  fontSize: 13.sp,
+                  color: AppColors.textPrimaryColor.withValues(alpha: 0.8),
+                  height: 1.6,
                   fontFamily: 'Cairo',
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
+                  fontStyle: FontStyle.italic,
                 ),
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+              ),
+              SizedBox(height: 16.h),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Icon(
+                    Icons.access_time_rounded,
+                    size: 12.sp,
+                    color: AppColors.textSecondaryColor.withValues(alpha: 0.6),
+                  ),
+                  SizedBox(width: 4.w),
+                  Text(
+                    time,
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      color: AppColors.textSecondaryColor.withValues(alpha: 0.6),
+                      fontFamily: 'Cairo',
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ],
-          ),
-          SizedBox(height: 14.h),
-          Text(
-            comment,
-            style: TextStyle(
-              fontSize: 13.sp,
-              color: AppColors.textSecondaryColor,
-              height: 1.6,
-              fontFamily: 'Cairo',
-              fontWeight: FontWeight.w500,
-            ),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -1688,7 +1731,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
         // Previous Month Button
         IconButton(
           icon: Icon(
-            Icons.chevron_right_rounded,
+            Icons.chevron_left_rounded,
             color: AppColors.primaryColor,
             size: 24.sp,
           ),
@@ -1746,7 +1789,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
         // Next Month Button
         IconButton(
           icon: Icon(
-            Icons.chevron_left_rounded,
+            Icons.chevron_right_rounded,
             color: AppColors.primaryColor,
             size: 24.sp,
           ),
@@ -2049,6 +2092,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
 
   Widget _buildPremiumTimeSlotCard(TimeSlot slot) {
     bool isBooked = slot.isBooked;
+    final fullTimeRange = 'من ${_formatTime(slot.startTime)} إلى ${_formatTime(slot.endTime)}';
     return InkWell(
       onTap: isBooked ? null : () => _showBookingConfirmation(slot),
       borderRadius: BorderRadius.circular(24.r),
@@ -2088,15 +2132,16 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 ),
                 SizedBox(width: 6.w),
                 Text(
-                  slot.startTime ?? '',
+                  fullTimeRange,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 14.sp,
+                    fontSize: 12.sp,
                     fontWeight: FontWeight.w900,
                     color: isBooked
                         ? Colors.grey[400]
                         : AppColors.textPrimaryColor,
                     fontFamily: 'Cairo',
-                    letterSpacing: -0.5,
+                    height: 1.2,
                   ),
                 ),
               ],
@@ -2131,6 +2176,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
 
   void _showBookingConfirmation(TimeSlot slot) {
     final bookingCubit = context.read<BookingCubit>();
+    final fullTimeRange = 'من ${_formatTime(slot.startTime)} إلى ${_formatTime(slot.endTime)}';
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -2210,12 +2256,38 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                       _buildConfirmationRow(
                         Icons.schedule_rounded,
                         'الوقت',
-                        '${slot.startTime} - ${slot.endTime}',
+                        fullTimeRange,
                       ),
                     ],
                   ),
                 ),
-                SizedBox(height: 32.h),
+                SizedBox(height: 16.h),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline_rounded, color: Colors.amber[800], size: 20.sp),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Text(
+                          'تنبيه: يمكنك إلغاء الحجز حتى 90 دقيقة قبل البدء. بعد ذلك سيتم خصم الدقائق من رصيدك.',
+                          style: TextStyle(
+                            fontSize: 11.sp,
+                            color: Colors.amber[900],
+                            fontFamily: 'Cairo',
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 24.h),
                 Row(
                   children: [
                     Expanded(

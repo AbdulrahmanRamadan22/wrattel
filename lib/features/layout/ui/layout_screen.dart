@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:wrattel/core/di/dependancy_ingection.dart';
+import 'package:wrattel/core/di/dependency_injection.dart';
 import 'package:wrattel/features/auth/logic/auth_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/booking/ui/booking_screen.dart';
@@ -40,6 +40,8 @@ class _LayoutScreenState extends State<LayoutScreen> {
     _visitedTabs.add(_selectedIndex);
     
     // Initial data load for specific tabs
+    getIt<TeacherCubit>(); // Trigger initialization (Pusher connection)
+    
     if (_selectedIndex == 0) {
       getIt<HomeCubit>().initHomeData();
       getIt<QuranRecitationCubit>().getSessions();
@@ -142,8 +144,10 @@ class _LayoutScreenState extends State<LayoutScreen> {
                       arguments: {
                         'joinResponse': state.response.toJoinSessionResponse(),
                         'sessionId': state.response.data?.callId ?? 0,
+                        'teacherId': state.teacherId,
                         'teacherName': state.teacherName,
                         'teacherAvatar': state.teacherPhoto,
+                        'targetType': 'call',
                         'isVideo': state.isVideo,
                         'isPrivateCall': true,
                       },
@@ -181,12 +185,18 @@ class _LayoutScreenState extends State<LayoutScreen> {
                       arguments: {
                         'joinResponse': state.response,
                         'sessionId': context.read<QuranRecitationCubit>().lastJoinedSessionId ?? 0,
+                        'teacherId': state.sessions
+                            .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId)
+                            .teacherId,
                         'teacherName': state.sessions
                             .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId)
                             .teacherName,
                         'teacherAvatar': state.sessions
                             .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId)
                             .teacherAvatar,
+                        'targetType': 'session',
+                        'isVideo': false,
+                        'isPrivateCall': false,
                       },
                     );
                   } else if (state is JoinSessionFailure) {

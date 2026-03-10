@@ -17,11 +17,13 @@ class RegisterEmailFormCard extends StatelessWidget {
     required this.formKey,
     required this.emailController,
     required this.onContinue,
+    this.isLoading = false,
   });
 
   final GlobalKey<FormState> formKey;
   final TextEditingController emailController;
   final VoidCallback onContinue;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +65,7 @@ class RegisterEmailFormCard extends StatelessWidget {
                 AppButton(
                   buttonText: 'متابعة',
                   onPressed: onContinue,
+                  isLoading: isLoading,
                 ),
                 SizedBox(height: 24.h),
 

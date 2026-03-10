@@ -1,8 +1,10 @@
+import 'package:wrattel/core/config/env_config.dart';
+
 class ApiConstant {
   ApiConstant._();
 
   // ── Base ───────────────────────────────────────────────────────────────────
-  static const String apiBaseUrl = 'https://wartil.com/api/';
+  static const String apiBaseUrl = EnvConfig.apiBaseUrl;
   static const String storageBaseUrl = 'https://wartil.com/storage/';
 
   // ── Auth ───────────────────────────────────────────────────────────────────
@@ -45,4 +47,7 @@ class ApiConstant {
   static const String transactions = '/student/wallet/transactions';
   static const String applyCoupon = 'student/package/{id}/coupon';
   static const String buyPackage = 'student/package/buy';
+  static const String buyGift = 'gifts/buy';
+  static const String rateTeacher = 'student/rate-teacher';
+  static const String cancelBooking = 'student/cancel-booking';
 }

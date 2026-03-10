@@ -58,7 +58,7 @@ class HomeCubit extends Cubit<HomeState> {
         featuredTeachers = featuredResult.data.data?.teachers ?? [];
       }
       if (bookingsResult is Success<BookingResponse>) {
-        final sessions = bookingsResult.data.data?.data ?? [];
+        final sessions = bookingsResult.data.data?.upcoming ?? [];
         if (sessions.isNotEmpty) {
           nextSession = sessions.first;
         } else {
@@ -158,6 +158,7 @@ class HomeCubit extends Cubit<HomeState> {
       case Success(data: final response):
         emit(StartCallSuccess(
           response: response,
+          teacherId: teacherId,
           teacherName: teacherName,
           teacherPhoto: teacherPhoto,
           isVideo: isVideo,
@@ -180,6 +181,27 @@ class HomeCubit extends Cubit<HomeState> {
         emit(EndCallSuccess(response));
       case Failure(error: final error):
         emit(EndCallFailure(error));
+    }
+  }
+
+  void updateTeacherStatus(int teacherId, bool isOnline) {
+    final index = featuredTeachers.indexWhere((t) => t.id == teacherId);
+    if (index != -1) {
+      final t = featuredTeachers[index];
+      featuredTeachers[index] = TeacherModelPublic(
+        id: t.id,
+        applicationId: t.applicationId,
+        name: t.name,
+        photoUrl: t.photoUrl,
+        isOnline: isOnline,
+        qualification: t.qualification,
+        country: t.country,
+        languages: t.languages,
+        specialties: t.specialties,
+        experienceYears: t.experienceYears,
+        about: t.about,
+      );
+      emit(GetFeaturedTeachersSuccess(List.from(featuredTeachers)));
     }
   }
 }

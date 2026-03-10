@@ -54,7 +54,10 @@ class StudentDrawer extends StatelessWidget {
                 BuildDrawerItem(
                   icon: Icons.card_giftcard_rounded,
                   title: 'إنشاء بطاقات هدايا',
-                  onTap: () => Navigator.pop(context),
+                  onTap: () {
+                    Navigator.pop(context);
+                    context.pushNamed(RoutesName.createGiftCardScreen);
+                  },
                 ),
 
                 SizedBox(height: 12.h),

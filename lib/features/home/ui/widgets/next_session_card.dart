@@ -93,8 +93,8 @@ class NextSessionCard extends StatelessWidget {
                 SizedBox(width: 8.w),
                 AppButton(
                   buttonText: 'دخول الآن',
-                  onPressed: (session?.canJoinNow ?? false) ? onJoin : null,
-                  backgroundColor: (session?.canJoinNow ?? false)
+                  onPressed: (session?.callDetails?.canJoin ?? false) ? onJoin : null,
+                  backgroundColor: (session?.callDetails?.canJoin ?? false)
                       ? Colors.white
                       : Colors.grey.withValues(alpha: 0.3),
                   borderColor: Colors.transparent,
@@ -103,7 +103,7 @@ class NextSessionCard extends StatelessWidget {
                   buttonHeight: 38.h,
                   verticalPadding: 0,
                   textStyle: AppTextStyles.buttonMedium.copyWith(
-                    color: (session?.canJoinNow ?? false)
+                    color: (session?.callDetails?.canJoin ?? false)
                         ? AppColors.primaryColor
                         : Colors.white38,
                   ),
