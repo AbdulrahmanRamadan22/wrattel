@@ -786,12 +786,16 @@ class _SessionCard extends StatelessWidget {
                                       color: AppColors.primaryColor,
                                     ),
                                     SizedBox(width: 4.w),
-                                    Text(
-                                      ' 30 دقيقة • جلسة مباشرة',
-                                      style: AppTextStyles.caption.copyWith(
-                                        fontSize: 10.sp,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.textSecondaryColor,
+                                    Expanded(
+                                      child: Text(
+                                        ' 30 دقيقة • جلسة مباشرة',
+                                        style: AppTextStyles.caption.copyWith(
+                                          fontSize: 10.sp,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.textSecondaryColor,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                   ],
@@ -805,7 +809,7 @@ class _SessionCard extends StatelessWidget {
 
                         // Status Badge (Now Right)
                         _StatusBadgeSmall(
-                          label: isActive ? 'متاح الآن' : 'قريباً',
+                          label: isActive ? 'متاح الآن' : 'قادمه',
                           color: isActive
                               ? AppColors.primaryColor
                               : AppColors.primaryColor.withValues(alpha: 0.08),
@@ -1069,10 +1073,10 @@ void _showBookingDetails(
                             icon: Icons.info_outline_rounded,
                             label: 'حالة الحجز',
                             value: session.status == 'scheduled'
-                                ? 'مجدولة الآن'
+                                ? 'قادمه'
                                 : (session.status == 'finished'
-                                      ? 'منتهية'
-                                      : 'ملغاة'),
+                                      ? 'انتهت'
+                                      : 'ملغيه'),
                             valueColor: session.status == 'scheduled'
                                 ? AppColors.primaryColor
                                 : const Color(0xFF94A3B8),

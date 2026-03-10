@@ -11,7 +11,6 @@ import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/wrattel_app.dart';
 
 import 'package:flutter_native_splash/flutter_native_splash.dart';
-
 import 'core/localization/localization_manager.dart';
 
 void main() async {

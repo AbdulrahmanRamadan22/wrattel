@@ -19,6 +19,7 @@ import 'package:wrattel/features/teacher/ui/teacher_profile_screen.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import '../../features/auth/ui/screens/change_password_screen.dart';
 import '../../features/auth/ui/screens/register_otp_screen.dart';
+import '../../features/booking/ui/booking_history_screen.dart';
 import '../../features/home/data/models/join_session_response.dart';
 import '../../features/home/logic/home_cubit.dart';
 import '../../features/home/ui/home_screen.dart';
@@ -165,6 +166,13 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
             isVideo: isVideo,
             isPrivateCall: isPrivateCall,
           ),
+        ),
+      );
+    case RoutesName.bookingHistoryScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<BookingCubit>(),
+          child: const BookingHistoryScreen(),
         ),
       );
     default:
