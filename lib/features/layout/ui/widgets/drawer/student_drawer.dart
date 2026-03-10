@@ -65,7 +65,10 @@ class StudentDrawer extends StatelessWidget {
                 BuildDrawerItem(
                   icon: Icons.history_edu_rounded,
                   title: 'سجل الحجز',
-                  onTap: () => Navigator.pop(context),
+                  onTap: () {
+                    Navigator.pop(context);
+                    context.pushNamed(RoutesName.bookingHistoryScreen);
+                  },
                 ),
                 BuildDrawerItem(
                   icon: Icons.military_tech_rounded,
