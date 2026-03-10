@@ -18,22 +18,21 @@ class TransactionsResponse {
 class TransactionModel {
   final int? id;
   final String? title;
+  final String? subtitle;
   final String? minutes;
   final String? type;
-  final String? date;
-  final String? time;
   final String? datetime;
-  final String? icon;
+  @JsonKey(name: 'icon_type')
+  final String? iconType;
 
   TransactionModel({
     this.id,
     this.title,
+    this.subtitle,
     this.minutes,
     this.type,
-    this.date,
-    this.time,
     this.datetime,
-    this.icon,
+    this.iconType,
   });
 
   factory TransactionModel.fromJson(Map<String, dynamic> json) =>

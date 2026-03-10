@@ -24,6 +24,8 @@ class StartCallResponse {
         channelName: data!.channelName,
         appId: data!.appId,
         uid: data!.uid,
+        maxMinutesAllowed: data!.maxMinutesAllowed,
+        isRecording: data!.isRecording,
       ) : null,
     );
   }
@@ -42,6 +44,8 @@ class StartCallData {
   final int? uid;
   @JsonKey(name: 'max_minutes_allowed')
   final int? maxMinutesAllowed;
+  @JsonKey(name: 'is_recording')
+  final bool? isRecording;
 
   StartCallData({
     this.callId,
@@ -50,6 +54,7 @@ class StartCallData {
     this.appId,
     this.uid,
     this.maxMinutesAllowed,
+    this.isRecording,
   });
 
   factory StartCallData.fromJson(Map<String, dynamic> json) =>

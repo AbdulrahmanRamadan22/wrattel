@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:wrattel/core/di/dependancy_ingection.dart';
+import 'package:wrattel/core/di/dependency_injection.dart';
 import 'package:wrattel/features/mybalance/data/models/transactions_response.dart';
 import 'package:wrattel/features/mybalance/data/models/wallet_response.dart';
 import 'package:wrattel/features/mybalance/logic/my_balance_cubit.dart';
@@ -383,6 +383,7 @@ class BalanceScreen extends StatelessWidget {
             ),
             IconButton(
               onPressed: () async {
+                final cubit = context.read<MyBalanceCubit>();
                 final range = await showDateRangePicker(
                   context: context,
                   firstDate: DateTime(2020),
@@ -404,7 +405,7 @@ class BalanceScreen extends StatelessWidget {
                   },
                 );
                 if (range != null) {
-                  context.read<MyBalanceCubit>().filterByDateRange(range);
+                  cubit.filterByDateRange(range);
                 }
               },
               icon: Icon(
@@ -472,14 +473,21 @@ class BalanceScreen extends StatelessWidget {
                 onTap: () => _showTransactionDetails(context, transaction),
                 borderRadius: BorderRadius.circular(16.r),
                 child: Container(
-                  padding: EdgeInsets.all(16.w),
+                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
                   decoration: BoxDecoration(
-                    color: Colors.grey[50],
-                    borderRadius: BorderRadius.circular(16.r),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14.r),
                     border: Border.all(
-                      color: Colors.grey[200]!,
+                      color: (isCredit ? AppColors.primaryColor : AppColors.errorColor).withValues(alpha: 0.1),
                       width: 1,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (isCredit ? AppColors.primaryColor : AppColors.errorColor).withValues(alpha: 0.03),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
@@ -492,9 +500,9 @@ class BalanceScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12.r),
                         ),
                         child: Icon(
-                          isCredit ? Icons.add_rounded : Icons.remove_rounded,
+                          _getTransactionIcon(transaction.iconType, isCredit),
                           color: isCredit ? AppColors.primaryColor : AppColors.errorColor,
-                          size: 20.sp,
+                          size: 18.sp,
                         ),
                       ),
                       SizedBox(width: 12.w),
@@ -505,30 +513,53 @@ class BalanceScreen extends StatelessWidget {
                             Text(
                               transaction.title ?? '',
                               style: TextStyle(
-                                fontSize: 14.sp,
+                                fontSize: 13.sp,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimaryColor,
                               ),
                             ),
-                            SizedBox(height: 4.h),
-                            Text(
-                              '${transaction.date} - ${transaction.time}',
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                color: AppColors.textSecondaryColor,
-                                fontWeight: FontWeight.w500,
+                            if (transaction.subtitle != null) ...[
+                              SizedBox(height: 2.h),
+                              Text(
+                                transaction.subtitle!,
+                                style: TextStyle(
+                                  fontSize: 11.sp,
+                                  color: AppColors.textSecondaryColor,
+                                  fontWeight: FontWeight.w400,
+                                ),
                               ),
+                            ],
+                            SizedBox(height: 4.h),
+                            Row(
+                              children: [
+                                Icon(Icons.calendar_today_outlined, size: 10.sp, color: AppColors.primaryColor.withValues(alpha: 0.5)),
+                                SizedBox(width: 4.w),
+                                Text(
+                                  transaction.datetime ?? '',
+                                  style: TextStyle(
+                                    fontSize: 10.sp,
+                                    color: AppColors.textPrimaryColor.withValues(alpha: 0.7),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
-                      Text(
-                        '${transaction.minutes} دقيقة',
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w900,
-                          color: isCredit ? AppColors.primaryColor : AppColors.errorColor,
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            '${transaction.minutes}',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w800,
+                              color: isCredit ? AppColors.primaryColor : AppColors.errorColor,
+                            ),
+                            textAlign: TextAlign.left,
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -554,7 +585,7 @@ class BalanceScreen extends StatelessWidget {
             SizedBox(height: 30.h),
             _buildActivePackages(List.generate(2, (index) => PackageDetail(packageName: 'باقة تجريبية', textFormat: '0 من 0', expiryDate: '2026-03-08'))),
             SizedBox(height: 30.h),
-            BalanceChart(transactions: List.generate(7, (index) => TransactionModel(date: '', type: 'out', minutes: '0'))),
+            BalanceChart(transactions: List.generate(7, (index) => TransactionModel(datetime: '', type: 'out', minutes: '0'))),
             SizedBox(height: 30.h),
             _buildFilterSection(context, MyBalanceSuccess(
               walletResponse: WalletResponse(),
@@ -570,8 +601,8 @@ class BalanceScreen extends StatelessWidget {
                     5,
                     (index) => TransactionModel(
                           title: 'اسم العملية',
-                          date: '2026-03-08',
-                          time: '12:00 PM',
+                          subtitle: 'تفاصيل العملية',
+                          datetime: '2026-03-08 12:00 PM',
                           minutes: '30',
                           type: 'out',
                         )),
@@ -628,9 +659,7 @@ class BalanceScreen extends StatelessWidget {
                   Divider(height: 24.h),
                   _buildDetailRow('النوع', isCredit ? 'شحن' : 'استهلاك'),
                   Divider(height: 24.h),
-                  _buildDetailRow('التاريخ', transaction.date ?? ''),
-                  Divider(height: 24.h),
-                  _buildDetailRow('الوقت', transaction.time ?? ''),
+                  _buildDetailRow('التاريخ والوقت', transaction.datetime ?? ''),
                   Divider(height: 24.h),
                   _buildDetailRow(
                     'الكمية',
@@ -669,5 +698,14 @@ class BalanceScreen extends StatelessWidget {
         ),
       ],
     );
+  }
+  IconData _getTransactionIcon(String? iconType, bool isCredit) {
+    if (isCredit) {
+      if (iconType == 'purchase') return Icons.account_balance_wallet_rounded;
+      return Icons.add_circle_outline_rounded;
+    } else {
+      if (iconType == 'call') return Icons.phone_callback_rounded;
+      return Icons.remove_circle_outline_rounded;
+    }
   }
 }

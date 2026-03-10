@@ -95,13 +95,14 @@ class BalanceChart extends StatelessWidget {
        final dayString = DateFormat('yyyy-MM-dd').format(day);
        
        double dayMinutes = 0;
-       for (var t in transactions) {
-         if (t.date == dayString && t.type == 'out') {
-           // Parse minutes string like "-10" or "10"
-           String cleanMinutes = t.minutes?.replaceAll('-', '').replaceAll('+', '') ?? '0';
-           dayMinutes += double.tryParse(cleanMinutes) ?? 0;
-         }
-       }
+        for (var t in transactions) {
+          if (t.datetime != null && t.datetime!.startsWith(dayString) && t.type == 'out') {
+            // Parse minutes string like "-55 دقيقة" or "55"
+            // Extract only numbers and negative sign
+            String cleanMinutes = t.minutes?.replaceAll(RegExp(r'[^0-9-]'), '') ?? '0';
+            dayMinutes += double.tryParse(cleanMinutes)?.abs() ?? 0;
+          }
+        }
        usage[i] = dayMinutes;
     }
 

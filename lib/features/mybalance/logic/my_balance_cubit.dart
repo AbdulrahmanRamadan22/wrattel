@@ -66,9 +66,11 @@ class MyBalanceCubit extends Cubit<MyBalanceState> {
       // Date Filter
       if (start != null && end != null) {
         filtered = filtered.where((t) {
-          if (t.date == null) return false;
+          if (t.datetime == null) return false;
           try {
-            final tDate = DateTime.parse(t.date!);
+            // Updated Date parsing to handle "2026-03-10 02:13 PM" format or ISO
+            String datePart = t.datetime!.split(' ').first; // Take only the date part "2026-03-10"
+            final tDate = DateTime.parse(datePart);
             // Compare dates only (ignoring time)
             final startOnly = DateTime(start.year, start.month, start.day);
             final endOnly = DateTime(end.year, end.month, end.day);
@@ -87,6 +89,7 @@ class MyBalanceCubit extends Cubit<MyBalanceState> {
         filterType: type,
         startDate: start,
         endDate: end,
+        clearDate: start == null && end == null,
       ));
     }
   }
@@ -104,8 +107,7 @@ class MyBalanceCubit extends Cubit<MyBalanceState> {
       emit(currentState.copyWith(
         filteredTransactions: currentState.allTransactions,
         filterType: 'all',
-        startDate: null,
-        endDate: null,
+        clearDate: true,
       ));
     }
   }

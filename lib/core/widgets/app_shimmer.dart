@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-import '../theme/app_colors.dart';
 
 /// A reusable shimmer wrapper using Skeletonizer.
 /// Reuses existing UI widgets to create high-performance skeleton loaders.

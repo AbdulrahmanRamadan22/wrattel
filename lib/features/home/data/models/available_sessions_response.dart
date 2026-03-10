@@ -29,6 +29,8 @@ class AvailableSessionsData {
 @JsonSerializable()
 class SessionModel {
   final int? id;
+  @JsonKey(name: 'teacher_id')
+  final int? teacherId;
   final String? title;
   @JsonKey(name: 'teacher_name')
   final String? teacherName;
@@ -49,6 +51,7 @@ class SessionModel {
 
   SessionModel({
     this.id,
+    this.teacherId,
     this.title,
     this.teacherName,
     this.teacherAvatar,

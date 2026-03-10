@@ -7,7 +7,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/routing/routes_name.dart';
 import '../../../home/logic/home_cubit.dart';
-import '../../../home/logic/home_cubit.dart';
 
 class TeacherCard extends StatelessWidget {
   final TeacherModelPublic teacher;

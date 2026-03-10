@@ -17,11 +17,7 @@ class CompleteProfileBlocListener extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
-        if (state is CompleteRegisterLoading) {
-          showLoadingDialog(context);
-
-        } else if (state is CompleteRegisterSuccess) {
-          context.pop(); // dismiss loading
+        if (state is CompleteRegisterSuccess) {
           context.read<UserGlobalCubit>().updateUser(
                 name: state.response.data.user.name,
                 photo: state.response.data.profile.profilePhotoUrl ?? '',
@@ -30,7 +26,6 @@ class CompleteProfileBlocListener extends StatelessWidget {
           onSuccess();
 
         } else if (state is CompleteRegisterFailure) {
-          context.pop(); // dismiss loading
           setupErrorState(context, state.error);
         }
       },

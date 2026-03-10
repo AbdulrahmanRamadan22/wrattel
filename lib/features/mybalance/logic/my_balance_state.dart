@@ -30,6 +30,7 @@ class MyBalanceSuccess extends MyBalanceState {
     List<TransactionModel>? filteredTransactions,
     String? filterType,
     DateTime? startDate,
+    bool clearDate = false,
     DateTime? endDate,
   }) {
     return MyBalanceSuccess(
@@ -37,8 +38,8 @@ class MyBalanceSuccess extends MyBalanceState {
       allTransactions: allTransactions ?? this.allTransactions,
       filteredTransactions: filteredTransactions ?? this.filteredTransactions,
       filterType: filterType ?? this.filterType,
-      startDate: startDate ?? this.startDate,
-      endDate: endDate ?? this.endDate,
+      startDate: clearDate ? null : (startDate ?? this.startDate),
+      endDate: clearDate ? null : (endDate ?? this.endDate),
     );
   }
 }

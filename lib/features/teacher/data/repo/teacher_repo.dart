@@ -5,6 +5,8 @@ import 'package:wrattel/core/networking/api_result.dart';
 import 'package:wrattel/core/networking/api_services.dart';
 import 'package:wrattel/features/teacher/data/models/favorites_response.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
+import 'package:wrattel/features/teacher/data/models/rate_teacher_request.dart';
+import 'package:wrattel/features/teacher/data/models/rate_teacher_response.dart';
 
 class TeacherRepo {
   final ApiServices _apiServices;
@@ -57,6 +59,15 @@ class TeacherRepo {
   Future<ApiResult<FavoriteToggleResponse>> toggleFavorite(int teacherId) async {
     try {
       final response = await _apiServices.toggleFavorite(teacherId);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<RateTeacherResponse>> rateTeacher(RateTeacherRequest request) async {
+    try {
+      final response = await _apiServices.rateTeacher(request);
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

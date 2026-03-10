@@ -27,7 +27,7 @@ Map<String, dynamic> _$PackagesResponseToJson(PackagesResponse instance) =>
 UserCountry _$UserCountryFromJson(Map<String, dynamic> json) => UserCountry(
   name: json['name'] as String?,
   currency: json['currency'] as String?,
-  rateToUsd: json['rate_to_usd'] as String?,
+  rateToUsd: json['rate_to_usd'],
 );
 
 Map<String, dynamic> _$UserCountryToJson(UserCountry instance) =>
@@ -59,6 +59,7 @@ PackagePlan _$PackagePlanFromJson(Map<String, dynamic> json) => PackagePlan(
   baseMinutes: (json['base_minutes'] as num?)?.toInt(),
   bonusMinutes: (json['bonus_minutes'] as num?)?.toInt(),
   validityDays: (json['validity_days'] as num?)?.toInt(),
+  isBestSeller: json['is_best_seller'] as bool?,
   discountPercent: (json['discount_percent'] as num?)?.toInt(),
   hasDiscount: json['has_discount'] as bool?,
   localOriginalPrice: json['local_original_price'],
@@ -79,6 +80,7 @@ Map<String, dynamic> _$PackagePlanToJson(PackagePlan instance) =>
       'base_minutes': instance.baseMinutes,
       'bonus_minutes': instance.bonusMinutes,
       'validity_days': instance.validityDays,
+      'is_best_seller': instance.isBestSeller,
       'discount_percent': instance.discountPercent,
       'has_discount': instance.hasDiscount,
       'local_original_price': instance.localOriginalPrice,

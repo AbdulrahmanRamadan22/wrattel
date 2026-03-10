@@ -55,10 +55,15 @@ class _RegisterEmailScreenState extends State<RegisterEmailScreen> {
               title: 'إنشاء حساب',
               subtitle: 'أدخل بريدك الإلكتروني للبدء في رحلتك القرآنية',
             ),
-            RegisterEmailFormCard(
-              formKey: _formKey,
-              emailController: _emailController,
-              onContinue: _onContinuePressed,
+            BlocBuilder<AuthCubit, AuthState>(
+              builder: (context, state) {
+                return RegisterEmailFormCard(
+                  formKey: _formKey,
+                  emailController: _emailController,
+                  onContinue: _onContinuePressed,
+                  isLoading: state is SendOtpLoading,
+                );
+              },
             ),
 
             // ── BlocListener ───────────────────────────────────────────────
@@ -83,18 +88,12 @@ class _RegisterEmailBlocListener extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
-        if (state is SendOtpLoading) {
-          showLoadingDialog(context);
-
-        } else if (state is SendOtpSuccess) {
-          context.pop(); // dismiss loading
+        if (state is SendOtpSuccess) {
           context.pushNamed(
             RoutesName.registerOtpScreen,
             arguments: email.text.trim(),
           );
-
         } else if (state is SendOtpFailure) {
-          context.pop(); // dismiss loading
           setupErrorState(context, state.error);
         }
       },

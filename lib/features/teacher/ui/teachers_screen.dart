@@ -317,9 +317,9 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
     Function(String) onSelected,
   ) {
     String currentSelection;
-    if (title == 'الجنسية')
+    if (title == 'الجنسية') {
       currentSelection = selectedNationality ?? 'الكل';
-    else if (title == 'لغة المعلم')
+    } else if (title == 'لغة المعلم')
       currentSelection = selectedLanguage ?? 'الكل';
     else if (title == 'حالة المعلم')
       currentSelection = selectedStatus ?? 'الكل';

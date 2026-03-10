@@ -6,6 +6,8 @@ import '../models/coupon_response.dart';
 import '../models/package_plan.dart';
 import '../models/buy_package_response.dart';
 import '../models/buy_package_request.dart';
+import '../../../gifting/data/models/buy_gift_request.dart';
+import '../../../gifting/data/models/buy_gift_response.dart';
 
 class PackagesRepo {
   final ApiServices _apiServices;
@@ -42,6 +44,15 @@ class PackagesRepo {
   Future<ApiResult<BuyPackageResponse>> buyPackage(BuyPackageRequest request) async {
     try {
       final response = await _apiServices.buyPackage(request);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<BuyGiftResponse>> buyGift(BuyGiftRequest request) async {
+    try {
+      final response = await _apiServices.buyGift(request);
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

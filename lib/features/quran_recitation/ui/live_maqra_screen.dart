@@ -5,7 +5,6 @@ import 'package:wrattel/core/helpers/extensions.dart';
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.dart';
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_state.dart';
 import 'package:wrattel/features/home/data/models/available_sessions_response.dart';
-import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/features/quran_recitation/ui/widgets/recitation_shimmer.dart';
 
 import '../../../core/theme/app_colors.dart';

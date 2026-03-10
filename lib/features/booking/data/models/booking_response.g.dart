@@ -23,20 +23,18 @@ Map<String, dynamic> _$BookingResponseToJson(BookingResponse instance) =>
     };
 
 BookingData _$BookingDataFromJson(Map<String, dynamic> json) => BookingData(
-  currentPage: (json['current_page'] as num?)?.toInt(),
-  data: (json['data'] as List<dynamic>?)
+  upcoming: (json['upcoming'] as List<dynamic>?)
       ?.map((e) => BookingModel.fromJson(e as Map<String, dynamic>))
       .toList(),
-  lastPage: (json['last_page'] as num?)?.toInt(),
-  total: (json['total'] as num?)?.toInt(),
+  history: (json['history'] as List<dynamic>?)
+      ?.map((e) => BookingModel.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
 Map<String, dynamic> _$BookingDataToJson(BookingData instance) =>
     <String, dynamic>{
-      'current_page': instance.currentPage,
-      'data': instance.data,
-      'last_page': instance.lastPage,
-      'total': instance.total,
+      'upcoming': instance.upcoming,
+      'history': instance.history,
     };
 
 BookingModel _$BookingModelFromJson(Map<String, dynamic> json) => BookingModel(
@@ -45,15 +43,15 @@ BookingModel _$BookingModelFromJson(Map<String, dynamic> json) => BookingModel(
   date: json['date'] as String?,
   startTime: json['start_time'] as String?,
   endTime: json['end_time'] as String?,
+  fullDateTime: json['full_date_time'] as String?,
   status: json['status'] as String?,
-  deductedMinutes: (json['deducted_minutes'] as num?)?.toInt(),
+  isPast: json['is_past'] as bool?,
   teacher: json['teacher'] == null
       ? null
       : BookingTeacher.fromJson(json['teacher'] as Map<String, dynamic>),
-  callSessionId: (json['call_session_id'] as num?)?.toInt(),
-  channelName: json['channel_name'] as String?,
-  sessionStatus: json['session_status'] as String?,
-  canJoinNow: json['can_join_now'] as bool?,
+  callDetails: json['call_details'] == null
+      ? null
+      : CallDetails.fromJson(json['call_details'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$BookingModelToJson(BookingModel instance) =>
@@ -63,13 +61,26 @@ Map<String, dynamic> _$BookingModelToJson(BookingModel instance) =>
       'date': instance.date,
       'start_time': instance.startTime,
       'end_time': instance.endTime,
+      'full_date_time': instance.fullDateTime,
       'status': instance.status,
-      'deducted_minutes': instance.deductedMinutes,
+      'is_past': instance.isPast,
       'teacher': instance.teacher,
-      'call_session_id': instance.callSessionId,
+      'call_details': instance.callDetails,
+    };
+
+CallDetails _$CallDetailsFromJson(Map<String, dynamic> json) => CallDetails(
+  id: (json['id'] as num?)?.toInt(),
+  channelName: json['channel_name'] as String?,
+  status: json['status'] as String?,
+  canJoin: json['can_join'] as bool?,
+);
+
+Map<String, dynamic> _$CallDetailsToJson(CallDetails instance) =>
+    <String, dynamic>{
+      'id': instance.id,
       'channel_name': instance.channelName,
-      'session_status': instance.sessionStatus,
-      'can_join_now': instance.canJoinNow,
+      'status': instance.status,
+      'can_join': instance.canJoin,
     };
 
 BookingTeacher _$BookingTeacherFromJson(Map<String, dynamic> json) =>

@@ -4,7 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/core/cache/shared_pref.dart';
 import 'package:wrattel/core/cache/shared_pref_keys.dart';
-import 'package:wrattel/core/di/dependancy_ingection.dart';
+import 'package:wrattel/core/di/dependency_injection.dart';
 import 'package:wrattel/core/widgets/connectivity_wrapper.dart';
 import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
 import 'core/routing/on_generate_routes.dart';

@@ -65,11 +65,13 @@ final class StartCallLoading extends HomeState {
 
 final class StartCallSuccess extends HomeState {
   final StartCallResponse response;
+  final int? teacherId;
   final String? teacherName;
   final String? teacherPhoto;
   final bool isVideo;
   const StartCallSuccess({
     required this.response,
+    this.teacherId,
     this.teacherName,
     this.teacherPhoto,
     this.isVideo = false,

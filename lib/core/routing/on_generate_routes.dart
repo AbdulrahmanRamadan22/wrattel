@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wrattel/core/di/dependancy_ingection.dart';
+import 'package:wrattel/core/di/dependency_injection.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/features/auth/logic/auth_cubit.dart';
 import 'package:wrattel/features/auth/ui/screens/complete_profile_screen.dart';
@@ -13,6 +13,7 @@ import 'package:wrattel/features/layout/ui/settings_screen.dart';
 import 'package:wrattel/features/profile/ui/profile_screen.dart';
 import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
+import 'package:wrattel/features/teacher/logic/teacher_rating_cubit.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
 import 'package:wrattel/features/teacher/ui/teacher_profile_screen.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
@@ -27,6 +28,7 @@ import '../../features/onboarding/ui/onboarding_screen.dart';
 import '../../features/packages/ui/packages_screen.dart';
 import '../../features/quran_recitation/logic/quran_recitation_cubit.dart';
 import '../../features/mybalance/ui/balance_screen.dart';
+import '../../features/gifting/ui/create_gifting_screen.dart';
 
 Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
@@ -106,6 +108,8 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       return MaterialPageRoute(builder: (_) => const PackagesScreen());
     case RoutesName.balanceScreen:
       return MaterialPageRoute(builder: (_) => const BalanceScreen());
+    case RoutesName.createGiftCardScreen:
+      return MaterialPageRoute(builder: (_) => const CreateGiftCardScreen());
     case RoutesName.layoutScreen:
       final initialIndex = settings.arguments as int? ?? 0;
       return MaterialPageRoute(
@@ -138,8 +142,10 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       final args = settings.arguments as Map<String, dynamic>;
       final joinResponse = args['joinResponse'] as JoinSessionResponse;
       final sessionId = args['sessionId'] as int;
+      final teacherId = args['teacherId'] as int?;
       final teacherName = args['teacherName'] as String?;
       final teacherAvatar = args['teacherAvatar'] as String?;
+      final targetType = args['targetType'] as String?;
       final isVideo = args['isVideo'] as bool? ?? false;
       final isPrivateCall = args['isPrivateCall'] as bool? ?? false;
       return MaterialPageRoute(
@@ -147,12 +153,15 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
           providers: [
             BlocProvider.value(value: getIt<HomeCubit>()),
             BlocProvider.value(value: getIt<QuranRecitationCubit>()),
+            BlocProvider(create: (context) => getIt<TeacherRatingCubit>()),
           ],
           child: VoiceSessionScreen(
             joinResponse: joinResponse,
             sessionId: sessionId,
+            teacherId: teacherId,
             teacherName: teacherName,
             teacherAvatar: teacherAvatar,
+            targetType: targetType,
             isVideo: isVideo,
             isPrivateCall: isPrivateCall,
           ),

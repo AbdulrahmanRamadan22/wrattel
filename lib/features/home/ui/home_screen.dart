@@ -144,7 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
               session: _homeCubit.nextSession,
               isLoading: isAnyLoading && _homeCubit.nextSession == null,
               onJoin: () {
-                if (_homeCubit.nextSession?.callSessionId != null) {
+                if (_homeCubit.nextSession?.callDetails?.id != null) {
                   // Navigate to call session or perform join action
                 }
               },

@@ -16,14 +16,10 @@ class BookingResponse {
 
 @JsonSerializable()
 class BookingData {
-  @JsonKey(name: 'current_page')
-  final int? currentPage;
-  final List<BookingModel>? data;
-  @JsonKey(name: 'last_page')
-  final int? lastPage;
-  final int? total;
+  final List<BookingModel>? upcoming;
+  final List<BookingModel>? history;
 
-  BookingData({this.currentPage, this.data, this.lastPage, this.total});
+  BookingData({this.upcoming, this.history});
 
   factory BookingData.fromJson(Map<String, dynamic> json) =>
       _$BookingDataFromJson(json);
@@ -40,18 +36,14 @@ class BookingModel {
   final String? startTime;
   @JsonKey(name: 'end_time')
   final String? endTime;
+  @JsonKey(name: 'full_date_time')
+  final String? fullDateTime;
   final String? status;
-  @JsonKey(name: 'deducted_minutes')
-  final int? deductedMinutes;
+  @JsonKey(name: 'is_past')
+  final bool? isPast;
   final BookingTeacher? teacher;
-  @JsonKey(name: 'call_session_id')
-  final int? callSessionId;
-  @JsonKey(name: 'channel_name')
-  final String? channelName;
-  @JsonKey(name: 'session_status')
-  final String? sessionStatus;
-  @JsonKey(name: 'can_join_now')
-  final bool? canJoinNow;
+  @JsonKey(name: 'call_details')
+  final CallDetails? callDetails;
 
   BookingModel({
     this.bookingId,
@@ -59,17 +51,30 @@ class BookingModel {
     this.date,
     this.startTime,
     this.endTime,
+    this.fullDateTime,
     this.status,
-    this.deductedMinutes,
+    this.isPast,
     this.teacher,
-    this.callSessionId,
-    this.channelName,
-    this.sessionStatus,
-    this.canJoinNow,
+    this.callDetails,
   });
 
   factory BookingModel.fromJson(Map<String, dynamic> json) =>
       _$BookingModelFromJson(json);
+}
+
+@JsonSerializable()
+class CallDetails {
+  final int? id;
+  @JsonKey(name: 'channel_name')
+  final String? channelName;
+  final String? status;
+  @JsonKey(name: 'can_join')
+  final bool? canJoin;
+
+  CallDetails({this.id, this.channelName, this.status, this.canJoin});
+
+  factory CallDetails.fromJson(Map<String, dynamic> json) =>
+      _$CallDetailsFromJson(json);
 }
 
 @JsonSerializable()

@@ -11,14 +11,24 @@ import 'package:wrattel/features/home/logic/home_cubit.dart';
 import 'package:wrattel/features/home/logic/home_state.dart';
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.dart';
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_state.dart';
+import 'package:wrattel/core/config/env_config.dart';
+import 'package:wrattel/features/teacher/logic/teacher_rating_cubit.dart';
 
-const String kAgoraAppId = "6682980a1c8948ad945fcf00ee47a4c1";
+import '../../teacher/ui/widgets/rating_dialog.dart';
+
+const String kAgoraAppId = EnvConfig.agoraAppId;
+
+// AGORA_APP_ID=6682980a1c8948ad945fcf00ee47a4c1
+// AGORA_APP_CERTIFICATE=f0d11baed76043039e182d7eb4b7f6ef
+// AGORA_TOKEN_EXPIRY=3600
 
 class VoiceSessionScreen extends StatefulWidget {
   final JoinSessionResponse joinResponse;
   final int sessionId;
+  final int? teacherId;
   final String? teacherName;
   final String? teacherAvatar;
+  final String? targetType; // 'call', 'slot', or 'session'
   final bool isVideo;
   final bool isPrivateCall;
 
@@ -26,8 +36,10 @@ class VoiceSessionScreen extends StatefulWidget {
     super.key,
     required this.joinResponse,
     required this.sessionId,
+    this.teacherId,
     this.teacherName,
     this.teacherAvatar,
+    this.targetType,
     this.isVideo = false,
     this.isPrivateCall = false,
   });
@@ -43,8 +55,9 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   bool _localUserJoined = false;
   int? _remoteUid;
   bool _muted = false;
-  bool _speakerOn = true;
+  bool _speakerOn = false;
   late bool _isVideoEnabled;
+  bool _remoteVideoEnabled = false;
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
   
@@ -68,7 +81,11 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
 
   Future<void> initAgora() async {
     try {
-      debugPrint("Initializing Agora with AppId: $kAgoraAppId");
+      String appId = (widget.joinResponse.data?.appId ?? kAgoraAppId).trim();
+      if (appId.isEmpty) {
+        appId = kAgoraAppId.trim();
+      }
+      debugPrint("Initializing Agora with AppId: $appId");
       debugPrint("Token: ${widget.joinResponse.data?.agoraToken}");
       debugPrint("Channel: ${widget.joinResponse.data?.channelName}");
       debugPrint("UID: ${widget.joinResponse.data?.uid}");
@@ -83,8 +100,11 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       // create the engine
       _engine = createAgoraRtcEngine();
       await _engine.initialize(RtcEngineContext(
-        appId: kAgoraAppId,
-        channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
+        appId: appId.trim(),
+        channelProfile: widget.isPrivateCall 
+            ? ChannelProfileType.channelProfileCommunication
+            : ChannelProfileType.channelProfileLiveBroadcasting,
+        audioScenario: AudioScenarioType.audioScenarioDefault,
       ));
       _engineInitialized = true;
 
@@ -103,17 +123,26 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
               _startTimer();
             });
           },
+          onUserEnableVideo: (RtcConnection connection, int remoteUid, bool enabled) {
+            debugPrint("remote user $remoteUid video enabled: $enabled");
+            if (mounted && _remoteUid == remoteUid) {
+              setState(() {
+                _remoteVideoEnabled = enabled;
+              });
+            }
+          },
+          onUserEnableLocalVideo: (RtcConnection connection, int remoteUid, bool enabled) {
+            if (mounted && _remoteUid == remoteUid) {
+              setState(() {
+                _remoteVideoEnabled = enabled;
+              });
+            }
+          },
           onUserOffline: (RtcConnection connection, int remoteUid,
               UserOfflineReasonType reason) {
             debugPrint("remote user $remoteUid left channel");
-            _stopTimer();
-            if (mounted) {
-              Navigator.of(context).pop();
-              if (widget.isPrivateCall) {
-                context.read<HomeCubit>().endCall(widget.sessionId);
-              } else {
-                context.read<QuranRecitationCubit>().leaveSession(widget.sessionId);
-              }
+            if (mounted && _remoteUid == remoteUid) {
+              _handleEndCall();
             }
           },
           onTokenPrivilegeWillExpire: (RtcConnection connection, String token) {
@@ -128,6 +157,13 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       if (widget.isVideo) {
         await _engine.enableVideo();
         await _engine.startPreview();
+      }
+
+      try {
+        // This sometimes throws ERR_NOT_READY (-3) if the audio module isn't completely initialized
+        await _engine.setEnableSpeakerphone(_speakerOn);
+      } catch (e) {
+        debugPrint("Warning: setEnableSpeakerphone failed during init: $e");
       }
 
       await _engine.joinChannel(
@@ -176,11 +212,19 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   void _startTimer() {
     _timer?.cancel();
     _duration = 0;
+    final maxMinutes = widget.joinResponse.data?.maxMinutesAllowed;
+    final maxSeconds = maxMinutes != null ? maxMinutes * 60 : null;
+
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (mounted) {
         setState(() {
           _duration++;
         });
+
+        // Auto end call if duration exceeds limit
+        if (maxSeconds != null && _duration >= maxSeconds) {
+          _handleEndCall();
+        }
       }
     });
   }
@@ -188,6 +232,50 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   void _stopTimer() {
     _timer?.cancel();
     _timer = null;
+  }
+
+  void _handleEndCall() {
+    _stopTimer();
+    final currentContext = context;
+    if (!mounted) return;
+
+    final teacherId = widget.teacherId;
+    final teacherName = widget.teacherName;
+    final teacherAvatar = widget.teacherAvatar;
+    final sessionId = widget.sessionId;
+    final isPrivateCall = widget.isPrivateCall;
+
+    // Show rating dialog before popping
+    if (teacherId != null && teacherName != null) {
+      final ratingCubit = currentContext.read<TeacherRatingCubit>();
+      RatingDialog.show(
+        currentContext,
+        teacherId: teacherId,
+        teacherName: teacherName,
+        teacherAvatar: teacherAvatar,
+        targetId: sessionId,
+        targetType: widget.targetType ?? (isPrivateCall ? 'call' : 'session'),
+        ratingCubit: ratingCubit,
+      ).then((_) {
+        _cleanupAndPop(sessionId, isPrivateCall);
+      });
+    } else {
+      _cleanupAndPop(sessionId, isPrivateCall);
+    }
+  }
+
+  void _cleanupAndPop(int sessionId, bool isPrivateCall) {
+    if (!mounted) return;
+    
+    // First, leave the UI
+    Navigator.of(context).pop();
+    
+    // Then trigger the cleanup in background
+    if (isPrivateCall) {
+      context.read<HomeCubit>().endCall(sessionId);
+    } else {
+      context.read<QuranRecitationCubit>().leaveSession(sessionId);
+    }
   }
 
   String _formatDuration(int seconds) {
@@ -241,15 +329,17 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       listeners: [
         BlocListener<HomeCubit, HomeState>(
           listener: (context, state) {
-            if (state is EndCallSuccess) {
-              Navigator.of(context).pop();
+            // Screen is already popped by _cleanupAndPop manually to avoid double-pop
+            // This listener now only handles failures if needed
+            if (state is EndCallFailure) {
+              debugPrint("EndCallFailure: ${state.error.getErrorMessage()}");
             }
           },
         ),
         BlocListener<QuranRecitationCubit, QuranRecitationState>(
           listener: (context, state) {
-            if (state is LeaveSessionSuccess) {
-              Navigator.of(context).pop();
+            if (state is LeaveSessionFailure) {
+              debugPrint("LeaveSessionFailure: ${state.error.message}");
             }
           },
         ),
@@ -267,7 +357,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             ),
 
             // 3. Audio Avatar & Info (If Audio Call or Video hasn't started)
-            if (!_isVideoEnabled || _remoteUid == null)
+            if (!_remoteVideoEnabled || _remoteUid == null)
               Align(
                 alignment: Alignment.center,
                 child: Column(
@@ -316,7 +406,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
               ),
 
             // 4. Local Video PIP (Top Right)
-            if (_isVideoEnabled && _localUserJoined && _remoteUid != null)
+            if (_isVideoEnabled && _localUserJoined)
               Positioned(
                 top: MediaQuery.paddingOf(context).top + 16.h,
                 right: 16.w,
@@ -350,16 +440,54 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             Positioned(
               top: MediaQuery.paddingOf(context).top + 16.h,
               left: 16.w,
-              child: GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  padding: EdgeInsets.all(10.w),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.black.withValues(alpha: 0.3),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      padding: EdgeInsets.all(10.w),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.black.withValues(alpha: 0.3),
+                      ),
+                      child: Icon(Icons.arrow_forward_ios_rounded,
+                          color: Colors.white, size: 20.sp),
+                    ),
                   ),
-                  child: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20.sp),
-                ),
+                  if (widget.joinResponse.data?.isRecording == true) ...[
+                    SizedBox(width: 12.w),
+                    Container(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(20.r),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 8.w,
+                            height: 8.w,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          SizedBox(width: 6.w),
+                          Text(
+                            'REC',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.sp,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'Cairo',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
 
@@ -387,27 +515,23 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                         children: [
                           _ControlBtn(
                             icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                            isOff: _muted,
+                            isHighlighted: _muted,
                             onTap: _onToggleMute,
                           ),
                           _ControlBtn(
-                            icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-                            isOff: !_speakerOn,
+                            icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_down_rounded,
+                            isHighlighted: _speakerOn,
                             onTap: _onToggleSpeaker,
                           ),
-                          _ControlBtn(
-                            icon: _isVideoEnabled ? Icons.videocam_rounded : Icons.videocam_off_rounded,
-                            isOff: !_isVideoEnabled,
-                            onTap: _onToggleVideo,
-                          ),
+                          if (widget.targetType != 'session')
+                            _ControlBtn(
+                              icon: _isVideoEnabled ? Icons.videocam_rounded : Icons.videocam_off_rounded,
+                              isHighlighted: !_isVideoEnabled,
+                              onTap: _onToggleVideo,
+                            ),
                           _EndCallBtn(
                             onTap: () {
-                              Navigator.of(context).pop();
-                              if (widget.isPrivateCall) {
-                                context.read<HomeCubit>().endCall(widget.sessionId);
-                              } else {
-                                context.read<QuranRecitationCubit>().leaveSession(widget.sessionId);
-                              }
+                              _handleEndCall();
                             },
                           ),
                         ],
@@ -424,7 +548,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   }
 
   Widget _buildBackground() {
-    if (_isVideoEnabled && _remoteUid != null) {
+    if (_remoteVideoEnabled && _remoteUid != null) {
       return SizedBox.expand(
         child: AgoraVideoView(
           controller: VideoViewController.remote(
@@ -551,12 +675,12 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
 
 class _ControlBtn extends StatelessWidget {
   final IconData icon;
-  final bool isOff;
+  final bool isHighlighted;
   final VoidCallback onTap;
 
   const _ControlBtn({
     required this.icon,
-    required this.isOff,
+    required this.isHighlighted,
     required this.onTap,
   });
 
@@ -568,11 +692,11 @@ class _ControlBtn extends StatelessWidget {
         padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: isOff ? Colors.white : Colors.white.withValues(alpha: 0.25),
+          color: isHighlighted ? Colors.white : Colors.white.withValues(alpha: 0.25),
         ),
         child: Icon(
           icon,
-          color: isOff ? Colors.black87 : Colors.white,
+          color: isHighlighted ? Colors.black87 : Colors.white,
           size: 26.sp,
         ),
       ),

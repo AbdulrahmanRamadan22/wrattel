@@ -35,6 +35,10 @@ import 'package:wrattel/features/mybalance/data/models/transactions_response.dar
 import '../../features/packages/data/models/coupon_response.dart';
 import '../../features/packages/data/models/buy_package_response.dart';
 import '../../features/packages/data/models/buy_package_request.dart';
+import '../../features/gifting/data/models/buy_gift_request.dart';
+import '../../features/gifting/data/models/buy_gift_response.dart';
+import '../../features/teacher/data/models/rate_teacher_request.dart';
+import '../../features/teacher/data/models/rate_teacher_response.dart';
 import 'api_constants.dart';
 
 part 'api_services.g.dart';
@@ -243,4 +247,18 @@ abstract class ApiServices {
   /// Buy a package
   @POST(ApiConstant.buyPackage)
   Future<BuyPackageResponse> buyPackage(@Body() BuyPackageRequest request);
+
+  /// Buy a gift package
+  @POST(ApiConstant.buyGift)
+  Future<BuyGiftResponse> buyGift(@Body() BuyGiftRequest request);
+
+  /// Rate a teacher
+  @POST(ApiConstant.rateTeacher)
+  Future<RateTeacherResponse> rateTeacher(@Body() RateTeacherRequest request);
+
+  /// Cancel a booking
+  @POST(ApiConstant.cancelBooking)
+  Future<BookSlotResponse> cancelBooking(
+    @Query("slot_id") int slotId,
+  );
 }

@@ -61,13 +61,18 @@ class _LoginScreenState extends State<LoginScreen> {
               title: 'تسجيل الدخول',
               subtitle: 'سجّل دخولك للمتابعة في رحلتك القرآنية',
             ),
-            LoginFormCard(
-              formKey: _formKey,
-              emailController: _emailController,
-              passwordController: _passwordController,
-              isPasswordVisible: _isPasswordVisible,
-              onTogglePassword: _togglePasswordVisibility,
-              onLogin: _onLoginPressed,
+            BlocBuilder<AuthCubit, AuthState>(
+              builder: (context, state) {
+                return LoginFormCard(
+                  formKey: _formKey,
+                  emailController: _emailController,
+                  passwordController: _passwordController,
+                  isPasswordVisible: _isPasswordVisible,
+                  onTogglePassword: _togglePasswordVisibility,
+                  onLogin: _onLoginPressed,
+                  isLoading: state is LoginLoading,
+                );
+              },
             ),
 
             // ── BlocListener ───────────────────────────────────────────────
@@ -90,18 +95,14 @@ class _LoginBlocListener extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
-        if (state is LoginLoading) {
-          showLoadingDialog(context);
-        } else if (state is LoginSuccess) {
-          context.pop(); // dismiss loading
+        if (state is LoginSuccess) {
           context.read<UserGlobalCubit>().updateUser(
-            name: state.response.data.user.name,
-            photo: state.response.data.profile.profilePhotoUrl ?? '',
-            gender: state.response.data.profile.gender,
-          );
+                name: state.response.data.user.name,
+                photo: state.response.data.profile.profilePhotoUrl ?? '',
+                gender: state.response.data.profile.gender,
+              );
           context.pushReplacementNamed(RoutesName.layoutScreen);
         } else if (state is LoginFailure) {
-          context.pop(); // dismiss loading
           setupErrorState(context, state.error);
         }
       },

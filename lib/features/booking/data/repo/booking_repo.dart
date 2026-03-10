@@ -12,7 +12,7 @@ class BookingRepo {
   BookingRepo(this._apiServices);
 
   Future<ApiResult<BookingResponse>> getMyBookings({
-    required int page,
+    int page = 1,
     int perPage = 15,
   }) async {
     try {
@@ -49,6 +49,15 @@ class BookingRepo {
   Future<ApiResult<JoinCallResponse>> joinScheduledCall(int callSessionId) async {
     try {
       final response = await _apiServices.joinScheduledCall(callSessionId);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<BookSlotResponse>> cancelBooking(int slotId) async {
+    try {
+      final response = await _apiServices.cancelBooking(slotId);
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

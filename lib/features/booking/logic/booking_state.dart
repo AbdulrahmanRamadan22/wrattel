@@ -13,13 +13,9 @@ class BookingLoading extends BookingState {}
 // My Bookings Fetch
 class BookingSuccess extends BookingState {
   final List<BookingModel> bookings;
-  final int currentPage;
-  final bool hasMore;
 
   BookingSuccess({
     required this.bookings,
-    this.currentPage = 1,
-    this.hasMore = false,
   });
 }
 
@@ -46,12 +42,28 @@ class BookSlotSuccess extends BookingState {
   BookSlotSuccess(this.response);
 }
 
+// Cancel Booking Action
+class CancelBookingLoading extends BookingState {}
+
+class CancelBookingSuccess extends BookingState {
+  final BookSlotResponse response;
+  CancelBookingSuccess(this.response);
+}
+
 // Join Call Action
 class JoinCallLoading extends BookingState {}
 
 class JoinCallSuccess extends BookingState {
   final JoinCallResponse response;
-  JoinCallSuccess(this.response);
+  final int? teacherId;
+  final String? teacherName;
+  final String? teacherAvatar;
+  JoinCallSuccess({
+    required this.response,
+    this.teacherId,
+    this.teacherName,
+    this.teacherAvatar,
+  });
 }
 
 class BookingError extends BookingState {

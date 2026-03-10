@@ -104,24 +104,16 @@ class _RegisterOtpBlocListener extends StatelessWidget {
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
         // ── Verify OTP ─────────────────────────────────────────────────
-        if (state is VerifyOtpLoading) {
-          showLoadingDialog(context);
-        } else if (state is VerifyOtpSuccess) {
-          context.pop(); // dismiss loading
+        if (state is VerifyOtpSuccess) {
           context.pushNamed(RoutesName.completeProfileScreen, arguments: email);
         } else if (state is VerifyOtpFailure) {
-          context.pop(); // dismiss loading
           setupErrorState(context, state.error);
 
           // ── Resend OTP ─────────────────────────────────────────────────
-        } else if (state is SendOtpLoading) {
-          showLoadingDialog(context);
         } else if (state is SendOtpSuccess) {
-          context.pop(); // dismiss loading
+          // No action needed for resend success, timer handles it
         } else if (state is SendOtpFailure) {
-          context.pop(); // dismiss loading
           setupErrorState(context, state.error);
-          (context, state.error.getErrorMessage());
         }
       },
       child: const SizedBox.shrink(),

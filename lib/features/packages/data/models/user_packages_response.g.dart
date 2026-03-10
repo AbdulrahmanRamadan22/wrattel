@@ -32,10 +32,10 @@ Map<String, dynamic> _$UserPackagesResponseToJson(
 
 PackageSummary _$PackageSummaryFromJson(Map<String, dynamic> json) =>
     PackageSummary(
-      totalOriginalMinutes: (json['total_original_minutes'] as num?)?.toInt(),
-      totalRemainingMinutes: (json['total_remaining_minutes'] as num?)?.toInt(),
+      totalOriginalMinutes: json['total_original_minutes'] as num?,
+      totalRemainingMinutes: json['total_remaining_minutes'] as num?,
       totalActiveRemainingMinutes:
-          (json['total_active_remaining_minutes'] as num?)?.toInt(),
+          json['total_active_remaining_minutes'] as num?,
     );
 
 Map<String, dynamic> _$PackageSummaryToJson(PackageSummary instance) =>
@@ -62,7 +62,7 @@ Map<String, dynamic> _$UserPackagesDataToJson(UserPackagesData instance) =>
 UserPackageItem _$UserPackageItemFromJson(Map<String, dynamic> json) =>
     UserPackageItem(
       id: (json['id'] as num?)?.toInt(),
-      remainingMinutes: (json['remaining_minutes'] as num?)?.toInt(),
+      remainingMinutes: json['remaining_minutes'],
       expiresAt: json['expires_at'] as String?,
       status: json['status'] as String?,
       package: json['package'] == null

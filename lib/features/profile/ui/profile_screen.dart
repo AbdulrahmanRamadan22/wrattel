@@ -10,13 +10,13 @@ import 'package:wrattel/features/profile/ui/edit_learning_preferences_screen.dar
 import 'package:wrattel/features/profile/ui/edit_session_preferences_screen.dart';
 import 'package:wrattel/features/profile/ui/widgets/edit_field_sheet.dart';
 import 'package:wrattel/features/profile/ui/widgets/photo_view_screen.dart';
+import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'dart:io';
 
 import '../../../core/cache/shared_pref.dart';
-import '../../../core/di/dependancy_ingection.dart';
-import '../../../core/routing/routes_name.dart';
+import '../../../core/di/dependency_injection.dart';
 import '../../../core/theme/app_colors.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -791,7 +791,7 @@ class ProfileScreen extends StatelessWidget {
           title: 'إرسال هدية',
           subtitle: 'أهدِ باقة لمن تحب',
           color: const Color(0xFFD4AF37), // Gold color for gifts
-          onTap: () {},
+          onTap: () => Navigator.pushNamed(context, RoutesName.createGiftCardScreen),
         ),
       ],
     );
@@ -807,7 +807,7 @@ class ProfileScreen extends StatelessWidget {
           trailing: Switch(
             value: true,
             onChanged: (val) {},
-            activeColor: AppColors.primaryColor,
+            activeThumbColor: AppColors.primaryColor,
           ),
         ),
         // SizedBox(height: 12.h),
