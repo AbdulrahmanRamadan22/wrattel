@@ -8,4 +8,5 @@ class SharedPrefKeys {
   static const String onBoardingIsDone = 'onboarding_is_done';
   static const String initialRoute = 'initial_route';
   static const String favoriteTeacherIds = 'favorite_teacher_ids';
+  static const String termsAgreement = 'terms_agreement';
 }

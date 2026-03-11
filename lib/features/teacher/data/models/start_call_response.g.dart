@@ -30,6 +30,7 @@ StartCallData _$StartCallDataFromJson(Map<String, dynamic> json) =>
       appId: json['app_id'] as String?,
       uid: (json['uid'] as num?)?.toInt(),
       maxMinutesAllowed: (json['max_minutes_allowed'] as num?)?.toInt(),
+      isRecording: json['is_recording'] as bool?,
     );
 
 Map<String, dynamic> _$StartCallDataToJson(StartCallData instance) =>
@@ -40,4 +41,5 @@ Map<String, dynamic> _$StartCallDataToJson(StartCallData instance) =>
       'app_id': instance.appId,
       'uid': instance.uid,
       'max_minutes_allowed': instance.maxMinutesAllowed,
+      'is_recording': instance.isRecording,
     };

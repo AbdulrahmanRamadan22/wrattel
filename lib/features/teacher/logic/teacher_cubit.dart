@@ -29,6 +29,18 @@ class TeacherError extends TeacherState {
   const TeacherError({required this.errorHandler});
 }
 
+class GetTeacherProfileLoading extends TeacherState {}
+
+class GetTeacherProfileSuccess extends TeacherState {
+  final TeacherModelPublic teacher;
+  const GetTeacherProfileSuccess({required this.teacher});
+}
+
+class GetTeacherProfileFailure extends TeacherState {
+  final ApiErrorModel errorHandler;
+  const GetTeacherProfileFailure({required this.errorHandler});
+}
+
 class TeacherCubit extends Cubit<TeacherState> {
   final TeacherRepo _teacherRepo;
   final PusherService _pusherService;
@@ -228,6 +240,22 @@ class TeacherCubit extends Cubit<TeacherState> {
       );
       _homeCubit.updateTeacherStatus(teacherId, isOnline);
       _applyLocalFilters();
+    }
+  }
+
+  Future<void> getTeacherProfile(int id) async {
+    emit(GetTeacherProfileLoading());
+    final result = await _teacherRepo.getTeacherProfile(id);
+    switch (result) {
+      case Success(data: final response):
+        if (response.data != null) {
+          emit(GetTeacherProfileSuccess(teacher: response.data!));
+        } else {
+          emit(GetTeacherProfileFailure(
+              errorHandler: ApiErrorModel(message: 'Profile data is null')));
+        }
+      case Failure(error: final error):
+        emit(GetTeacherProfileFailure(errorHandler: error));
     }
   }
 

@@ -19,6 +19,9 @@ import 'package:wrattel/features/teacher/ui/teacher_profile_screen.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import '../../features/auth/ui/screens/change_password_screen.dart';
 import '../../features/auth/ui/screens/register_otp_screen.dart';
+import '../../features/about/about_screen.dart';
+import '../../features/terms/terms_agreement_screen.dart';
+import '../../features/terms/terms_screen.dart';
 import '../../features/booking/ui/booking_history_screen.dart';
 import '../../features/home/data/models/join_session_response.dart';
 import '../../features/home/logic/home_cubit.dart';
@@ -122,7 +125,7 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       return MaterialPageRoute(builder: (_) => TeachersScreen());
     case RoutesName.teacherProfileScreen:
       final args = settings.arguments as Map<String, dynamic>;
-      final teacher = args['teacher'] as TeacherModelPublic;
+      final teacherId = args['teacherId'] as int;
       final initialTabIndex = args['initialTabIndex'] as int? ?? 0;
       return MaterialPageRoute(
         builder: (_) => MultiBlocProvider(
@@ -132,7 +135,7 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
             BlocProvider.value(value: getIt<HomeCubit>()),
           ],
           child: TeacherProfileScreen(
-            teacher: teacher,
+            teacherId: teacherId,
             initialTabIndex: initialTabIndex,
           ),
         ),
@@ -175,6 +178,12 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
           child: const BookingHistoryScreen(),
         ),
       );
+    case RoutesName.aboutScreen:
+      return MaterialPageRoute(builder: (_) => const AboutScreen());
+    case RoutesName.termsScreen:
+      return MaterialPageRoute(builder: (_) => const TermsScreen());
+    case RoutesName.termsAgreementScreen:
+      return MaterialPageRoute(builder: (_) => const TermsAgreementScreen());
     default:
       return null;
   }
