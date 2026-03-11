@@ -28,6 +28,7 @@ class ApiConstant {
   static const String availableSessions  = 'student/sessions/available-sessions';
   static const String joinSession  = 'student/sessions/{id}/join';
   static const String leaveSession  = 'student/sessions/{id}/leave';
+  static const String sessionHistory  = 'student/sessions/history';
   static const String ads = 'student/ads';
   static const String tracks = 'student/tracks';
   static const String teachers = 'student/teachers';

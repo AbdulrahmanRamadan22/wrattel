@@ -29,6 +29,8 @@ JoinSessionData _$JoinSessionDataFromJson(Map<String, dynamic> json) =>
       channelName: json['channel_name'] as String?,
       appId: json['app_id'] as String?,
       uid: (json['uid'] as num?)?.toInt(),
+      maxMinutesAllowed: (json['max_minutes_allowed'] as num?)?.toInt(),
+      isRecording: json['is_recording'] as bool?,
     );
 
 Map<String, dynamic> _$JoinSessionDataToJson(JoinSessionData instance) =>
@@ -37,4 +39,6 @@ Map<String, dynamic> _$JoinSessionDataToJson(JoinSessionData instance) =>
       'channel_name': instance.channelName,
       'app_id': instance.appId,
       'uid': instance.uid,
+      'max_minutes_allowed': instance.maxMinutesAllowed,
+      'is_recording': instance.isRecording,
     };

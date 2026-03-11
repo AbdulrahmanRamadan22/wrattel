@@ -381,27 +381,53 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                         ],
                       ),
                     ),
-                    SizedBox(height: 8.h),
-                    Text(
-                      _remoteUid != null 
-                          ? _formatDuration(_duration) 
-                          : (_isVideoEnabled ? "جاري الاتصال فيديو..." : "جاري الاتصال الصوتي..."),
+                    if (_remoteUid == null) ...[
+                      SizedBox(height: 8.h),
+                      Text(
+                        _isVideoEnabled ? "جاري الاتصال فيديو..." : "جاري الاتصال الصوتي...",
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 16.sp,
+                          fontFamily: 'Cairo',
+                          letterSpacing: 1.2,
+                          shadows: const [
+                            Shadow(
+                              color: Colors.black54,
+                              blurRadius: 5,
+                              offset: Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              
+            // Duration Timer (Always visible during active call)
+            if (_remoteUid != null)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 16.h,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(20.r),
+                    ),
+                    child: Text(
+                      _formatDuration(_duration),
                       style: TextStyle(
-                        color: _remoteUid != null ? AppColors.primaryColor : Colors.white70,
-                        fontSize: _remoteUid != null ? 20.sp : 16.sp,
-                        fontWeight: _remoteUid != null ? FontWeight.bold : FontWeight.normal,
+                        color: AppColors.primaryColor,
+                        fontSize: 20.sp,
+                        fontWeight: FontWeight.bold,
                         fontFamily: 'Cairo',
                         letterSpacing: 1.2,
-                        shadows: const [
-                          Shadow(
-                            color: Colors.black54,
-                            blurRadius: 5,
-                            offset: Offset(0, 1),
-                          ),
-                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
 

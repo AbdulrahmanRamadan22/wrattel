@@ -6,17 +6,39 @@ import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.d
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_state.dart';
 import 'package:wrattel/features/home/data/models/available_sessions_response.dart';
 import 'package:wrattel/features/quran_recitation/ui/widgets/recitation_shimmer.dart';
-
+import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
 
-class QuranRecitationScreen extends StatelessWidget {
+class QuranRecitationScreen extends StatefulWidget {
   const QuranRecitationScreen({super.key});
 
   @override
+  State<QuranRecitationScreen> createState() => _QuranRecitationScreenState();
+}
+
+class _QuranRecitationScreenState extends State<QuranRecitationScreen>
+    with AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
+  late TabController _tabController;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Column(
+    super.build(context); // required by AutomaticKeepAliveClientMixin
+    return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header Section
@@ -55,6 +77,7 @@ class QuranRecitationScreen extends StatelessWidget {
               ),
             ),
             child: TabBar(
+              controller: _tabController,
               indicatorColor: AppColors.primaryColor,
               indicatorWeight: 3,
               indicatorSize: TabBarIndicatorSize.tab,
@@ -82,6 +105,11 @@ class QuranRecitationScreen extends StatelessWidget {
           // Tab Views
           Expanded(
             child: BlocBuilder<QuranRecitationCubit, QuranRecitationState>(
+              buildWhen: (previous, current) =>
+                  current is GetSessionsLoading ||
+                  current is GetSessionsSuccess ||
+                  current is GetSessionsFailure ||
+                  current is QuranRecitationInitial,
               builder: (context, state) {
                 if (state is GetSessionsLoading || (state is QuranRecitationInitial && !context.read<QuranRecitationCubit>().isLoaded)) {
                   return const RecitationShimmer();
@@ -106,18 +134,18 @@ class QuranRecitationScreen extends StatelessWidget {
                     : context.read<QuranRecitationCubit>().sessions;
                 
                 return TabBarView(
+                  controller: _tabController,
                   children: [
                     _buildOngoingTab(context, sessions),
                     _buildUpcomingTab(context, sessions),
-                    _buildRecordedTab(context, sessions),
+                    _buildRecordedTab(context),
                   ],
                 );
               },
             ),
           ),
         ],
-      ),
-    );
+      );
   }
 
   Widget _buildOngoingTab(BuildContext context, List<SessionModel> sessions) {
@@ -199,30 +227,93 @@ class QuranRecitationScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildRecordedTab(BuildContext context, List<SessionModel> sessions) {
-    // For now, using mock data as in original, but fixing the call
-    return RefreshIndicator(
-      onRefresh: () => context.read<QuranRecitationCubit>().getSessions(isRefresh: true),
-      color: AppColors.primaryColor,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 100.h),
-        children: [
-          _buildMaqraCard(
-            context: context,
-            title: 'مراجعة أحكام التجويد',
-            teacher: 'الشيخ أيمن سويد',
-            participants: '850 مشاهدة',
-            startDate: 'أمس',
-            startTime: '04:00 م',
-            endTime: '04:45 م',
-            icon: Icons.videocam_rounded,
-            iconBg: AppColors.lightPink,
-            iconColor: Colors.redAccent,
-            buttonText: 'مشاهدة',
+  Widget _buildRecordedTab(BuildContext context) {
+    return BlocBuilder<QuranRecitationCubit, QuranRecitationState>(
+      buildWhen: (previous, current) =>
+          current is GetSessionHistoryLoading ||
+          current is GetSessionHistorySuccess ||
+          current is GetSessionHistoryFailure,
+      builder: (context, state) {
+        final cubit = context.read<QuranRecitationCubit>();
+        if (state is GetSessionHistoryLoading || (cubit.sessionHistory.isEmpty && !cubit.isHistoryLoaded)) {
+          if (!cubit.isHistoryLoaded) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              cubit.getSessionHistory();
+            });
+          }
+          return const RecitationShimmer();
+        } else if (state is GetSessionHistoryFailure && cubit.sessionHistory.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(state.error.message ?? 'حدث خطأ ما'),
+                SizedBox(height: 16.h),
+                ElevatedButton(
+                  onPressed: () => cubit.getSessionHistory(isRefresh: true),
+                  child: const Text('إعادة المحاولة'),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final history = cubit.sessionHistory;
+        
+        if (history.isEmpty) {
+          return RefreshIndicator(
+            onRefresh: () => cubit.getSessionHistory(isRefresh: true),
+            color: AppColors.primaryColor,
+            child: _buildEmptyState(
+              icon: Icons.video_library_rounded,
+              title: 'لا توجد حلقات مسجلة',
+              subtitle: 'ستظهر هنا تسجيلات الحلقات السابقة.',
+            ),
+          );
+        }
+
+        return RefreshIndicator(
+          onRefresh: () => cubit.getSessionHistory(isRefresh: true),
+          color: AppColors.primaryColor,
+          child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 100.h),
+            itemCount: history.length,
+            itemBuilder: (context, index) {
+              final model = history[index];
+              final hasRecording = model.recordingUrl != null && model.recordingUrl!.isNotEmpty;
+              return Padding(
+                padding: EdgeInsets.only(bottom: 16.h),
+                child: _buildMaqraCard(
+                  context: context,
+                  title: model.title ?? 'تلاوة',
+                  teacher: model.teacherName,
+                  participants: model.myAttendance?.durationMinutes != null 
+                      ? 'حضرت ${model.myAttendance!.durationMinutes!.toStringAsFixed(1)} دقيقة'
+                      : null,
+                  startDate: model.startAt?.formatToDate,
+                  startTime: model.startAt?.formatToTime,
+                  endTime: model.endAt?.formatToTime,
+                  icon: Icons.videocam_rounded,
+                  iconBg: AppColors.lightPink,
+                  iconColor: Colors.redAccent,
+                  buttonText: hasRecording ? 'مشاهدة' : 'لا يوجد تسجيل',
+                  onButtonTap: hasRecording ? () {
+                    Navigator.pushNamed(
+                      context,
+                      RoutesName.videoPlayerScreen,
+                      arguments: {
+                        'videoUrl': model.recordingUrl!,
+                        'title': model.title ?? 'تلاوة',
+                      },
+                    );
+                  } : null,
+                ),
+              );
+            },
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -239,6 +330,7 @@ class QuranRecitationScreen extends StatelessWidget {
     required Color iconBg,
     required Color iconColor,
     String buttonText = 'دخول',
+    VoidCallback? onButtonTap,
   }) {
     final displayStartDate = session?.startAt?.formatToDate ?? startDate ?? '';
     final displayStartTime = session?.startAt?.formatToTime ?? startTime ?? '';
@@ -305,29 +397,35 @@ class QuranRecitationScreen extends StatelessWidget {
 
               Spacer(),
 
-              // Action Button (Now on the Left in RTL)
+              // Action Button
               ElevatedButton(
-                onPressed: () {
+                onPressed: onButtonTap ?? () {
                   if (session?.id != null) {
                     context.read<QuranRecitationCubit>().joinSession(session!.id!);
                   }
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryColor,
-                  foregroundColor: Colors.white,
+                  backgroundColor: onButtonTap == null && session == null
+                      ? Colors.grey[300]
+                      : AppColors.primaryColor,
+                  foregroundColor: onButtonTap == null && session == null
+                      ? Colors.grey[600]
+                      : Colors.white,
                   padding: EdgeInsets.symmetric(
-                    horizontal: 24.w,
-                    vertical: 8.h,
+                    horizontal: 12.w,
+                    vertical: 6.h,
                   ),
+                  minimumSize: Size(0, 0),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.r),
+                    borderRadius: BorderRadius.circular(10.r),
                   ),
                   elevation: 0,
                 ),
                 child: Text(
                   buttonText,
                   style: TextStyle(
-                    fontSize: 14.sp,
+                    fontSize: 11.sp,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -339,87 +437,70 @@ class QuranRecitationScreen extends StatelessWidget {
           Divider(color: Colors.grey[100]),
           SizedBox(height: 12.h),
 
-          // Stats Row
+          // Bottom Info Row: two columns
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Participants
-              Row(
-                children: [
-                  Icon(Icons.group_outlined, color: Colors.grey, size: 16.sp),
-                  SizedBox(width: 4.w),
-                  Text(
-                    session != null 
-                        ? '${session.participantsCount ?? 0} مشارك'
-                        : participants ?? '0 مشارك',
-                    style: TextStyle(color: Colors.grey, fontSize: 11.sp),
-                  ),
-                ],
-              ),
-
-              // Time Info
+              // Left: Participants / duration
               Expanded(
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    // Date
-                    if (displayStartDate.isNotEmpty)
-                      Row(
-                        children: [
-                          Icon(Icons.calendar_today_rounded, color: AppColors.primaryColor, size: 14.sp),
-                          SizedBox(width: 4.w),
-                          Text(
-                            displayStartDate,
-                            style: TextStyle(
-                              color: AppColors.primaryColor,
-                              fontSize: 10.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
+                    Icon(Icons.group_outlined, color: Colors.grey, size: 16.sp),
+                    SizedBox(width: 4.w),
+                    Expanded(
+                      child: Text(
+                        session != null 
+                            ? '${session.participantsCount ?? 0} مشارك'
+                            : participants ?? '0 مشارك',
+                        style: TextStyle(color: Colors.grey, fontSize: 11.sp),
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    if (displayStartDate.isNotEmpty && displayStartTime.isNotEmpty)
-                      SizedBox(width: 8.w),
-                    // From - To Time
-                    if (displayStartTime.isNotEmpty)
-                      Container(
-                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                        decoration: BoxDecoration(
-                          color: Colors.orange.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(8.r),
-                        ),
-                        child: Row(
-                          children: [
-                            Text(
-                              'من $displayStartTime',
-                              style: TextStyle(
-                                color: Colors.orange[800],
-                                fontSize: 10.sp,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            if (displayEndTime.isNotEmpty) ...[
-                              Text(
-                                ' إلى ',
-                                style: TextStyle(
-                                  color: Colors.orange[400],
-                                  fontSize: 9.sp,
-                                ),
-                              ),
-                              Text(
-                                displayEndTime,
-                                style: TextStyle(
-                                  color: Colors.orange[800],
-                                  fontSize: 10.sp,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
+                    ),
                   ],
                 ),
+              ),
+              SizedBox(width: 8.w),
+              // Right: Date + Time stacked vertically
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (displayStartDate.isNotEmpty)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.calendar_today_rounded, color: AppColors.primaryColor, size: 12.sp),
+                        SizedBox(width: 3.w),
+                        Text(
+                          displayStartDate,
+                          style: TextStyle(
+                            color: AppColors.primaryColor,
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  if (displayStartDate.isNotEmpty && displayStartTime.isNotEmpty)
+                    SizedBox(height: 4.h),
+                  if (displayStartTime.isNotEmpty)
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Text(
+                        displayEndTime.isNotEmpty
+                            ? '$displayStartTime - $displayEndTime'
+                            : displayStartTime,
+                        style: TextStyle(
+                          color: Colors.orange[800],
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),

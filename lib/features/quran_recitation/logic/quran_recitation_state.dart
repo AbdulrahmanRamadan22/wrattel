@@ -1,6 +1,7 @@
 import '../../home/data/models/available_sessions_response.dart';
 import '../../home/data/models/join_session_response.dart';
 import '../../home/data/models/leave_session_response.dart';
+import '../data/models/session_history_response.dart';
 import '../../../../core/networking/api_error_model.dart';
 
 abstract class QuranRecitationState {
@@ -39,4 +40,19 @@ class LeaveSessionSuccess extends QuranRecitationState {
 class LeaveSessionFailure extends QuranRecitationState {
   final ApiErrorModel error;
   const LeaveSessionFailure(this.error);
+}
+
+class GetSessionHistoryLoading extends QuranRecitationState {}
+class GetSessionHistoryPaginationLoading extends QuranRecitationState {}
+class GetSessionHistorySuccess extends QuranRecitationState {
+  final List<SessionHistoryModel> history;
+  const GetSessionHistorySuccess(this.history);
+}
+class GetSessionHistoryFailure extends QuranRecitationState {
+  final ApiErrorModel error;
+  const GetSessionHistoryFailure(this.error);
+}
+class GetSessionHistoryPaginationFailure extends QuranRecitationState {
+  final ApiErrorModel error;
+  const GetSessionHistoryPaginationFailure(this.error);
 }

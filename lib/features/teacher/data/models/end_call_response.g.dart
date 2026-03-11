@@ -25,10 +25,12 @@ Map<String, dynamic> _$EndCallResponseToJson(EndCallResponse instance) =>
 EndCallData _$EndCallDataFromJson(Map<String, dynamic> json) => EndCallData(
   callDurationMinutes: (json['call_duration_minutes'] as num?)?.toInt(),
   studentRemainingMinutes: (json['student_remaining_minutes'] as num?)?.toInt(),
+  recordingUrl: json['recording_url'] as String?,
 );
 
 Map<String, dynamic> _$EndCallDataToJson(EndCallData instance) =>
     <String, dynamic>{
       'call_duration_minutes': instance.callDurationMinutes,
       'student_remaining_minutes': instance.studentRemainingMinutes,
+      'recording_url': instance.recordingUrl,
     };

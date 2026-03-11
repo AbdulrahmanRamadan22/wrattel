@@ -6,6 +6,7 @@ import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/core/theme/app_dimensions.dart';
 import 'package:wrattel/core/widgets/app_shimmer.dart';
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.dart';
+import 'package:wrattel/features/quran_recitation/logic/quran_recitation_state.dart';
 import '../logic/home_cubit.dart';
 import '../logic/home_state.dart';
 import '../data/models/available_sessions_response.dart';
@@ -94,28 +95,29 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
           ],
-          child: BlocBuilder<HomeCubit, HomeState>(
-            builder: (context, state) {
-              final quranCubit = context.read<QuranRecitationCubit>();
-              final bool isInitialLoading =
-                  state is HomeInitial ||
-                  (quranCubit.sessions.isEmpty &&
-                      _homeCubit.ads.isEmpty &&
-                      _homeCubit.tracks.isEmpty);
+          child: BlocBuilder<QuranRecitationCubit, QuranRecitationState>(
+            builder: (context, quranState) {
+              return BlocBuilder<HomeCubit, HomeState>(
+                builder: (context, state) {
+                  final quranCubit = context.read<QuranRecitationCubit>();
+                  final bool isInitialLoading =
+                      !_homeCubit.isHomeDataLoaded || !quranCubit.isLoaded;
 
-              final bool isAnyLoading =
-                  state is GetAdsLoading ||
-                  state is GetTracksLoading ||
-                  state is GetUserPackagesLoading ||
-                  isInitialLoading;
+                  final bool isAnyLoading =
+                      state is GetAdsLoading ||
+                      state is GetTracksLoading ||
+                      state is GetUserPackagesLoading ||
+                      isInitialLoading;
 
-              return AppShimmer(
-                isLoading: isAnyLoading,
-                child: _buildHomeScreenContent(
-                  quranCubit.sessions,
-                  state,
-                  isAnyLoading,
-                ),
+                  return AppShimmer(
+                    isLoading: isAnyLoading,
+                    child: _buildHomeScreenContent(
+                      quranCubit.sessions,
+                      state,
+                      isAnyLoading,
+                    ),
+                  );
+                },
               );
             },
           ),

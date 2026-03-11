@@ -30,6 +30,7 @@ import '../../features/packages/ui/packages_screen.dart';
 import '../../features/quran_recitation/logic/quran_recitation_cubit.dart';
 import '../../features/mybalance/ui/balance_screen.dart';
 import '../../features/gifting/ui/create_gifting_screen.dart';
+import '../../core/widgets/video_player_screen.dart';
 
 Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
@@ -173,6 +174,16 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
         builder: (_) => BlocProvider.value(
           value: getIt<BookingCubit>(),
           child: const BookingHistoryScreen(),
+        ),
+      );
+    case RoutesName.videoPlayerScreen:
+      final args = settings.arguments as Map<String, dynamic>;
+      final videoUrl = args['videoUrl'] as String;
+      final title = args['title'] as String?;
+      return MaterialPageRoute(
+        builder: (_) => VideoPlayerScreen(
+          videoUrl: videoUrl,
+          title: title,
         ),
       );
     default:

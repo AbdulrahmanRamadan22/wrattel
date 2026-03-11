@@ -17,6 +17,7 @@ import '../../features/auth/data/models/send_otp_response.dart';
 import '../../features/home/data/models/available_sessions_response.dart';
 import '../../features/home/data/models/join_session_response.dart';
 import '../../features/home/data/models/leave_session_response.dart';
+import '../../features/quran_recitation/data/models/session_history_response.dart';
 import '../../features/home/data/models/ads_response.dart';
 import '../../features/home/data/models/tracks_response.dart';
 import '../../features/teacher/data/models/teachers_response.dart';
@@ -69,6 +70,12 @@ abstract class ApiServices {
   /// Leave a session
   @POST(ApiConstant.leaveSession)
   Future<LeaveSessionResponse> leaveSession(@Path("id") int id);
+
+  /// Get session history
+  @GET(ApiConstant.sessionHistory)
+  Future<SessionHistoryResponse> getSessionHistory(
+    @Query('page') int page,
+  );
 
   /// Get active ads
   @GET(ApiConstant.ads)

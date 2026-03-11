@@ -234,20 +234,9 @@ class _LayoutScreenState extends State<LayoutScreen> {
                 },
               ),
             ],
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              switchInCurve: Curves.easeIn,
-              switchOutCurve: Curves.easeOut,
-              transitionBuilder: (child, animation) {
-                return FadeTransition(
-                  opacity: animation,
-                  child: child,
-                );
-              },
-              child: KeyedSubtree(
-                key: ValueKey<int>(_selectedIndex),
-                child: _screens[_selectedIndex],
-              ),
+            child: IndexedStack(
+              index: _selectedIndex,
+              children: _screens,
             ),
           ),
           bottomNavigationBar: BottomNavBar(
