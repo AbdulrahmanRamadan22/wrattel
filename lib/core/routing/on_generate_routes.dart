@@ -179,7 +179,6 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
           child: const BookingHistoryScreen(),
         ),
       );
-<<<<<<< HEAD
     case RoutesName.videoPlayerScreen:
       final args = settings.arguments as Map<String, dynamic>;
       final videoUrl = args['videoUrl'] as String;
@@ -190,14 +189,12 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
           title: title,
         ),
       );
-=======
     case RoutesName.aboutScreen:
       return MaterialPageRoute(builder: (_) => const AboutScreen());
     case RoutesName.termsScreen:
       return MaterialPageRoute(builder: (_) => const TermsScreen());
     case RoutesName.termsAgreementScreen:
       return MaterialPageRoute(builder: (_) => const TermsAgreementScreen());
->>>>>>> 109d4f60f84e0bdeeaa46b836cc0c0d157a7a3da
     default:
       return null;
   }
