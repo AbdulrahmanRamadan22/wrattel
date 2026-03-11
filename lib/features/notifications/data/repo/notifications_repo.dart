@@ -1,0 +1,39 @@
+import '../../../../core/networking/api_error_handler.dart';
+import '../../../../core/networking/api_result.dart';
+import '../../../../core/networking/api_services.dart';
+import '../models/notifications_response.dart';
+
+class NotificationsRepo {
+  final ApiServices _apiServices;
+
+  NotificationsRepo(this._apiServices);
+
+  Future<ApiResult<NotificationsResponse>> getNotifications(int page) async {
+    try {
+      final response = await _apiServices.getNotifications(page);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<MarkAsReadResponse>> markAsRead(String notificationId) async {
+    try {
+      final response = await _apiServices.markAsRead({
+        'notification_id': notificationId,
+      });
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<MarkAsReadResponse>> markAllAsRead() async {
+    try {
+      final response = await _apiServices.markAllAsRead();
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+}

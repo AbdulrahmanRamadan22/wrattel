@@ -53,5 +53,11 @@
 		<true/>
 		<key>UIViewControllerBasedStatusBarAppearance</key>
 		<false/>
+		<key>LSApplicationQueriesSchemes</key>
+		<array>
+			<string>mailto</string>
+			<string>whatsapp</string>
+			<string>https</string>
+		</array>
 	</dict>
 </plist>

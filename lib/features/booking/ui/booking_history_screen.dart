@@ -202,15 +202,8 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
               controller: _tabController,
               physics: const BouncingScrollPhysics(),
               children: [
-                _buildSessionsList(
-                    bookings: state.bookings
-                        .where((b) => b.status == 'scheduled' && b.isPast != true)
-                        .toList()),
-                _buildSessionsList(
-                    bookings: state.bookings
-                        .where((b) =>
-                            b.status != 'scheduled' || b.isPast == true)
-                        .toList()),
+                _buildSessionsList(bookings: state.upcoming),
+                _buildSessionsList(bookings: state.history),
               ],
             );
           }

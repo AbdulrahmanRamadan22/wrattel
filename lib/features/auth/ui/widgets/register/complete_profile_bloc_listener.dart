@@ -22,6 +22,7 @@ class CompleteProfileBlocListener extends StatelessWidget {
                 name: state.response.data.user.name,
                 photo: state.response.data.profile.profilePhotoUrl ?? '',
                 gender: state.response.data.profile.gender,
+                userId: state.response.data.user.id,
               );
           onSuccess();
 

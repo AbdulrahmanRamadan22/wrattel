@@ -55,6 +55,15 @@ class BookingRepo {
     }
   }
 
+  Future<ApiResult<JoinCallResponse>> leaveScheduledCall(int callSessionId) async {
+    try {
+      final response = await _apiServices.leaveScheduledCall(callSessionId);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
   Future<ApiResult<BookSlotResponse>> cancelBooking(int slotId) async {
     try {
       final response = await _apiServices.cancelBooking(slotId);

@@ -21,11 +21,11 @@ class BookingCubit extends Cubit<BookingState> {
       case Success(:final data):
         final upcoming = data.data?.upcoming ?? [];
         final history = data.data?.history ?? [];
-        final allBookings = [...upcoming, ...history];
-        
+
         isLoaded = true;
         emit(BookingSuccess(
-          bookings: allBookings,
+          upcoming: upcoming,
+          history: history,
         ));
       case Failure(:final error):
         emit(BookingError(error));
@@ -87,6 +87,19 @@ class BookingCubit extends Cubit<BookingState> {
           teacherName: teacherName,
           teacherAvatar: teacherAvatar,
         ));
+      case Failure(:final error):
+        emit(BookingError(error));
+    }
+  }
+
+  Future<void> leaveScheduledCall(int callSessionId) async {
+    emit(LeaveCallLoading());
+
+    final result = await _bookingRepo.leaveScheduledCall(callSessionId);
+
+    switch (result) {
+      case Success():
+        emit(LeaveCallSuccess());
       case Failure(:final error):
         emit(BookingError(error));
     }

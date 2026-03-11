@@ -41,6 +41,9 @@ import '../../features/gifting/data/models/buy_gift_request.dart';
 import '../../features/gifting/data/models/buy_gift_response.dart';
 import '../../features/teacher/data/models/rate_teacher_request.dart';
 import '../../features/teacher/data/models/rate_teacher_response.dart';
+import '../../features/layout/data/models/contact_settings_response.dart';
+import '../../features/my_sessions/data/models/calls_response.dart';
+import '../../features/notifications/data/models/notifications_response.dart';
 import 'api_constants.dart';
 
 part 'api_services.g.dart';
@@ -216,6 +219,13 @@ abstract class ApiServices {
     @Field("call_session_id") int callSessionId,
   );
 
+  /// Leave a scheduled call
+  @POST(ApiConstant.leaveScheduledCall)
+  @FormUrlEncoded()
+  Future<JoinCallResponse> leaveScheduledCall(
+    @Field("call_session_id") int callSessionId,
+  );
+
   /// Start a direct call to a teacher
   @POST(ApiConstant.startCall)
   @FormUrlEncoded()
@@ -275,4 +285,21 @@ abstract class ApiServices {
   Future<BookSlotResponse> cancelBooking(
     @Query("slot_id") int slotId,
   );
+
+  /// Get contact settings (email, phone)
+  @GET(ApiConstant.contactSettings)
+  Future<ContactSettingsResponse> getContactSettings();
+
+  /// Get student's call history
+  @GET(ApiConstant.calls)
+  Future<CallsResponse> getCalls(@Query('page') int page);
+
+  @GET(ApiConstant.notifications)
+  Future<NotificationsResponse> getNotifications(@Query('page') int page);
+
+  @POST(ApiConstant.markAsRead)
+  Future<MarkAsReadResponse> markAsRead(@Body() Map<String, dynamic> body);
+
+  @POST('${ApiConstant.notifications}/mark-all-as-read')
+  Future<MarkAsReadResponse> markAllAsRead();
 }

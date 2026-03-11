@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_state.dart';
-import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../data/models/booking_response.dart';
@@ -17,7 +16,10 @@ class BookingScreen extends StatefulWidget {
   State<BookingScreen> createState() => _BookingScreenState();
 }
 
-class _BookingScreenState extends State<BookingScreen> {
+class _BookingScreenState extends State<BookingScreen> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   DateTime? _selectedDate;
   late ScrollController _dateScrollController;
   DateTime _focusedMonth = DateTime.now();
@@ -34,21 +36,19 @@ class _BookingScreenState extends State<BookingScreen> {
 
     final state = context.read<BookingCubit>().state;
     if (state is BookingSuccess) {
-      _bookings = state.bookings;
+      _bookings = state.upcoming;
       _isFirstLoad = false;
-    } else {
-      // Check if we need to load or refresh
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        context.read<BookingCubit>().getBookings();
-      });
     }
   }
 
   void _onScroll() {
     final offset = _dateScrollController.offset;
-    final index = (offset / 72.w).floor();
+    final itemWidth = 72.w; // Estimated width per item (60w + 12w margin)
+    final index = (offset / itemWidth).floor();
     final adjustedIndex = index > 0 ? index - 1 : 0;
-    final date = DateTime.now().add(Duration(days: adjustedIndex));
+    
+    final midnightNow = DateTime.now().copyWith(hour: 0, minute: 0, second: 0, millisecond: 0, microsecond: 0);
+    final date = midnightNow.add(Duration(days: adjustedIndex));
     if (date.month != _focusedMonth.month) {
       setState(() {
         _focusedMonth = date;
@@ -140,9 +140,11 @@ class _BookingScreenState extends State<BookingScreen> {
         _focusedMonth = picked;
       });
 
-      final difference = picked.difference(now).inDays;
+      final midnightNow = DateTime.now().copyWith(hour: 0, minute: 0, second: 0, millisecond: 0, microsecond: 0);
+      final difference = picked.difference(midnightNow).inDays;
       if (difference >= -1 && difference <= 90) {
-        final scrollPosition = (difference + 1) * 72.w;
+        final itemWidth = 72.w;
+        final scrollPosition = (difference + 1) * itemWidth;
         _dateScrollController.animateTo(
           scrollPosition.clamp(
             0.0,
@@ -157,6 +159,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
 
@@ -169,7 +172,7 @@ class _BookingScreenState extends State<BookingScreen> {
               listener: (context, state) {
                 if (state is BookingSuccess) {
                   setState(() {
-                    _bookings = state.bookings;
+                    _bookings = state.upcoming;
                     _isFirstLoad = false;
                   });
                 } else if (state is JoinCallSuccess) {
@@ -355,6 +358,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
   Widget _buildPremiumDateFilter() {
     final now = DateTime.now();
+    final midnightNow = now.copyWith(hour: 0, minute: 0, second: 0, millisecond: 0, microsecond: 0);
     return Container(
       height: 110.h,
       decoration: const BoxDecoration(
@@ -432,7 +436,7 @@ class _BookingScreenState extends State<BookingScreen> {
             );
           }
 
-          final date = now.add(Duration(days: index - 1));
+          final date = midnightNow.add(Duration(days: index - 1));
           final isSelected =
               _selectedDate != null &&
               _selectedDate!.year == date.year &&
@@ -446,11 +450,7 @@ class _BookingScreenState extends State<BookingScreen> {
           return GestureDetector(
             onTap: () {
               setState(() {
-                if (isSelected) {
-                  _selectedDate = null;
-                } else {
-                  _selectedDate = date;
-                }
+                _selectedDate = date;
               });
             },
             child: AnimatedContainer(

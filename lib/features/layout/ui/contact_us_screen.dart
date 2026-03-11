@@ -1,0 +1,546 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:skeletonizer/skeletonizer.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:wrattel/core/helpers/extensions.dart';
+import 'package:wrattel/core/theme/app_colors.dart';
+import 'package:wrattel/features/layout/logic/contact_cubit.dart';
+import 'package:wrattel/features/layout/logic/contact_state.dart';
+import '../data/models/contact_settings_response.dart';
+
+class ContactUsScreen extends StatelessWidget {
+  const ContactUsScreen({super.key});
+
+  static const String _twitter = '@wartil_app';
+
+  Future<void> _launchEmail(String email) async {
+    final Uri emailLaunchUri = Uri(
+      scheme: 'mailto',
+      path: email,
+    );
+    if (await canLaunchUrl(emailLaunchUri)) {
+      await launchUrl(emailLaunchUri);
+    }
+  }
+
+  Future<void> _launchWhatsapp(String phone) async {
+    // Basic phone normalization if needed, but assuming API provides clean number
+    final String url = "https://wa.me/$phone";
+    final Uri whatsappUri = Uri.parse(url);
+    if (await canLaunchUrl(whatsappUri)) {
+      await launchUrl(whatsappUri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ContactCubit, ContactState>(
+      builder: (context, state) {
+        final bool isLoading = state is ContactLoading;
+        ContactData? contactData;
+        if (state is ContactSuccess) {
+          contactData = state.contactData;
+        }
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFF0F7F5),
+          body: Skeletonizer(
+            enabled: isLoading,
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                _buildSliverAppBar(context),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 40.h),
+                    child: Column(
+                      children: [
+                        _buildHeroCard(),
+                        SizedBox(height: 28.h),
+                        _buildContactMethodsSection(
+                          context,
+                          email: contactData?.email ?? 'support@wartil.com',
+                          phone: contactData?.phone ?? '+966500000000',
+                        ),
+                        SizedBox(height: 28.h),
+                        _buildWorkingHoursCard(),
+                        SizedBox(height: 28.h),
+                        _buildSocialCard(context),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSliverAppBar(BuildContext context) {
+    return SliverAppBar(
+      expandedHeight: 200.h,
+      pinned: true,
+      elevation: 0,
+      backgroundColor: AppColors.primaryColor,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
+        onPressed: () => context.pop(),
+      ),
+      flexibleSpace: FlexibleSpaceBar(
+        background: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                AppColors.primaryColor,
+                AppColors.primaryColor.withValues(alpha: 0.7),
+                const Color(0xFF0A8F6E),
+              ],
+            ),
+          ),
+          child: Stack(
+            children: [
+              // Decorative circles
+              Positioned(
+                top: -30.h,
+                right: -20.w,
+                child: Container(
+                  width: 160.w,
+                  height: 160.w,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.07),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 10.h,
+                left: -40.w,
+                child: Container(
+                  width: 120.w,
+                  height: 120.w,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.05),
+                  ),
+                ),
+              ),
+              Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(height: 40.h),
+                    Container(
+                      padding: EdgeInsets.all(16.w),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.support_agent_rounded,
+                        color: Colors.white,
+                        size: 40.sp,
+                      ),
+                    ),
+                    SizedBox(height: 12.h),
+                    Text(
+                      'تواصل معنا',
+                      style: TextStyle(
+                        fontSize: 22.sp,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
+                    Text(
+                      'نحن هنا لمساعدتك دائماً',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroCard() {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(20.w),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primaryColor.withValues(alpha: 0.08),
+            const Color(0xFF0A8F6E).withValues(alpha: 0.05),
+          ],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+        ),
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(
+          color: AppColors.primaryColor.withValues(alpha: 0.15),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.chat_bubble_outline_rounded, color: AppColors.primaryColor, size: 28.sp),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'كيف يمكننا مساعدتك؟',
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryColor,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  'فريق الدعم لدينا متاح للرد على استفساراتك وحل أي مشكلة تواجهها.',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    color: Colors.grey[600],
+                    fontFamily: 'Cairo',
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContactMethodsSection(
+    BuildContext context, {
+    required String email,
+    required String phone,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionTitle('وسائل التواصل'),
+        SizedBox(height: 12.h),
+        _buildContactCard(
+          context: context,
+          icon: Icons.email_outlined,
+          iconBg: const Color(0xFFE3F2FD),
+          iconColor: Colors.blue[700]!,
+          label: 'البريد الإلكتروني',
+          value: email,
+          onTap: () => _launchEmail(email),
+          actionLabel: 'تواصل',
+          actionIcon: Icons.send_rounded,
+        ),
+        SizedBox(height: 12.h),
+        _buildContactCard(
+          context: context,
+          icon: Icons.phone_in_talk_outlined,
+          iconBg: const Color(0xFFE8F5E9),
+          iconColor: Colors.green[700]!,
+          label: 'واتساب',
+          value: phone,
+          onTap: () => _launchWhatsapp(phone),
+          actionLabel: 'مراسلة',
+          actionIcon: Icons.chat_rounded,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWorkingHoursCard() {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(20.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(10.w),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E1),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Icon(Icons.access_time_rounded, color: Colors.orange[700], size: 22.sp),
+              ),
+              SizedBox(width: 12.w),
+              Text(
+                'ساعات العمل',
+                style: TextStyle(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF1E293B),
+                  fontFamily: 'Cairo',
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 16.h),
+          _buildHourRow('الأحد – الخميس', '9:00 ص – 10:00 م'),
+          SizedBox(height: 8.h),
+          _buildHourRow('الجمعة – السبت', '2:00 م – 8:00 م'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHourRow(String day, String hours) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          day,
+          style: TextStyle(fontSize: 13.sp, color: Colors.grey[600], fontFamily: 'Cairo'),
+        ),
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+          decoration: BoxDecoration(
+            color: AppColors.primaryColor.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(8.r),
+          ),
+          child: Text(
+            hours,
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.bold,
+              color: AppColors.primaryColor,
+              fontFamily: 'Cairo',
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSocialCard(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(20.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(10.w),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8EAF6),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Icon(Icons.public_rounded, color: Colors.indigo[600], size: 22.sp),
+              ),
+              SizedBox(width: 12.w),
+              Text(
+                'تابعنا على',
+                style: TextStyle(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF1E293B),
+                  fontFamily: 'Cairo',
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 16.h),
+          InkWell(
+            onTap: () => _copyToClipboard(context, _twitter, 'تم نسخ حساب تويتر'),
+            borderRadius: BorderRadius.circular(12.r),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0F4FF),
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(color: Colors.indigo.withValues(alpha: 0.15)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.alternate_email_rounded, color: Colors.indigo, size: 20.sp),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Text(
+                      _twitter,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.indigo[700],
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
+                  ),
+                  Icon(Icons.copy_rounded, size: 16.sp, color: Colors.indigo[300]),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContactCard({
+    required BuildContext context,
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+    required String actionLabel,
+    required IconData actionIcon,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20.r),
+      child: Container(
+        padding: EdgeInsets.all(16.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20.r),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(14.r),
+              ),
+              child: Icon(icon, color: iconColor, size: 24.sp),
+            ),
+            SizedBox(width: 14.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      color: Colors.grey[500],
+                      fontFamily: 'Cairo',
+                    ),
+                  ),
+                  SizedBox(height: 3.h),
+                  Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF1E293B),
+                      fontFamily: 'Cairo',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(actionIcon, size: 14.sp, color: iconColor),
+                  SizedBox(width: 4.w),
+                  Text(
+                    actionLabel,
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.bold,
+                      color: iconColor,
+                      fontFamily: 'Cairo',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: EdgeInsets.only(right: 4.w),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 16.sp,
+          fontWeight: FontWeight.w900,
+          color: const Color(0xFF1E293B),
+          fontFamily: 'Cairo',
+        ),
+      ),
+    );
+  }
+
+  void _copyToClipboard(BuildContext context, String text, String message) {
+    Clipboard.setData(ClipboardData(text: text));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.check_circle_outline, color: Colors.white, size: 18),
+            const SizedBox(width: 8),
+            Text(message, style: const TextStyle(fontFamily: 'Cairo')),
+          ],
+        ),
+        backgroundColor: AppColors.primaryColor,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+}

@@ -13,6 +13,7 @@ import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.d
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_state.dart';
 import 'package:wrattel/core/config/env_config.dart';
 import 'package:wrattel/features/teacher/logic/teacher_rating_cubit.dart';
+import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 
 import '../../teacher/ui/widgets/rating_dialog.dart';
 
@@ -271,7 +272,10 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     Navigator.of(context).pop();
     
     // Then trigger the cleanup in background
-    if (isPrivateCall) {
+    if (widget.targetType == 'slot') {
+      // Scheduled booking call — call student/leave with the call_session_id
+      context.read<BookingCubit>().leaveScheduledCall(sessionId);
+    } else if (isPrivateCall) {
       context.read<HomeCubit>().endCall(sessionId);
     } else {
       context.read<QuranRecitationCubit>().leaveSession(sessionId);

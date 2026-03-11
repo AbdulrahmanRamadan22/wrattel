@@ -16,11 +16,13 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onMenuPressed,
     this.actions,
     this.notificationCount = 0,
+    this.onNotificationTap,
   });
 
   final String? title;
   final bool isHome;
   final VoidCallback onMenuPressed;
+  final VoidCallback? onNotificationTap;
   final List<Widget>? actions;
   final int notificationCount;
 
@@ -50,7 +52,13 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         Padding(
           padding: EdgeInsets.only(top: 16.h),
           child: Row(
-            children: actions ?? [NotificationButton(count: notificationCount)],
+            children: actions ??
+                [
+                  NotificationButton(
+                    count: notificationCount,
+                    onTap: onNotificationTap,
+                  )
+                ],
           ),
         ),
       ],

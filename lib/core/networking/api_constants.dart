@@ -40,6 +40,7 @@ class ApiConstant {
   static const String teacherAvailableSlots = 'student/{id}/available-slots';
   static const String bookSlot = 'student/book-slot';
   static const String joinScheduledCall = 'student/bookings/join';
+  static const String leaveScheduledCall = 'student/leave';
   static const String startCall = 'student/call/start';
   static const String endCall = 'student/call/{id}/end';
    static const String featuredTeachers = 'student/featured';
@@ -52,4 +53,8 @@ class ApiConstant {
   static const String buyGift = 'gifts/buy';
   static const String rateTeacher = 'student/rate-teacher';
   static const String cancelBooking = 'student/cancel-booking';
+  static const String contactSettings = 'student/contact-settings';
+  static const String calls = 'student/calls';
+  static const String notifications = 'notifications';
+  static const String markAsRead = 'notifications/mark-as-read';
 }
