@@ -28,17 +28,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  void _goToLogin() {
+  void _onFinish() {
     // Save in background without await for immediate navigation
     SharedPrefHelper.saveData(
       key: SharedPrefKeys.onBoardingIsDone,
       value: true,
     );
-    Navigator.pushReplacementNamed(context, RoutesName.loginScreen);
+    Navigator.pushReplacementNamed(context, RoutesName.termsAgreementScreen);
   }
 
   void _onNext() => _isLastPage
-      ? _goToLogin()
+      ? _onFinish()
       : _controller.nextPage(
           duration: const Duration(milliseconds: 400),
           curve: Curves.easeInOut,
@@ -56,7 +56,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton(
-                  onPressed: _goToLogin,
+                  onPressed: _onFinish,
                   child: Text(
                     'تخطي',
                     style: AppTextStyles.buttonMedium.copyWith(

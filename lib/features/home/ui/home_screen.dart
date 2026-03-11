@@ -103,11 +103,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   final bool isInitialLoading =
                       !_homeCubit.isHomeDataLoaded || !quranCubit.isLoaded;
 
+<<<<<<< HEAD
                   final bool isAnyLoading =
                       state is GetAdsLoading ||
                       state is GetTracksLoading ||
                       state is GetUserPackagesLoading ||
                       isInitialLoading;
+=======
+              final bool isAnyLoading =
+                  state is GetAdsLoading ||
+                  state is GetTracksLoading ||
+                  state is GetUserPackagesLoading ||
+                  state is GetFeaturedTeachersLoading ||
+                  isInitialLoading;
+>>>>>>> 109d4f60f84e0bdeeaa46b836cc0c0d157a7a3da
 
                   return AppShimmer(
                     isLoading: isAnyLoading,

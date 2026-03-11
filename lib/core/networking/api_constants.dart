@@ -32,6 +32,7 @@ class ApiConstant {
   static const String ads = 'student/ads';
   static const String tracks = 'student/tracks';
   static const String teachers = 'student/teachers';
+  static const String teacherProfile = 'student/teachers/{id}';
   static const String toggleFavorite = 'student/favorites/toggle';
   static const String getFavorites = 'student/favorites';
   static const String userPackages = 'student/user-packages';

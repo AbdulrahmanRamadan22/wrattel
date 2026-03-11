@@ -21,6 +21,7 @@ import '../../features/quran_recitation/data/models/session_history_response.dar
 import '../../features/home/data/models/ads_response.dart';
 import '../../features/home/data/models/tracks_response.dart';
 import '../../features/teacher/data/models/teachers_response.dart';
+import '../../features/teacher/data/models/teacher_profile_response.dart';
 import '../../features/teacher/data/models/favorites_response.dart';
 import '../../features/packages/data/models/user_packages_response.dart';
 import '../../features/packages/data/models/package_plan.dart';
@@ -103,6 +104,12 @@ abstract class ApiServices {
     @Query('riwaya') String? riwaya,
     @Query('specialty_id') int? specialtyId,
     @Query('rating') double? rating,
+  );
+
+  /// Get teacher profile by ID
+  @GET(ApiConstant.teacherProfile)
+  Future<TeacherProfileResponse> getTeacherProfile(
+    @Path("id") int id,
   );
 
   // ── Auth ───────────────────────────────────────────────────────────────────

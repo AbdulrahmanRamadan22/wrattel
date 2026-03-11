@@ -5,6 +5,7 @@ import 'package:wrattel/core/networking/api_result.dart';
 import 'package:wrattel/core/networking/api_services.dart';
 import 'package:wrattel/features/teacher/data/models/favorites_response.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
+import 'package:wrattel/features/teacher/data/models/teacher_profile_response.dart';
 import 'package:wrattel/features/teacher/data/models/rate_teacher_request.dart';
 import 'package:wrattel/features/teacher/data/models/rate_teacher_response.dart';
 
@@ -36,6 +37,15 @@ class TeacherRepo {
         specialtyId,
         rating,
       );
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<TeacherProfileResponse>> getTeacherProfile(int teacherId) async {
+    try {
+      final response = await _apiServices.getTeacherProfile(teacherId);
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

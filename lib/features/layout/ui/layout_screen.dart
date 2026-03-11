@@ -20,6 +20,7 @@ import '../../../core/widgets/custom_app_bar.dart';
 import '../../home/ui/home_screen.dart';
 import '../data/nav_item_model.dart';
 import 'widgets/drawer/student_drawer.dart';
+import 'package:wrattel/features/home/data/models/available_sessions_response.dart';
 
 class LayoutScreen extends StatefulWidget {
   final int initialIndex;
@@ -186,13 +187,13 @@ class _LayoutScreenState extends State<LayoutScreen> {
                         'joinResponse': state.response,
                         'sessionId': context.read<QuranRecitationCubit>().lastJoinedSessionId ?? 0,
                         'teacherId': state.sessions
-                            .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId)
+                            .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId, orElse: () => SessionModel())
                             .teacherId,
-                        'teacherName': state.sessions
-                            .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId)
+                        'teacherName': state.response.data?.teacherName ?? state.sessions
+                            .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId, orElse: () => SessionModel())
                             .teacherName,
-                        'teacherAvatar': state.sessions
-                            .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId)
+                        'teacherAvatar': state.response.data?.teacherImage ?? state.sessions
+                            .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId, orElse: () => SessionModel())
                             .teacherAvatar,
                         'targetType': 'session',
                         'isVideo': false,

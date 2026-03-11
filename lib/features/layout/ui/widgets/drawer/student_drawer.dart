@@ -55,7 +55,7 @@ class StudentDrawer extends StatelessWidget {
                   icon: Icons.card_giftcard_rounded,
                   title: 'إنشاء بطاقات هدايا',
                   onTap: () {
-                    Navigator.pop(context);
+                    
                     context.pushNamed(RoutesName.createGiftCardScreen);
                   },
                 ),
@@ -66,15 +66,15 @@ class StudentDrawer extends StatelessWidget {
                   icon: Icons.history_edu_rounded,
                   title: 'سجل الحجز',
                   onTap: () {
-                    Navigator.pop(context);
+                    
                     context.pushNamed(RoutesName.bookingHistoryScreen);
                   },
                 ),
-                BuildDrawerItem(
-                  icon: Icons.military_tech_rounded,
-                  title: 'الإنجازات والشهادات',
-                  onTap: () => Navigator.pop(context),
-                ),
+                // BuildDrawerItem(
+                //   icon: Icons.military_tech_rounded,
+                //   title: 'الإنجازات والشهادات',
+                //   onTap: () => Navigator.pop(context),
+                // ),
                 BuildDrawerItem(
                   icon: Icons.menu_book_rounded,
                   title: 'القرآن الكريم',
@@ -96,19 +96,25 @@ class StudentDrawer extends StatelessWidget {
                 BuildDrawerItem(
                   icon: Icons.shield_rounded,
                   title: 'سياسات الخصوصية',
-                  onTap: () => Navigator.pop(context),
+                  onTap: () {
+                    
+                    context.pushNamed(RoutesName.termsScreen);
+                  },
                 ),
                 BuildDrawerItem(
                   icon: Icons.info_rounded,
                   title: 'عن تطبيق ورتل',
-                  onTap: () => Navigator.pop(context),
+                  onTap: () {
+                  
+                    context.pushNamed(RoutesName.aboutScreen);
+                  },
                 ),
 
-                BuildDrawerItem(
-                  icon: Icons.help_outline_rounded,
-                  title: 'الدعم والمساعدة',
-                  onTap: () => Navigator.pop(context),
-                ),
+                // BuildDrawerItem(
+                //   icon: Icons.help_outline_rounded,
+                //   title: 'الدعم والمساعدة',
+                //   onTap: () => Navigator.pop(context),
+                // ),
                 BuildDrawerItem(
                   icon: Icons.alternate_email_rounded,
                   title: 'تواصل معنا',

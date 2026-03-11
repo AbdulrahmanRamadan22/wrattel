@@ -28,7 +28,14 @@ class RoutesName {
   static const String teacherProfileScreen  = "/teacherProfileScreen";
   static const String voiceSessionScreen = "/voiceSessionScreen";
   static const String bookingHistoryScreen = "/bookingHistoryScreen";
+<<<<<<< HEAD
   static const String videoPlayerScreen = "/videoPlayerScreen";
+=======
+  static const String aboutScreen = "/aboutScreen";
+  static const String termsScreen = "/termsScreen";
+  static const String termsAgreementScreen = "/termsAgreementScreen";
+
+>>>>>>> 109d4f60f84e0bdeeaa46b836cc0c0d157a7a3da
 
 
 

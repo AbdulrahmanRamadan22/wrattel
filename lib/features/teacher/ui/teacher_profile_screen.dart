@@ -11,12 +11,12 @@ import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import '../../home/logic/home_cubit.dart';
 
 class TeacherProfileScreen extends StatefulWidget {
-  final TeacherModelPublic teacher;
+  final int teacherId;
   final int initialTabIndex;
 
   const TeacherProfileScreen({
     super.key,
-    required this.teacher,
+    required this.teacherId,
     this.initialTabIndex = 0,
   });
 
@@ -37,6 +37,9 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
   @override
   void initState() {
     super.initState();
+    // Fetch profile completely from network logic
+    context.read<TeacherCubit>().getTeacherProfile(widget.teacherId);
+
     _tabController = TabController(
       length: 2,
       vsync: this,
@@ -58,7 +61,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
 
         if (_tabController.index == 1) {
           context.read<BookingCubit>().getTeacherAvailableSlots(
-            teacherId: widget.teacher.id ?? 0,
+            teacherId: widget.teacherId,
           );
         }
       }
@@ -67,7 +70,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
     if (widget.initialTabIndex == 1) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         context.read<BookingCubit>().getTeacherAvailableSlots(
-          teacherId: widget.teacher.id ?? 0,
+          teacherId: widget.teacherId,
         );
       });
     }
@@ -96,75 +99,124 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 maxHeight: 400.h,
                 child: Container(
                   color: AppColors.surfaceColor,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [_buildTeacherMinimalHeader(), _buildTabBar()],
+                  child: BlocBuilder<TeacherCubit, TeacherState>(
+                    builder: (context, teacherState) {
+                      if (teacherState is GetTeacherProfileSuccess) {
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildTeacherMinimalHeader(teacherState.teacher),
+                            _buildTabBar(),
+                          ],
+                        );
+                      }
+                      return const SizedBox(height: 400); // Placeholder height
+                    },
                   ),
                 ),
               ),
             ),
           ];
         },
-        body: MultiBlocListener(
-          listeners: [
-            BlocListener<BookingCubit, BookingState>(
-              listener: (context, state) {
-                if (state is TeacherSlotsSuccess) {
-                  _availableSlots.clear();
-                  state.calendar.forEach((dateStr, slots) {
-                    final date = DateTime.parse(dateStr);
-                    final normalizedDate = DateTime(
-                      date.year,
-                      date.month,
-                      date.day,
-                    );
-                    _availableSlots[normalizedDate] = slots
-                        .map(
-                          (s) => TimeSlot(
-                            id: s.id ?? 0,
-                            startTime: _formatTime(s.startTime ?? ''),
-                            endTime: _formatTime(s.endTime ?? ''),
-                            isBooked: s.isBooked == 1,
-                          ),
-                        )
-                        .toList();
-                  });
-                  setState(() {});
-                } else if (state is BookSlotSuccess) {
-                  _showBookingSuccessDialog(
-                    context,
-                    state.response.message ?? 'تم الحجز بنجاح',
-                  );
-                  context.read<BookingCubit>().getTeacherAvailableSlots(
-                    teacherId: widget.teacher.id ?? 0,
-                  );
-                } else if (state is BookingError) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        state.errorModel.getErrorMessage(),
-                        style: const TextStyle(fontFamily: 'Cairo', color: Colors.white),
-                      ),
-                      backgroundColor: Colors.red,
+        body: BlocBuilder<TeacherCubit, TeacherState>(
+          builder: (context, teacherState) {
+            if (teacherState is GetTeacherProfileLoading) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (teacherState is GetTeacherProfileFailure) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: Colors.red,
                     ),
-                  );
-                }
-              },
-            ),
-          ],
-          child: TabBarView(
-            controller: _tabController,
-            children: [_buildAboutTab(), _buildBookingsTab()],
-          ),
+                    const SizedBox(height: 16),
+                    Text(
+                      teacherState.errorHandler.getErrorMessage(),
+                      style: const TextStyle(fontFamily: 'Cairo', fontSize: 16),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () => context
+                          .read<TeacherCubit>()
+                          .getTeacherProfile(widget.teacherId),
+                      child: const Text(
+                        'إعادة المحاولة',
+                        style: TextStyle(fontFamily: 'Cairo'),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            } else if (teacherState is GetTeacherProfileSuccess) {
+              final teacher = teacherState.teacher;
+              return MultiBlocListener(
+                listeners: [
+                  BlocListener<BookingCubit, BookingState>(
+                    listener: (context, state) {
+                      if (state is TeacherSlotsSuccess) {
+                        _availableSlots.clear();
+                        state.calendar.forEach((dateStr, slots) {
+                          final date = DateTime.parse(dateStr);
+                          final normalizedDate = DateTime(
+                            date.year,
+                            date.month,
+                            date.day,
+                          );
+                          _availableSlots[normalizedDate] = slots
+                              .map(
+                                (s) => TimeSlot(
+                                  id: s.id ?? 0,
+                                  startTime: _formatTime(s.startTime ?? ''),
+                                  endTime: _formatTime(s.endTime ?? ''),
+                                  isBooked: s.isBooked == 1,
+                                ),
+                              )
+                              .toList();
+                        });
+                        setState(() {});
+                      } else if (state is BookSlotSuccess) {
+                        _showBookingSuccessDialog(
+                          context,
+                          state.response.message ?? 'تم الحجز بنجاح',
+                        );
+                        context.read<BookingCubit>().getTeacherAvailableSlots(
+                          teacherId: widget.teacherId,
+                        );
+                      } else if (state is BookingError) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              state.errorModel.getErrorMessage(),
+                              style: const TextStyle(
+                                fontFamily: 'Cairo',
+                                color: Colors.white,
+                              ),
+                            ),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                ],
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [_buildAboutTab(teacher), _buildBookingsTab()],
+                ),
+              );
+            }
+            return const SizedBox.shrink();
+          },
         ),
       ),
-      bottomNavigationBar: _tabController.index == 0
-          ? _buildBottomBookingBar()
-          : null,
     );
   }
 
-  Widget _buildTeacherMinimalHeader() {
+  Widget _buildTeacherMinimalHeader(TeacherModelPublic teacher) {
     return Container(
       padding: EdgeInsets.only(bottom: 20.h),
       decoration: BoxDecoration(
@@ -191,14 +243,13 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                   BlocBuilder<TeacherCubit, TeacherState>(
                     builder: (context, state) {
                       final cubit = context.read<TeacherCubit>();
-                      final isFav = cubit.isFavorite(widget.teacher.id ?? 0);
+                      final isFav = cubit.isFavorite(widget.teacherId);
                       return _buildHeaderAction(
                         icon: isFav
                             ? Icons.favorite_rounded
                             : Icons.favorite_border_rounded,
                         iconColor: isFav ? Colors.redAccent : Colors.white,
-                        onTap: () =>
-                            cubit.toggleFavorite(widget.teacher.id ?? 0),
+                        onTap: () => cubit.toggleFavorite(widget.teacherId),
                       );
                     },
                   ),
@@ -218,11 +269,8 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                   border: Border.all(color: Colors.white, width: 2),
                 ),
                 child: ClipOval(
-                  child: widget.teacher.photoUrl != null
-                      ? Image.network(
-                          widget.teacher.photoUrl!,
-                          fit: BoxFit.cover,
-                        )
+                  child: teacher.photoUrl != null
+                      ? Image.network(teacher.photoUrl!, fit: BoxFit.cover)
                       : Image.asset(
                           'assets/images/default_avatar.jpg',
                           fit: BoxFit.cover,
@@ -231,7 +279,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
               ),
               SizedBox(height: 10.h),
               Text(
-                widget.teacher.name ?? '',
+                teacher.name ?? '',
                 style: TextStyle(
                   fontSize: 16.sp,
                   fontWeight: FontWeight.bold,
@@ -246,10 +294,10 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _buildStatusDot(widget.teacher.isOnline == true),
+                  _buildStatusDot(teacher.isOnline == true),
                   SizedBox(width: 8.w),
                   Text(
-                    widget.teacher.isOnline == true ? 'متصل الآن' : 'غير متصل',
+                    teacher.isOnline == true ? 'متصل الآن' : 'غير متصل',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.8),
                       fontSize: 11.sp,
@@ -259,7 +307,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                   ),
                   SizedBox(width: 12.w),
                   Text(
-                    '•  ${widget.teacher.country ?? 'EG'}',
+                    '•  ${teacher.country ?? 'EG'}',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.8),
                       fontSize: 11.sp,
@@ -277,14 +325,14 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                   _buildCallButtonMinimal(
                     icon: Icons.videocam_rounded,
                     label: 'اتصال فيديو',
-                    onTap: () => _handleCall(true),
+                    onTap: () => _handleCall(true, teacher),
                     isPrimary: true,
                   ),
                   SizedBox(width: 12.w),
                   _buildCallButtonMinimal(
                     icon: Icons.call_rounded,
                     label: 'اتصال صوتي',
-                    onTap: () => _handleCall(false),
+                    onTap: () => _handleCall(false, teacher),
                     isPrimary: false,
                   ),
                 ],
@@ -369,137 +417,11 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
     );
   }
 
-  Widget _buildMiniBadge({
-    required String text,
-    required Color color,
-    bool dot = false,
-  }) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(color: color.withValues(alpha: 0.2), width: 1),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (dot) ...[
-            Container(
-              width: 6.w,
-              height: 6.w,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
-            SizedBox(width: 6.w),
-          ],
-          Text(
-            text,
-            style: TextStyle(
-              color: color,
-              fontSize: 10.sp,
-              fontWeight: FontWeight.w800,
-              fontFamily: 'Cairo',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildExpandedHeaderAction({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    required Color color,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16.r),
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 10.h),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.15),
-              width: 1,
-            ),
-            boxShadow: [
-              if (color != Colors.white.withValues(alpha: 0.1))
-                BoxShadow(
-                  color: color.withValues(alpha: 0.3),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: Colors.white, size: 18.sp),
-              SizedBox(width: 10.w),
-              Text(
-                label,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Cairo',
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPremiumCallButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-  }) {
-    return InkWell(
-      onTap: onPressed,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 10.h),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16.r),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: AppColors.primaryColor, size: 20.sp),
-            SizedBox(width: 8.w),
-            Text(
-              label,
-              style: TextStyle(
-                color: AppColors.primaryColor,
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w800,
-                fontFamily: 'Cairo',
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _handleCall(bool isVideo) {
+  void _handleCall(bool isVideo, TeacherModelPublic teacher) {
     context.read<HomeCubit>().startCall(
-      teacherId: widget.teacher.id ?? 0,
-      teacherName: widget.teacher.name,
-      teacherPhoto: widget.teacher.photoUrl,
+      teacherId: teacher.id ?? 0,
+      teacherName: teacher.name,
+      teacherPhoto: teacher.photoUrl,
       isVideo: isVideo,
     );
   }
@@ -557,7 +479,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
     );
   }
 
-  Widget _buildAboutTab() {
+  Widget _buildAboutTab(TeacherModelPublic teacher) {
     return SingleChildScrollView(
       key: const PageStorageKey('about_tab'),
       physics: const BouncingScrollPhysics(),
@@ -567,74 +489,26 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(height: 4.h),
-          _buildPremiumStatsSection(),
-          if (widget.teacher.applicationData?.videoPath != null) ...[
+          _buildPremiumStatsSection(teacher),
+          if (teacher.applicationData?.videoPath != null) ...[
             SizedBox(height: 24.h),
-            _buildVideoIntroSection(),
+            _buildVideoIntroSection(teacher),
           ],
           SizedBox(height: 24.h),
-          _buildBioSection(),
+          _buildBioSection(teacher),
           SizedBox(height: 24.h),
-          _buildSpecialtiesSection(),
+          _buildSpecialtiesSection(teacher),
           SizedBox(height: 24.h),
-          _buildCertificationsSection(),
+          _buildCertificationsSection(teacher),
           SizedBox(height: 24.h),
-          _buildReviewsSection(),
+          _buildReviewsSection(teacher),
           SizedBox(height: 20.h),
         ],
       ),
     );
   }
 
-  Widget _buildBottomBookingBar() {
-    return Container(
-      padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -5),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        child: ElevatedButton(
-          onPressed: () {
-            _tabController.animateTo(1);
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primaryColor,
-            foregroundColor: Colors.white,
-            minimumSize: Size(double.infinity, 56.h),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16.r),
-            ),
-            elevation: 8,
-            shadowColor: AppColors.primaryColor.withValues(alpha: 0.4),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.calendar_month_rounded, size: 22.sp),
-              SizedBox(width: 12.w),
-              Text(
-                'حجز موعد الآن',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Cairo',
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPremiumStatsSection() {
+  Widget _buildPremiumStatsSection(TeacherModelPublic teacher) {
     return Container(
       padding: EdgeInsets.symmetric(vertical: 20.h),
       decoration: BoxDecoration(
@@ -655,19 +529,19 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
             children: [
               _buildSimpleStatItem(
                 label: 'الطلاب',
-                value: '${widget.teacher.studentsCount ?? 0}+',
+                value: '${teacher.studentsCount ?? 0}+',
                 icon: Icons.people_outline_rounded,
               ),
               _buildStatDivider(),
               _buildSimpleStatItem(
                 label: 'الحصص',
-                value: '${widget.teacher.sessionsCount ?? 0}',
+                value: '${teacher.sessionsCount ?? 0}',
                 icon: Icons.play_lesson_outlined,
               ),
               _buildStatDivider(),
               _buildSimpleStatItem(
                 label: 'الخبرة',
-                value: '${widget.teacher.experienceYears ?? 0} سنة',
+                value: '${teacher.experienceYears ?? 0} سنة',
                 icon: Icons.stars_outlined,
               ),
             ],
@@ -681,19 +555,19 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
             children: [
               _buildSimpleStatItem(
                 label: 'الدقائق',
-                value: '${widget.teacher.profileData?.minutes ?? 0}',
+                value: '${teacher.profileData?.minutes ?? 0}',
                 icon: Icons.timer_outlined,
               ),
               _buildStatDivider(),
               _buildSimpleStatItem(
                 label: 'المكالمات',
-                value: '${widget.teacher.callsCount ?? 0}',
+                value: '${teacher.callsCount ?? 0}',
                 icon: Icons.phone_outlined,
               ),
               _buildStatDivider(),
               _buildSimpleStatItem(
                 label: 'المواعيد',
-                value: '${widget.teacher.slotsCount ?? 0}',
+                value: '${teacher.slotsCount ?? 0}',
                 icon: Icons.event_available_outlined,
               ),
             ],
@@ -741,7 +615,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
     return Container(height: 30.h, width: 1, color: const Color(0xFFF1F5F9));
   }
 
-  Widget _buildVideoIntroSection() {
+  Widget _buildVideoIntroSection(TeacherModelPublic teacher) {
     return Container(
       padding: EdgeInsets.all(24.w),
       decoration: BoxDecoration(
@@ -795,8 +669,8 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20.r),
                 image: DecorationImage(
-                  image: widget.teacher.photoUrl != null
-                      ? NetworkImage(widget.teacher.photoUrl!)
+                  image: teacher.photoUrl != null
+                      ? NetworkImage(teacher.photoUrl!)
                       : const AssetImage('assets/images/default_avatar.jpg')
                             as ImageProvider,
                   fit: BoxFit.cover,
@@ -857,7 +731,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
     );
   }
 
-  Widget _buildBioSection() {
+  Widget _buildBioSection(TeacherModelPublic teacher) {
     return Container(
       padding: EdgeInsets.all(24.w),
       decoration: BoxDecoration(
@@ -902,7 +776,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
           ),
           SizedBox(height: 16.h),
           Text(
-            widget.teacher.about ?? 'لا توجد نبذة حالياً',
+            teacher.about ?? 'لا توجد نبذة حالياً',
             style: TextStyle(
               fontSize: 14.sp,
               color: AppColors.textSecondaryColor.withValues(alpha: 0.8),
@@ -918,35 +792,35 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
             children: [
               _buildModernInfoChip(
                 Icons.flag_rounded,
-                widget.teacher.country ?? 'غير محدد',
+                teacher.country ?? 'غير محدد',
               ),
               _buildModernInfoChip(
                 Icons.language_rounded,
-                widget.teacher.languages?.join('، ') ?? 'العربية',
+                teacher.languages?.join('، ') ?? 'العربية',
               ),
-              if (widget.teacher.qualification != null ||
-                  widget.teacher.applicationData?.qualification != null)
+              if (teacher.qualification != null ||
+                  teacher.applicationData?.qualification != null)
                 _buildModernInfoChip(
                   Icons.school_rounded,
-                  widget.teacher.qualification ??
-                      widget.teacher.applicationData!.qualification!,
+                  teacher.qualification ??
+                      teacher.applicationData!.qualification!,
                 ),
-              if (widget.teacher.profileData?.salary != null)
+              if (teacher.profileData?.salary != null)
                 _buildModernInfoChip(
                   Icons.payments_rounded,
-                  '${widget.teacher.profileData!.salary} / ساعة',
+                  '${teacher.profileData!.salary} / ساعة',
                 ),
-              if (widget.teacher.applicationData?.ijazasText != null &&
-                  widget.teacher.applicationData!.ijazasText!.isNotEmpty)
+              if (teacher.applicationData?.ijazasText != null &&
+                  teacher.applicationData!.ijazasText!.isNotEmpty)
                 _buildModernInfoChip(
                   Icons.menu_book_rounded,
-                  widget.teacher.applicationData!.ijazasText!,
+                  teacher.applicationData!.ijazasText!,
                 ),
-              if (widget.teacher.applicationData?.onlineExperience != null &&
-                  widget.teacher.applicationData!.onlineExperience!.isNotEmpty)
+              if (teacher.applicationData?.onlineExperience != null &&
+                  teacher.applicationData!.onlineExperience!.isNotEmpty)
                 _buildModernInfoChip(
                   Icons.laptop_chromebook_rounded,
-                  widget.teacher.applicationData!.onlineExperience!,
+                  teacher.applicationData!.onlineExperience!,
                 ),
             ],
           ),
@@ -984,7 +858,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
     );
   }
 
-  Widget _buildSpecialtiesSection() {
+  Widget _buildSpecialtiesSection(TeacherModelPublic teacher) {
     return Container(
       padding: EdgeInsets.all(24.w),
       decoration: BoxDecoration(
@@ -1028,21 +902,20 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
             ],
           ),
           SizedBox(height: 20.h),
-          if (widget.teacher.specialties != null &&
-              widget.teacher.specialties!.isNotEmpty)
+          if (teacher.specialties != null && teacher.specialties!.isNotEmpty)
             Wrap(
               spacing: 10.w,
               runSpacing: 10.h,
-              children: widget.teacher.specialties!
+              children: teacher.specialties!
                   .map((specialty) => _buildSpecialtyCard(specialty.name ?? ''))
                   .toList(),
             )
-          else if (widget.teacher.applicationData?.tracks != null &&
-              widget.teacher.applicationData!.tracks!.isNotEmpty)
+          else if (teacher.applicationData?.tracks != null &&
+              teacher.applicationData!.tracks!.isNotEmpty)
             Wrap(
               spacing: 10.w,
               runSpacing: 10.h,
-              children: widget.teacher.applicationData!.tracks!
+              children: teacher.applicationData!.tracks!
                   .map((track) => _buildSpecialtyCard(track.name ?? ''))
                   .toList(),
             )
@@ -1098,7 +971,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
     );
   }
 
-  Widget _buildCertificationsSection() {
+  Widget _buildCertificationsSection(TeacherModelPublic teacher) {
     return Container(
       padding: EdgeInsets.all(24.w),
       decoration: BoxDecoration(
@@ -1216,7 +1089,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
     );
   }
 
-  Widget _buildReviewsSection() {
+  Widget _buildReviewsSection(TeacherModelPublic teacher) {
     return Container(
       padding: EdgeInsets.all(24.w),
       decoration: BoxDecoration(
@@ -1286,20 +1159,22 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
             ],
           ),
           SizedBox(height: 20.h),
-          if (widget.teacher.reviewsDetails != null &&
-              widget.teacher.reviewsDetails!.isNotEmpty)
+          if (teacher.reviewsDetails != null &&
+              teacher.reviewsDetails!.isNotEmpty)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
               physics: const BouncingScrollPhysics(),
               child: Row(
-                children: widget.teacher.reviewsDetails!
-                    .map((review) => _buildReviewItem(
-                          review.studentName ?? 'طالب',
-                          review.rating?.toDouble() ?? 0.0,
-                          review.comment ?? '',
-                          review.date ?? '',
-                        ))
+                children: teacher.reviewsDetails!
+                    .map(
+                      (review) => _buildReviewItem(
+                        review.studentName ?? 'طالب',
+                        review.rating?.toDouble() ?? 0.0,
+                        review.comment ?? '',
+                        review.date ?? '',
+                      ),
+                    )
                     .toList(),
               ),
             )
@@ -1456,7 +1331,9 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                     time,
                     style: TextStyle(
                       fontSize: 11.sp,
-                      color: AppColors.textSecondaryColor.withValues(alpha: 0.6),
+                      color: AppColors.textSecondaryColor.withValues(
+                        alpha: 0.6,
+                      ),
                       fontFamily: 'Cairo',
                       fontWeight: FontWeight.w600,
                     ),
@@ -1483,41 +1360,46 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
           _buildCalendar(),
           SizedBox(height: 24.h),
           // Section below calendar reacts to state
-          BlocBuilder<BookingCubit, BookingState>(
-            builder: (context, state) {
-              // Loading state
-              if (state is TeacherSlotsLoading) {
-                return Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40.h),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
-                      strokeWidth: 2,
+          AnimatedSize(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            child: BlocBuilder<BookingCubit, BookingState>(
+              builder: (context, state) {
+                // Loading state
+                if (state is TeacherSlotsLoading) {
+                  return Padding(
+                    padding: EdgeInsets.symmetric(vertical: 40.h),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.primaryColor,
+                        ),
+                        strokeWidth: 2,
+                      ),
                     ),
-                  ),
+                  );
+                }
+
+                // No day selected yet
+                if (_selectedDay == null) {
+                  return _buildSelectDayHint();
+                }
+
+                // Day selected — show slots or empty state
+                final normalizedDay = DateTime(
+                  _selectedDay!.year,
+                  _selectedDay!.month,
+                  _selectedDay!.day,
                 );
-              }
+                final slots = _availableSlots[normalizedDay] ?? [];
 
-              // No day selected yet
-              if (_selectedDay == null) {
-                return _buildSelectDayHint();
-              }
+                if (slots.isEmpty) {
+                  return _buildNoSlotsState();
+                }
 
-              // Day selected — show slots or empty state
-              final normalizedDay = DateTime(
-                _selectedDay!.year,
-                _selectedDay!.month,
-                _selectedDay!.day,
-              );
-              final slots = _availableSlots[normalizedDay] ?? [];
-
-              if (slots.isEmpty) {
-                return _buildNoSlotsState();
-              }
-
-              return _buildTimeSlots();
-            },
+                return _buildTimeSlots();
+              },
+            ),
           ),
         ],
       ),
@@ -1578,11 +1460,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
       ),
       child: Column(
         children: [
-          Icon(
-            Icons.event_busy_rounded,
-            size: 52.sp,
-            color: Colors.grey[300],
-          ),
+          Icon(Icons.event_busy_rounded, size: 52.sp, color: Colors.grey[300]),
           SizedBox(height: 14.h),
           Text(
             'لا توجد مواعيد متاحة',
@@ -2092,9 +1970,17 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
 
   Widget _buildPremiumTimeSlotCard(TimeSlot slot) {
     bool isBooked = slot.isBooked;
-    final fullTimeRange = 'من ${_formatTime(slot.startTime)} إلى ${_formatTime(slot.endTime)}';
+    final fullTimeRange =
+        'من ${_formatTime(slot.startTime)} إلى ${_formatTime(slot.endTime)}';
     return InkWell(
-      onTap: isBooked ? null : () => _showBookingConfirmation(slot),
+      onTap: isBooked
+          ? null
+          : () {
+              final state = context.read<TeacherCubit>().state;
+              if (state is GetTeacherProfileSuccess) {
+                _showBookingConfirmation(slot, state.teacher);
+              }
+            },
       borderRadius: BorderRadius.circular(24.r),
       child: Container(
         padding: EdgeInsets.all(12.w),
@@ -2174,9 +2060,10 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
     );
   }
 
-  void _showBookingConfirmation(TimeSlot slot) {
+  void _showBookingConfirmation(TimeSlot slot, TeacherModelPublic teacher) {
     final bookingCubit = context.read<BookingCubit>();
-    final fullTimeRange = 'من ${_formatTime(slot.startTime)} إلى ${_formatTime(slot.endTime)}';
+    final fullTimeRange =
+        'من ${_formatTime(slot.startTime)} إلى ${_formatTime(slot.endTime)}';
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -2229,7 +2116,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 ),
                 SizedBox(height: 8.h),
                 Text(
-                  'هل تود تأكيد حجز موعد مع ${widget.teacher.name}؟',
+                  'هل تود تأكيد حجز موعد مع ${teacher.name}؟',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13.sp,
@@ -2263,15 +2150,24 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 ),
                 SizedBox(height: 16.h),
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 12.h,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.amber.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: Colors.amber.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.info_outline_rounded, color: Colors.amber[800], size: 20.sp),
+                      Icon(
+                        Icons.info_outline_rounded,
+                        color: Colors.amber[800],
+                        size: 20.sp,
+                      ),
                       SizedBox(width: 12.w),
                       Expanded(
                         child: Text(

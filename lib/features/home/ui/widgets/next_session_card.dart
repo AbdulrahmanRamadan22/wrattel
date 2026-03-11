@@ -37,7 +37,10 @@ class NextSessionCard extends StatelessWidget {
               Navigator.pushNamed(
                 context,
                 RoutesName.teacherProfileScreen,
-                arguments: session!.teacher?.id,
+                arguments: {
+                  'teacherId': session!.teacher?.id,
+                  'initialTabIndex': 0,
+                },
               );
             }
           },
