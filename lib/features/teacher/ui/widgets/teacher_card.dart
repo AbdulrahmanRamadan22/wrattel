@@ -28,7 +28,7 @@ class TeacherCard extends StatelessWidget {
           context,
           RoutesName.teacherProfileScreen,
           arguments: {
-            'teacher': teacher,
+            'teacherId': teacher.id,
             'initialTabIndex': 0,
           },
         );
@@ -510,7 +510,7 @@ class BookButton extends StatelessWidget {
             context,
             RoutesName.teacherProfileScreen,
             arguments: {
-              'teacher': teacher,
+              'teacherId': teacher.id,
               'initialTabIndex': 1,
             },
           );

@@ -12,12 +12,15 @@ class CustomAvatar extends StatelessWidget {
   final String? imageUrl;
   final double radius;
 
-  ImageProvider _getImage(String? stateUrl) {
+  ImageProvider _getImage(String? stateUrl, String userName) {
     final effectiveUrl = imageUrl ?? stateUrl;
     if (effectiveUrl != null && effectiveUrl.isNotEmpty) {
       return CachedNetworkImageProvider(effectiveUrl);
     }
-    return const AssetImage('assets/images/default_avatar.jpg');
+    
+    final nameForAvatar = userName.isNotEmpty ? userName : 'User';
+    return CachedNetworkImageProvider(
+        'https://ui-avatars.com/api/?name=$nameForAvatar&background=random');
   }
 
   @override
@@ -36,7 +39,7 @@ class CustomAvatar extends StatelessWidget {
           ),
           child: CircleAvatar(
             radius: radius.r,
-            backgroundImage: _getImage(state.userPhoto),
+            backgroundImage: _getImage(state.userPhoto, state.userName),
             backgroundColor: AppColors.surfaceColor,
           ),
         );

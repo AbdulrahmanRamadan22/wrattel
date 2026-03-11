@@ -107,6 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   state is GetAdsLoading ||
                   state is GetTracksLoading ||
                   state is GetUserPackagesLoading ||
+                  state is GetFeaturedTeachersLoading ||
                   isInitialLoading;
 
               return AppShimmer(

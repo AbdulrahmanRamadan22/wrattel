@@ -7,6 +7,8 @@ import 'package:wrattel/core/cache/shared_pref_keys.dart';
 import 'package:wrattel/core/networking/api_constants.dart';
 import 'profile_state.dart';
 import 'dart:io';
+import 'package:wrattel/core/di/dependency_injection.dart';
+import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
 
 class ProfileCubit extends Cubit<ProfileState> {
   final ProfileRepo _profileRepo;
@@ -35,6 +37,9 @@ class ProfileCubit extends Cubit<ProfileState> {
         : photo;
     await SharedPrefHelper.saveData(key: SharedPrefKeys.userName, value: data.name);
     await SharedPrefHelper.saveData(key: SharedPrefKeys.userPhoto, value: fullPhotoUrl);
+    
+    // Notify the global cubit to immediately show the new picture across the app
+    getIt<UserGlobalCubit>().initUser();
   }
 
   Future<void> updateProfile({

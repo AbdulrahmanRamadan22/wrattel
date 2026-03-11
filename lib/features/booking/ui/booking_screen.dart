@@ -699,16 +699,11 @@ class _SessionCard extends StatelessWidget {
                         GestureDetector(
                           onTap: () {
                             if (session.teacher != null) {
-                              final teacherModel = TeacherModelPublic(
-                                id: session.teacher!.id,
-                                name: session.teacher!.name,
-                                photoUrl: session.teacher!.photo,
-                              );
                               Navigator.pushNamed(
                                 context,
                                 RoutesName.teacherProfileScreen,
                                 arguments: {
-                                  'teacher': teacherModel,
+                                  'teacherId': session.teacher!.id,
                                   'initialTabIndex': 0,
                                 },
                               );
@@ -746,16 +741,11 @@ class _SessionCard extends StatelessWidget {
                           child: GestureDetector(
                             onTap: () {
                               if (session.teacher != null) {
-                                final teacherModel = TeacherModelPublic(
-                                  id: session.teacher!.id,
-                                  name: session.teacher!.name,
-                                  photoUrl: session.teacher!.photo,
-                                );
                                 Navigator.pushNamed(
                                   context,
                                   RoutesName.teacherProfileScreen,
                                   arguments: {
-                                    'teacher': teacherModel,
+                                    'teacherId': session.teacher!.id,
                                     'initialTabIndex': 0,
                                   },
                                 );

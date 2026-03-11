@@ -28,11 +28,54 @@ class ProfileScreen extends StatelessWidget {
       create: (context) => getIt<ProfileCubit>()..getProfile(),
       child: Scaffold(
         backgroundColor: AppColors.backgroundColor,
-        body: BlocBuilder<ProfileCubit, ProfileState>(
+        body: BlocConsumer<ProfileCubit, ProfileState>(
+          listenWhen: (previous, current) =>
+              current is UpdateProfileLoading ||
+              current is UpdateProfileSuccess ||
+              current is UpdateProfileFailure,
+          listener: (context, state) {
+            if (state is UpdateProfileLoading) {
+              // Just show a small subtle indicator or nothing, as image will have its own or we can show a snackbar
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Row(
+                    children: [
+                      SizedBox(
+                        width: 20.w,
+                        height: 20.w,
+                        child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      ),
+                      SizedBox(width: 12.w),
+                      Text('جاري تحديث البيانات...', style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp)),
+                    ],
+                  ),
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            } else if (state is UpdateProfileSuccess) {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('تم تحديث البيانات بنجاح', style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp)),
+                  backgroundColor: AppColors.primaryColor,
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            } else if (state is UpdateProfileFailure) {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(state.error.message ?? 'حدث خطأ', style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp)),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            }
+          },
           buildWhen: (previous, current) =>
               current is ProfileLoading ||
               current is ProfileSuccess ||
-              current is ProfileFailure,
+              current is ProfileFailure ||
+              current is UpdateProfileSuccess,
           builder: (context, state) {
             if (state is ProfileLoading) {
               return _buildLoadingSkeleton(context);
@@ -49,8 +92,10 @@ class ProfileScreen extends StatelessWidget {
                   ],
                 ),
               );
-            } else if (state is ProfileSuccess) {
-              final profile = state.profile;
+            } 
+            
+            final profile = context.read<ProfileCubit>().currentProfile;
+            if (profile != null) {
               return CustomScrollView(
                 physics: const BouncingScrollPhysics(),
                 slivers: [
@@ -547,16 +592,20 @@ class ProfileScreen extends StatelessWidget {
                       right: 0,
                       child: InkWell(
                         onTap: () async {
-                          final picker = ImagePicker();
-                          final XFile? pickedFile = await picker.pickImage(
-                            source: ImageSource.gallery,
-                            imageQuality: 80,
-                          );
+                          try {
+                            final picker = ImagePicker();
+                            final XFile? pickedFile = await picker.pickImage(
+                              source: ImageSource.gallery,
+                              imageQuality: 80,
+                            );
 
-                          if (pickedFile != null && context.mounted) {
-                            context.read<ProfileCubit>().updateProfile(
-                                  profilePhoto: File(pickedFile.path),
-                                );
+                            if (pickedFile != null && context.mounted) {
+                              context.read<ProfileCubit>().updateProfile(
+                                    profilePhoto: File(pickedFile.path),
+                                  );
+                            }
+                          } catch (e) {
+                            debugPrint('Image picker error: $e');
                           }
                         },
                         child: Container(

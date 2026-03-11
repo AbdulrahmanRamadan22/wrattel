@@ -43,7 +43,11 @@ class WrattelApp extends StatelessWidget {
             initialRoute: initialRoute,
             navigatorKey: RoutesName.navigatorKey,
             builder: (context, child) {
-              return ConnectivityWrapper(child: child!);
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+                child: ConnectivityWrapper(child: child!),
+              );
             },
           ),
         );
