@@ -485,13 +485,13 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                 child: Padding(
                   padding: EdgeInsets.only(bottom: 40.h, left: 24.w, right: 24.w),
                   child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 20.h),
+                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 20.h),
                     decoration: BoxDecoration(
                       color: Colors.white10,
                       borderRadius: BorderRadius.circular(30.r),
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _ControlBtn(
                           icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
@@ -647,7 +647,13 @@ class _ControlBtn extends StatelessWidget {
           shape: BoxShape.circle,
           color: backgroundColor ?? (isHighlighted ? Colors.white : Colors.white24),
         ),
-        child: Icon(icon, color: isHighlighted || backgroundColor != null ? Colors.white : Colors.white, size: 26.sp),
+        child: Icon(
+          icon,
+          color: backgroundColor != null
+              ? Colors.white
+              : (isHighlighted ? AppColors.primaryColor : Colors.white),
+          size: 26.sp,
+        ),
       ),
     );
   }
