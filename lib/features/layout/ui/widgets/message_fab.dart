@@ -13,7 +13,7 @@ class MessageFab extends StatelessWidget {
       elevation: 0,
       backgroundColor: AppColors.primaryColor,
       onPressed: () {},
-      child: const Icon(Icons.message, color: Colors.white),
+      child: const Icon(Icons.auto_awesome_rounded, color: Colors.white),
     );
   }
 }

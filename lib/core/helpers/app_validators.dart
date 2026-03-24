@@ -17,15 +17,15 @@ class AppValidators {
 
  static String? password(String? value) {
     if (value == null || value.isEmpty) return 'كلمة المرور مطلوبة';
-    // if (!AppRegex.hasMinLength(value)) {
-    //   return 'كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل';
-    // }
-    // if (!AppRegex.hasLetter(value)) {
-    //   return 'كلمة المرور يجب أن تحتوي على حرف واحد على الأقل';
-    // }
-    // if (!AppRegex.hasNumber(value)) {
-    //   return 'كلمة المرور يجب أن تحتوي على رقم واحد على الأقل';
-    // }
+    if (!AppRegex.hasMinLength(value)) {
+      return 'كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل';
+    }
+    if (!AppRegex.hasLetter(value)) {
+      return 'كلمة المرور يجب أن تحتوي على حرف واحد على الأقل';
+    }
+    if (!AppRegex.hasNumber(value)) {
+      return 'كلمة المرور يجب أن تحتوي على رقم واحد على الأقل';
+    }
     return null;
   }
 

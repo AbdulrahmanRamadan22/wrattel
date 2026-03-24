@@ -129,6 +129,24 @@ class TeacherCubit extends Cubit<TeacherState> {
     }
   }
 
+  Future<void> getTrackTeachers(int trackId) async {
+    emit(TeacherLoading());
+    final result = await _teacherRepo.getTrackTeachers(trackId);
+
+    switch (result) {
+      case Success(data: final response):
+        isLoaded = true;
+        _allTeachersMaster.clear();
+        _allTeachersMaster.addAll(response.data?.teachers ?? []);
+        emit(TeacherSuccess(
+          teachers: _allTeachersMaster,
+          pagination: response.data?.pagination,
+        ));
+      case Failure(error: final error):
+        emit(TeacherError(errorHandler: error));
+    }
+  }
+
   void _applyLocalFilters() {
     var filteredList = List<TeacherModelPublic>.from(_allTeachersMaster);
 

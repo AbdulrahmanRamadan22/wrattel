@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -9,6 +10,8 @@ import 'package:wrattel/core/widgets/show_loading_dialog.dart';
 import 'package:wrattel/features/auth/logic/auth_cubit.dart';
 import 'package:wrattel/features/auth/logic/auth_state.dart';
 import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
+import 'package:wrattel/core/cache/shared_pref.dart';
+import 'package:wrattel/core/cache/shared_pref_keys.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -20,8 +23,22 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _notificationsEnabled = true;
 
+  @override
+  void initState() {
+    super.initState();
+    _loadNotificationPreference();
+  }
+
+  void _loadNotificationPreference() {
+    final enabled = SharedPrefHelper.getData(key: SharedPrefKeys.notificationsEnabled);
+    if (enabled != null) {
+      setState(() => _notificationsEnabled = enabled);
+    }
+  }
+
   void _onNotificationsChanged(bool value) {
     setState(() => _notificationsEnabled = value);
+    SharedPrefHelper.saveData(key: SharedPrefKeys.notificationsEnabled, value: value);
   }
 
   void _onDeleteAccountPressed() {
@@ -99,7 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         trailing: Switch.adaptive(
                           value: _notificationsEnabled,
                           onChanged: _onNotificationsChanged,
-                          activeColor: AppColors.primaryColor,
+                          activeTrackColor: AppColors.primaryColor,
                         ),
                       ),
                     ]),
@@ -176,7 +193,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: CircleAvatar(
                       radius: 45.r,
                       backgroundColor: AppColors.lightMint,
-                      backgroundImage: state.userPhoto.isNotEmpty ? NetworkImage(state.userPhoto) : null,
+                      backgroundImage: state.userPhoto.isNotEmpty ? CachedNetworkImageProvider(state.userPhoto) : null,
                       child: state.userPhoto.isEmpty
                           ? Icon(Icons.person_rounded, size: 50.r, color: AppColors.primaryColor)
                           : null,

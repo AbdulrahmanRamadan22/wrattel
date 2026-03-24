@@ -3,6 +3,8 @@ import '../../../../core/networking/api_result.dart';
 import '../data/models/notifications_response.dart';
 import '../data/repo/notifications_repo.dart';
 import 'notifications_state.dart';
+import '../../../../core/cache/shared_pref.dart';
+import '../../../../core/cache/shared_pref_keys.dart';
 
 class NotificationsCubit extends Cubit<NotificationsState> {
   final NotificationsRepo _notificationsRepo;
@@ -139,6 +141,9 @@ class NotificationsCubit extends Cubit<NotificationsState> {
 
   // Method to handle real-time notification from Pusher
   void addNewNotification(NotificationModel notification) {
+    final bool isEnabled = SharedPrefHelper.getData(key: SharedPrefKeys.notificationsEnabled) ?? true;
+    if (!isEnabled) return;
+
     allNotifications.insert(0, notification);
     unreadCount++;
     

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -141,10 +142,10 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
                         SizedBox(height: 12.h),
 
                         // Filtered List
-                        _buildSessionsList(sessions),
+                        _buildSessionsList(sessions, state is CallsSuccess ? state.isLoadingMore : false),
                         
                         // Load more
-                        if (state is CallsSuccess && state.hasMore)
+                        if (state is CallsSuccess && state.hasMore && !state.isLoadingMore)
                           Padding(
                             padding: EdgeInsets.symmetric(vertical: 24.h),
                             child: Center(
@@ -171,7 +172,7 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
     );
   }
 
-  Widget _buildSessionsList(List<UnifiedSession> sessions) {
+  Widget _buildSessionsList(List<UnifiedSession> sessions, bool isLoadingMore) {
     // Filter sessions based on tab index
     final List<UnifiedSession> filtered;
     if (_tabController.index == 0) {
@@ -197,43 +198,89 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
       );
     }
 
+    int itemCount = filtered.length;
+    if (isLoadingMore) {
+      itemCount += 2; // Add 2 shimmer items
+    }
+
     return ListView.separated(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: filtered.length,
+      itemCount: itemCount,
       separatorBuilder: (context, index) => SizedBox(height: 12.h),
-      itemBuilder: (context, index) => _buildSessionLogCard(context: context, session: filtered[index]),
+      itemBuilder: (context, index) {
+        if (index >= filtered.length) {
+          // Shimmer item
+          return Skeletonizer(
+            enabled: true,
+            child: _buildSessionLogCard(
+              context: context,
+              session: UnifiedSession(
+                id: 'shimmer_$index',
+                title: 'شحن رصيدك',
+                teacherName: 'اسم المعلم يظهر هنا',
+                date: DateTime.now().toString(),
+                duration: 30,
+                recordingUrl: 'shimmer',
+                type: SessionType.private,
+              ),
+            ),
+          );
+        }
+        return _buildSessionLogCard(context: context, session: filtered[index]);
+      },
     );
   }
 
   Widget _buildStatCard({required String title, required String value, bool isPrimary = false, IconData? icon, Color? iconColor}) {
     return Expanded(
       child: Container(
-        height: 85.h,
-        padding: EdgeInsets.all(16.w),
+        height: 95.h,
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
         decoration: BoxDecoration(
           color: isPrimary ? AppColors.primaryColor : Colors.white,
           borderRadius: BorderRadius.circular(24.r),
           boxShadow: [
             BoxShadow(
-              color: (isPrimary ? AppColors.primaryColor : Colors.grey).withOpacity(0.1),
+              color: (isPrimary ? AppColors.primaryColor : Colors.grey).withValues(alpha: 0.1),
               blurRadius: 15,
               offset: const Offset(0, 8),
             ),
           ],
-          border: isPrimary ? null : Border.all(color: Colors.grey.withOpacity(0.05)),
+          border: isPrimary ? null : Border.all(color: Colors.grey.withValues(alpha: 0.05)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(title, style: TextStyle(color: isPrimary ? Colors.white.withOpacity(0.8) : AppColors.textSecondaryColor, fontSize: 11.sp)),
+            Text(
+              title,
+              style: TextStyle(
+                color: isPrimary ? Colors.white.withValues(alpha: 0.8) : AppColors.textSecondaryColor,
+                fontSize: 11.sp,
+                fontFamily: 'Cairo',
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             SizedBox(height: 4.h),
             Row(
               children: [
-                Text(value, style: TextStyle(color: isPrimary ? Colors.white : AppColors.primaryColor, fontSize: 18.sp, fontWeight: FontWeight.bold)),
+                Expanded(
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      color: isPrimary ? Colors.white : AppColors.primaryColor,
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Cairo',
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
                 if (icon != null) ...[
-                  const Spacer(),
+                  SizedBox(width: 4.w),
                   Icon(icon, color: iconColor, size: 24.sp),
                 ],
               ],
@@ -278,9 +325,9 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
         color: Colors.white,
         borderRadius: BorderRadius.circular(24.r),
         boxShadow: [
-          BoxShadow(color: Colors.grey.withOpacity(0.06), blurRadius: 20, offset: const Offset(0, 10)),
+          BoxShadow(color: Colors.grey.withValues(alpha: 0.06), blurRadius: 20, offset: const Offset(0, 10)),
         ],
-        border: Border.all(color: Colors.grey.withOpacity(0.05)),
+        border: Border.all(color: Colors.grey.withValues(alpha: 0.05)),
       ),
       child: Column(
         children: [
@@ -291,13 +338,24 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
                 width: 48.w,
                 height: 48.w,
                 decoration: BoxDecoration(
-                  color: typeColor.withOpacity(0.1),
+                  color: typeColor.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: session.teacherPhoto != null 
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(50),
-                      child: Image.network(session.teacherPhoto!, fit: BoxFit.cover),
+                      child: CachedNetworkImage(
+                        imageUrl: session.teacherPhoto!,
+                        fit: BoxFit.cover,
+                        placeholder: (context, url) => Container(
+                          color: typeColor.withValues(alpha: 0.1),
+                        ),
+                        errorWidget: (context, url, error) => Icon(
+                          Icons.person_rounded,
+                          color: typeColor,
+                          size: 24.sp,
+                        ),
+                      ),
                     )
                   : Icon(Icons.videocam_rounded, color: typeColor, size: 24.sp),
               ),
@@ -322,7 +380,7 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: typeColor.withOpacity(0.08),
+                  color: typeColor.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: Text(
@@ -394,7 +452,7 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
                   Container(
                     padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 8.h),
                     decoration: BoxDecoration(
-                      color: Colors.amber.withOpacity(0.1),
+                      color: Colors.amber.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: Row(

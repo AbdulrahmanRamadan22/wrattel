@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -15,6 +16,7 @@ import 'package:wrattel/core/config/env_config.dart';
 import 'package:wrattel/features/teacher/logic/teacher_rating_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 
+import '../../../core/routing/routes_name.dart';
 import '../../teacher/ui/widgets/rating_dialog.dart';
 
 const String kAgoraAppId = EnvConfig.agoraAppId;
@@ -507,6 +509,15 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                             isHighlighted: !_isVideoEnabled,
                             onTap: _onToggleVideo,
                           ),
+                        _ControlBtn(
+                          icon: Icons.menu_book_rounded,
+                          isHighlighted: false,
+                          backgroundColor: AppColors.primaryColor,
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            RoutesName.quranReaderScreen,
+                          ),
+                        ),
                         _EndCallBtn(
                           onTap: _handleEndCall,
                         ),
@@ -539,7 +550,12 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.network(widget.teacherAvatar!, fit: BoxFit.cover),
+            CachedNetworkImage(
+              imageUrl: widget.teacherAvatar!,
+              fit: BoxFit.cover,
+              placeholder: (context, url) => Container(color: Colors.black45),
+              errorWidget: (context, url, error) => Container(color: Colors.black45),
+            ),
             BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
               child: Container(color: Colors.black45),
@@ -590,7 +606,10 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   image: widget.teacherAvatar != null && widget.teacherAvatar!.isNotEmpty
-                      ? DecorationImage(image: NetworkImage(widget.teacherAvatar!), fit: BoxFit.cover)
+                      ? DecorationImage(
+                          image: CachedNetworkImageProvider(widget.teacherAvatar!),
+                          fit: BoxFit.cover,
+                        )
                       : null,
                 ),
                 child: widget.teacherAvatar == null || widget.teacherAvatar!.isEmpty
@@ -609,8 +628,14 @@ class _ControlBtn extends StatelessWidget {
   final IconData icon;
   final bool isHighlighted;
   final VoidCallback onTap;
+  final Color? backgroundColor;
 
-  const _ControlBtn({required this.icon, required this.isHighlighted, required this.onTap});
+  const _ControlBtn({
+    required this.icon,
+    required this.isHighlighted,
+    required this.onTap,
+    this.backgroundColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -620,9 +645,9 @@ class _ControlBtn extends StatelessWidget {
         padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: isHighlighted ? Colors.white : Colors.white24,
+          color: backgroundColor ?? (isHighlighted ? Colors.white : Colors.white24),
         ),
-        child: Icon(icon, color: isHighlighted ? Colors.black87 : Colors.white, size: 26.sp),
+        child: Icon(icon, color: isHighlighted || backgroundColor != null ? Colors.white : Colors.white, size: 26.sp),
       ),
     );
   }

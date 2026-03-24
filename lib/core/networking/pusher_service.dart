@@ -1,4 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
+import 'package:wrattel/core/cache/shared_pref.dart';
+import 'package:wrattel/core/cache/shared_pref_keys.dart';
+import 'package:wrattel/core/config/env_config.dart';
 
 class PusherService {
   late PusherChannelsFlutter pusher;
@@ -20,6 +24,30 @@ class PusherService {
         cluster: cluster,
         onEvent: (event) {
           onEvent(event.channelName, event.eventName, event.data);
+        },
+        onAuthorizer: (channelName, socketId, options) async {
+          final token = await SharedPrefHelper.getSecuredString(key: SharedPrefKeys.token);
+          
+          try {
+            final response = await Dio().post(
+              "${EnvConfig.apiBaseUrl}broadcasting/auth",
+              data: {
+                "socket_id": socketId,
+                "channel_name": channelName,
+              },
+              options: Options(
+                headers: {
+                  "Content-Type": "application/json",
+                  "Accept": "application/json",
+                  "Authorization": "Bearer $token",
+                },
+              ),
+            );
+            return response.data;
+          } catch (e) {
+            print("Pusher Auth Error: $e");
+            return null;
+          }
         },
       );
       await pusher.connect();

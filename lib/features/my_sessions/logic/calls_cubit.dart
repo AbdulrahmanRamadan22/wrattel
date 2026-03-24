@@ -4,6 +4,10 @@ import '../../booking/data/repo/booking_repo.dart';
 import '../../quran_recitation/data/repo/quran_recitation_repo.dart';
 import '../data/models/unified_session.dart';
 import '../data/repo/calls_repo.dart';
+import '../data/models/calls_response.dart';
+import '../../booking/data/models/booking_response.dart';
+import '../../quran_recitation/data/models/session_history_response.dart';
+import '../../../../../core/networking/api_constants.dart';
 import 'calls_state.dart';
 
 class CallsCubit extends Cubit<CallsState> {
@@ -32,74 +36,94 @@ class CallsCubit extends Cubit<CallsState> {
       emit(const CallsLoading());
     }
 
-    // Parallel fetching for initial or refresh
-    final results = await Future.wait([
-      _callsRepo.getCalls(currentCallsPage),
-      _bookingRepo.getMyBookings(page: 1, perPage: 100), // Get a batch of bookings history
-      _quranRepo.getSessionHistory(currentMaqraPage),
-    ]);
+    // Launch fetches in parallel without blocking each other
+    _callsRepo.getCalls(currentCallsPage).then(_handleCallsResponse);
+    _bookingRepo.getMyBookings(page: 1, perPage: 20).then(_handleBookingsResponse);
+    _quranRepo.getSessionHistory(currentMaqraPage).then(_handleMaqraResponse);
+  }
 
-    final List<UnifiedSession> newSessions = [];
-
-    // 1. Process Private Calls
-    final callsResult = results[0] as ApiResult;
-    if (callsResult is Success) {
-      final data = callsResult.data.data?.data ?? [];
-      newSessions.addAll(data.map((c) => UnifiedSession(
+  void _handleCallsResponse(ApiResult<CallsResponse> result) {
+    if (result is Success<CallsResponse>) {
+      final data = result.data.data?.data ?? [];
+      final List<UnifiedSession> sessions = data.map<UnifiedSession>((c) => UnifiedSession(
         id: 'c_${c.id}',
         title: 'جلسة خاصة',
         teacherName: c.teacherName,
         date: c.startedAt ?? c.createdAt,
         duration: c.durationMinutes,
-        recordingUrl: c.recordingUrl,
+        recordingUrl: _normalizeUrl(c.recordingUrl),
         type: SessionType.private,
         isRated: c.isRated ?? false,
         rating: c.ratingStars,
         status: c.status,
-      )));
-      hasMoreCalls = callsResult.data.data?.nextPageUrl != null;
+      )).toList();
+      
+      _updateUnifiedSessions(sessions);
+      hasMoreCalls = result.data.data?.nextPageUrl != null;
       if (hasMoreCalls) currentCallsPage++;
     }
+  }
 
-    // 2. Process Bookings History
-    final bookingsResult = results[1] as ApiResult;
-    if (bookingsResult is Success) {
-      final history = bookingsResult.data.data?.history ?? [];
-      newSessions.addAll(history.map((b) => UnifiedSession(
+  void _handleBookingsResponse(ApiResult<BookingResponse> result) {
+    if (result is Success<BookingResponse>) {
+      final history = result.data.data?.history ?? [];
+      final List<UnifiedSession> sessions = history.map<UnifiedSession>((b) => UnifiedSession(
         id: 'b_${b.bookingId}',
         title: 'حجز موعد',
         teacherName: b.teacher?.name,
         teacherPhoto: b.teacher?.photo,
         date: '${b.slotDetails?.date} ${b.slotDetails?.startTime}',
-        duration: 30, // Default duration for slots
-        recordingUrl: b.sessionRecord?.recordingUrl,
+        duration: 30,
+        recordingUrl: _normalizeUrl(b.sessionRecord?.recordingUrl),
         type: SessionType.booked,
         status: b.status,
-      )));
-    }
+      )).toList();
 
-    // 3. Process Maqra History
-    final maqraResult = results[2] as ApiResult;
-    if (maqraResult is Success) {
-      final history = maqraResult.data.data?.data ?? [];
-      newSessions.addAll(history.map((s) => UnifiedSession(
+      _updateUnifiedSessions(sessions);
+      // Note: Bookings history currently doesn't have explicit pagination in this cubit's flow
+    }
+  }
+
+  void _handleMaqraResponse(ApiResult<SessionHistoryResponse> result) {
+    if (result is Success<SessionHistoryResponse>) {
+      final history = result.data.data?.data ?? [];
+      final List<UnifiedSession> sessions = history.map<UnifiedSession>((s) => UnifiedSession(
         id: 's_${s.id}',
         title: s.title ?? 'مقراة جماعية',
         teacherName: s.teacherName,
         teacherPhoto: s.teacherAvatar,
         date: s.startAt,
         duration: s.myAttendance?.durationMinutes,
-        recordingUrl: s.recordingUrl,
+        recordingUrl: _normalizeUrl(s.recordingUrl),
         type: SessionType.maqra,
-      )));
-      hasMoreMaqra = maqraResult.data.data?.nextPageUrl != null;
+      )).toList();
+
+      _updateUnifiedSessions(sessions);
+      hasMoreMaqra = result.data.data?.nextPageUrl != null;
       if (hasMoreMaqra) currentMaqraPage++;
     }
+  }
 
-    allSessions = newSessions;
-    _sortSessions();
+  void _updateUnifiedSessions(List<UnifiedSession> newBatch) {
+    // Add only unique sessions by ID
+    for (var session in newBatch) {
+      if (!allSessions.any((existing) => existing.id == session.id)) {
+        allSessions.add(session);
+      }
+    }
     
-    emit(CallsSuccess(List.from(allSessions), hasMore: hasMoreCalls || hasMoreMaqra));
+    _sortSessions();
+    emit(CallsSuccess(
+      List.from(allSessions), 
+      hasMore: hasMoreCalls || hasMoreMaqra,
+      isLoadingMore: false,
+    ));
+  }
+
+  String? _normalizeUrl(String? url) {
+    if (url == null || url.isEmpty) return null;
+    if (url.startsWith('http')) return url;
+    return '${ApiConstant.storageBaseUrl}$url';
   }
 
   void _sortSessions() {
@@ -113,62 +137,39 @@ class CallsCubit extends Cubit<CallsState> {
   Future<void> loadMore() async {
     if (isFetchingMore) return;
     isFetchingMore = true;
+    
+    // Emit loading more state
+    if (state is CallsSuccess) {
+      final currentState = state as CallsSuccess;
+      emit(CallsSuccess(
+        currentState.calls,
+        hasMore: currentState.hasMore,
+        isLoadingMore: true,
+      ));
+    }
 
-    // For simplicity, we load more from calls and maqra if available
-    final List<Future<ApiResult>> futures = [];
-    if (hasMoreCalls) futures.add(_callsRepo.getCalls(currentCallsPage));
-    if (hasMoreMaqra) futures.add(_quranRepo.getSessionHistory(currentMaqraPage));
+    final List<Future> futures = [];
+    if (hasMoreCalls) {
+      futures.add(_callsRepo.getCalls(currentCallsPage).then(_handleCallsResponse));
+    }
+    if (hasMoreMaqra) {
+      futures.add(_quranRepo.getSessionHistory(currentMaqraPage).then(_handleMaqraResponse));
+    }
 
     if (futures.isEmpty) {
       isFetchingMore = false;
+      if (state is CallsSuccess) {
+        final currentState = state as CallsSuccess;
+        emit(CallsSuccess(
+          currentState.calls,
+          hasMore: false,
+          isLoadingMore: false,
+        ));
+      }
       return;
     }
 
-    final results = await Future.wait(futures);
-    int resultIdx = 0;
-
-    if (hasMoreCalls) {
-      final result = results[resultIdx++];
-      if (result is Success) {
-        final data = result.data.data?.data ?? [];
-        allSessions.addAll(data.map((c) => UnifiedSession(
-          id: 'c_${c.id}',
-          title: 'جلسة خاصة',
-          teacherName: c.teacherName,
-          date: c.startedAt ?? c.createdAt,
-          duration: c.durationMinutes,
-          recordingUrl: c.recordingUrl,
-          type: SessionType.private,
-          isRated: c.isRated ?? false,
-          rating: c.ratingStars,
-          status: c.status,
-        )));
-        hasMoreCalls = result.data.data?.nextPageUrl != null;
-        if (hasMoreCalls) currentCallsPage++;
-      }
-    }
-
-    if (hasMoreMaqra) {
-      final result = results[resultIdx++];
-      if (result is Success) {
-        final data = result.data.data?.data ?? [];
-        allSessions.addAll(data.map((s) => UnifiedSession(
-          id: 's_${s.id}',
-          title: s.title ?? 'مقراة جماعية',
-          teacherName: s.teacherName,
-          teacherPhoto: s.teacherAvatar,
-          date: s.startAt,
-          duration: s.myAttendance?.durationMinutes,
-          recordingUrl: s.recordingUrl,
-          type: SessionType.maqra,
-        )));
-        hasMoreMaqra = result.data.data?.nextPageUrl != null;
-        if (hasMoreMaqra) currentMaqraPage++;
-      }
-    }
-
-    _sortSessions();
-    emit(CallsSuccess(List.from(allSessions), hasMore: hasMoreCalls || hasMoreMaqra));
+    await Future.wait(futures);
     isFetchingMore = false;
   }
 }

@@ -16,7 +16,8 @@ final class CallsLoading extends CallsState {
 final class CallsSuccess extends CallsState {
   final List<UnifiedSession> calls;
   final bool hasMore;
-  const CallsSuccess(this.calls, {this.hasMore = false});
+  final bool isLoadingMore;
+  const CallsSuccess(this.calls, {this.hasMore = false, this.isLoadingMore = false});
 }
 
 final class CallsError extends CallsState {

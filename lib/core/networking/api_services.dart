@@ -108,6 +108,12 @@ abstract class ApiServices {
     @Query('specialty_id') int? specialtyId,
     @Query('rating') double? rating,
   );
+  
+  /// Get teachers for a specific track
+  @GET(ApiConstant.trackTeachers)
+  Future<TeachersResponse> getTrackTeachers(
+    @Path("id") int trackId,
+  );
 
   /// Get teacher profile by ID
   @GET(ApiConstant.teacherProfile)

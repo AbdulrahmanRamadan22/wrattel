@@ -38,4 +38,7 @@ class RoutesName {
   static const String mySessionsScreen = "/mySessionsScreen";
   static const String notificationsScreen = "/notificationsScreen";
   static const String educationalTracksScreen = "/educationalTracksScreen";
+  static const String featuredTeachersScreen = "/featuredTeachersScreen";
+  static const String quranReaderScreen = "/quranReaderScreen";
+  static const String trackTeachersScreen = "/trackTeachersScreen";
 }

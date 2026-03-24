@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/core/cache/shared_pref.dart';
@@ -54,7 +55,7 @@ class BuildUserQuickInfo extends StatelessWidget {
                 radius: 24.r,
                 backgroundColor: AppColors.primaryColor.withValues(alpha: 0.1),
                 backgroundImage: userPhoto != null && userPhoto.isNotEmpty 
-                    ? NetworkImage(userPhoto) 
+                    ? CachedNetworkImageProvider(userPhoto) 
                     : null,
                 child: (userPhoto == null || userPhoto.isEmpty)
                     ? Text(

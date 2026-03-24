@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -263,7 +264,17 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 ),
                 child: ClipOval(
                   child: teacher.photoUrl != null
-                      ? Image.network(teacher.photoUrl!, fit: BoxFit.cover)
+                      ? CachedNetworkImage(
+                          imageUrl: teacher.photoUrl!,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => Container(
+                            color: Colors.white.withValues(alpha: 0.1),
+                          ),
+                          errorWidget: (context, url, error) => Image.asset(
+                            'assets/images/default_avatar.jpg',
+                            fit: BoxFit.cover,
+                          ),
+                        )
                       : Image.asset(
                           'assets/images/default_avatar.jpg',
                           fit: BoxFit.cover,
@@ -316,17 +327,17 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _buildCallButtonMinimal(
-                    icon: Icons.videocam_rounded,
-                    label: 'اتصال فيديو',
-                    onTap: () => _handleCall(true, teacher),
-                    isPrimary: true,
-                  ),
-                  SizedBox(width: 12.w),
-                  _buildCallButtonMinimal(
                     icon: Icons.call_rounded,
                     label: 'اتصال صوتي',
                     onTap: () => _handleCall(false, teacher),
                     isPrimary: false,
+                  ),
+                  SizedBox(width: 12.w),
+                  _buildCallButtonMinimal(
+                    icon: Icons.videocam_rounded,
+                    label: 'اتصال فيديو',
+                    onTap: () => _handleCall(true, teacher),
+                    isPrimary: true,
                   ),
                 ],
               ),
@@ -663,7 +674,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 borderRadius: BorderRadius.circular(20.r),
                 image: DecorationImage(
                   image: teacher.photoUrl != null
-                      ? NetworkImage(teacher.photoUrl!)
+                      ? CachedNetworkImageProvider(teacher.photoUrl!)
                       : const AssetImage('assets/images/default_avatar.jpg')
                             as ImageProvider,
                   fit: BoxFit.cover,

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -285,7 +286,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
                   shape: BoxShape.circle,
                   image: session.teacher?.photo != null
                       ? DecorationImage(
-                          image: NetworkImage(session.teacher!.photo!),
+                          image: CachedNetworkImageProvider(session.teacher!.photo!),
                           fit: BoxFit.cover)
                       : null,
                 ),
@@ -623,7 +624,7 @@ class _BookingDetailsSheet extends StatelessWidget {
                                 width: 3),
                             image: session.teacher?.photo != null
                                 ? DecorationImage(
-                                    image: NetworkImage(session.teacher!.photo!),
+                                    image: CachedNetworkImageProvider(session.teacher!.photo!),
                                     fit: BoxFit.cover)
                                 : null,
                           ),

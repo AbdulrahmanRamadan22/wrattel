@@ -36,6 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Timer? _autoScrollTimer;
   int _currentPromoPage = 0;
   late final HomeCubit _homeCubit;
+  bool _isRefreshing = false;
 
   @override
   void initState() {
@@ -70,6 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _currentPromoPage = index % _bannerCount);
 
   Future<void> _handleRefresh() async {
+    setState(() => _isRefreshing = true);
     await Future.wait([
       context.read<QuranRecitationCubit>().getSessions(isRefresh: true),
       _homeCubit.getAds(),
@@ -77,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _homeCubit.getUserPackages(),
       _homeCubit.getFeaturedTeachers(),
     ]);
-    if (mounted) setState(() {});
+    if (mounted) setState(() => _isRefreshing = false);
   }
 
   @override
@@ -108,6 +110,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       state is GetAdsLoading ||
                       state is GetTracksLoading ||
                       state is GetUserPackagesLoading ||
+                      state is GetFeaturedTeachersLoading ||
+                      quranState is GetSessionsLoading ||
+                      _isRefreshing ||
                       isInitialLoading;
 
                   return AppShimmer(
@@ -185,8 +190,10 @@ class _HomeScreenState extends State<HomeScreen> {
               SectionHeader(
                 title: 'المعلمون المتميزون',
                 actionText: 'عرض الكل',
-                onActionTap: (){}
-                //  => Navigator.pushNamed(context, RoutesName.teacher),
+                onActionTap: () => Navigator.pushNamed(
+                  context,
+                  RoutesName.featuredTeachersScreen,
+                ),
               ),
               EliteTeachersList(teachers: _homeCubit.featuredTeachers),
               SizedBox(height: 24.h),

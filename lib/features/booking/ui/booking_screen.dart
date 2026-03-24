@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -16,7 +17,8 @@ class BookingScreen extends StatefulWidget {
   State<BookingScreen> createState() => _BookingScreenState();
 }
 
-class _BookingScreenState extends State<BookingScreen> with AutomaticKeepAliveClientMixin {
+class _BookingScreenState extends State<BookingScreen>
+    with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
 
@@ -46,8 +48,14 @@ class _BookingScreenState extends State<BookingScreen> with AutomaticKeepAliveCl
     final itemWidth = 72.w; // Estimated width per item (60w + 12w margin)
     final index = (offset / itemWidth).floor();
     final adjustedIndex = index > 0 ? index - 1 : 0;
-    
-    final midnightNow = DateTime.now().copyWith(hour: 0, minute: 0, second: 0, millisecond: 0, microsecond: 0);
+
+    final midnightNow = DateTime.now().copyWith(
+      hour: 0,
+      minute: 0,
+      second: 0,
+      millisecond: 0,
+      microsecond: 0,
+    );
     final date = midnightNow.add(Duration(days: adjustedIndex));
     if (date.month != _focusedMonth.month) {
       setState(() {
@@ -140,7 +148,13 @@ class _BookingScreenState extends State<BookingScreen> with AutomaticKeepAliveCl
         _focusedMonth = picked;
       });
 
-      final midnightNow = DateTime.now().copyWith(hour: 0, minute: 0, second: 0, millisecond: 0, microsecond: 0);
+      final midnightNow = DateTime.now().copyWith(
+        hour: 0,
+        minute: 0,
+        second: 0,
+        millisecond: 0,
+        microsecond: 0,
+      );
       final difference = picked.difference(midnightNow).inDays;
       if (difference >= -1 && difference <= 90) {
         final itemWidth = 72.w;
@@ -358,7 +372,13 @@ class _BookingScreenState extends State<BookingScreen> with AutomaticKeepAliveCl
 
   Widget _buildPremiumDateFilter() {
     final now = DateTime.now();
-    final midnightNow = now.copyWith(hour: 0, minute: 0, second: 0, millisecond: 0, microsecond: 0);
+    final midnightNow = now.copyWith(
+      hour: 0,
+      minute: 0,
+      second: 0,
+      millisecond: 0,
+      microsecond: 0,
+    );
     return Container(
       height: 110.h,
       decoration: const BoxDecoration(
@@ -670,77 +690,37 @@ class _SessionCard extends StatelessWidget {
 
             // Status and Content Side (RIGHT)
             Expanded(
-              child: Container(
-                padding: EdgeInsets.all(12.w),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16.r),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
-                      blurRadius: 15,
-                      offset: const Offset(0, 8),
+              child: GestureDetector(
+                onTap: () =>
+                    _showBookingDetails(context, session, fullTimeRange),
+                child: Container(
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16.r),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.02),
+                        blurRadius: 15,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                    border: Border.all(
+                      color: isActive
+                          ? AppColors.primaryColor
+                          : AppColors.borderColor.withValues(alpha: 0.8),
                     ),
-                  ],
-                  border: Border.all(
-                    color: isActive
-                        ? AppColors.primaryColor
-                        : AppColors.borderColor.withValues(alpha: 0.8),
-                    width: 1.5,
                   ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        // Teacher Image (Now Left)
-                        GestureDetector(
-                          onTap: () {
-                            if (session.teacher != null) {
-                              Navigator.pushNamed(
-                                context,
-                                RoutesName.teacherProfileScreen,
-                                arguments: {
-                                  'teacherId': session.teacher!.id,
-                                  'initialTabIndex': 0,
-                                },
-                              );
-                            }
-                          },
-                          child: Hero(
-                            tag: 'teacher_image_${session.bookingId}',
-                            child: Container(
-                              width: 50.w,
-                              height: 50.w,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: const Color(0xFFF1F5F9),
-                                  width: 1.5,
-                                ),
-                                image: DecorationImage(
-                                  image: (session.teacher?.photo != null)
-                                      ? NetworkImage(session.teacher!.photo!)
-                                      : const AssetImage(
-                                              'assets/images/default_avatar.png',
-                                            )
-                                            as ImageProvider,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        SizedBox(width: 8.w),
-
-                        // Teacher Info (Center, Align Right)
-                        Expanded(
-                          child: GestureDetector(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          // Teacher Image (Now Left)
+                          GestureDetector(
                             onTap: () {
-                              if (session.teacher != null) {
+                              if (session.teacher?.id != null) {
                                 Navigator.pushNamed(
                                   context,
                                   RoutesName.teacherProfileScreen,
@@ -749,113 +729,173 @@ class _SessionCard extends StatelessWidget {
                                     'initialTabIndex': 0,
                                   },
                                 );
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'بيانات المعلم غير متوفرة حالياً',
+                                    ),
+                                  ),
+                                );
                               }
                             },
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-
-                              // mainAxisAlignment:
-                              children: [
-                                Text(
-                                  session.teacher?.name ?? 'معلم',
-                                  style: AppTextStyles.titleSmall.copyWith(
-                                    fontSize: 15.sp,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textPrimaryColor,
-                                    fontFamily: 'Cairo',
+                            child: Hero(
+                              tag: 'teacher_image_${session.bookingId}',
+                              child: Container(
+                                width: 50.w,
+                                height: 50.w,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: const Color(0xFFF1F5F9),
+                                    width: 1.5,
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  image: DecorationImage(
+                                    image: (session.teacher?.photo != null)
+                                        ? CachedNetworkImageProvider(session.teacher!.photo!)
+                                        : const AssetImage(
+                                                'assets/images/default_avatar.png',
+                                              )
+                                              as ImageProvider,
+                                    fit: BoxFit.cover,
+                                  ),
                                 ),
-                                SizedBox(height: 3.h),
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.video_call_rounded,
-                                      size: 14.sp,
-                                      color: AppColors.primaryColor,
+                              ),
+                            ),
+                          ),
+
+                          SizedBox(width: 8.w),
+
+                          // Teacher Info (Center, Align Right)
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                if (session.teacher?.id != null) {
+                                  Navigator.pushNamed(
+                                    context,
+                                    RoutesName.teacherProfileScreen,
+                                    arguments: {
+                                      'teacherId': session.teacher!.id,
+                                      'initialTabIndex': 0,
+                                    },
+                                  );
+                                } else {
+                                  // If teacher ID is null, we can still show booking details instead of doing nothing
+                                  _showBookingDetails(
+                                    context,
+                                    session,
+                                    fullTimeRange,
+                                  );
+                                }
+                              },
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+
+                                // mainAxisAlignment:
+                                children: [
+                                  Text(
+                                    session.teacher?.name ?? 'معلم',
+                                    style: AppTextStyles.titleSmall.copyWith(
+                                      fontSize: 15.sp,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.textPrimaryColor,
+                                      fontFamily: 'Cairo',
                                     ),
-                                    SizedBox(width: 4.w),
-                                    Expanded(
-                                      child: Text(
-                                        ' 30 دقيقة • جلسة مباشرة',
-                                        style: AppTextStyles.caption.copyWith(
-                                          fontSize: 10.sp,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.textSecondaryColor,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  SizedBox(height: 3.h),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.video_call_rounded,
+                                        size: 14.sp,
+                                        color: AppColors.primaryColor,
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        SizedBox(width: 10.w),
-
-                        // Status Badge (Now Right)
-                        _StatusBadgeSmall(
-                          label: isActive ? 'متاح الآن' : 'قادمه',
-                          color: isActive
-                              ? AppColors.primaryColor
-                              : AppColors.primaryColor.withValues(alpha: 0.08),
-                          textColor: isActive
-                              ? Colors.white
-                              : AppColors.primaryColor,
-                        ),
-                      ],
-                    ),
-
-                    SizedBox(height: 6.h),
-
-                    // Bottom Row: Details Button (Far Left)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        GestureDetector(
-                          onTap: () => _showBookingDetails(
-                            context,
-                            session,
-                            fullTimeRange,
-                          ),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 14.w,
-                              vertical: 8.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(12.r),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.info_outline_rounded,
-                                  size: 14.sp,
-                                  color: const Color(0xFF64748B),
-                                ),
-                                SizedBox(width: 6.w),
-                                Text(
-                                  'التفاصيل',
-                                  style: TextStyle(
-                                    fontSize: 11.sp,
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF64748B),
-                                    fontFamily: 'Cairo',
+                                      SizedBox(width: 4.w),
+                                      Expanded(
+                                        child: Text(
+                                          ' 30 دقيقة • جلسة مباشرة',
+                                          style: AppTextStyles.caption.copyWith(
+                                            fontSize: 10.sp,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.textSecondaryColor,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+
+                          SizedBox(width: 10.w),
+
+                          // Status Badge (Now Right)
+                          _StatusBadgeSmall(
+                            label: isActive ? 'متاح الآن' : 'قادمه',
+                            color: isActive
+                                ? AppColors.primaryColor
+                                : AppColors.primaryColor.withValues(
+                                    alpha: 0.08,
+                                  ),
+                            textColor: isActive
+                                ? Colors.white
+                                : AppColors.primaryColor,
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(height: 6.h),
+
+                      // Bottom Row: Details Button (Far Left)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          GestureDetector(
+                            onTap: () => _showBookingDetails(
+                              context,
+                              session,
+                              fullTimeRange,
+                            ),
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 14.w,
+                                vertical: 8.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.info_outline_rounded,
+                                    size: 14.sp,
+                                    color: const Color(0xFF64748B),
+                                  ),
+                                  SizedBox(width: 6.w),
+                                  Text(
+                                    'التفاصيل',
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF64748B),
+                                      fontFamily: 'Cairo',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -941,7 +981,9 @@ void _showBookingDetails(
                         borderRadius: BorderRadius.circular(28.r),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primaryColor.withValues(alpha: 0.3),
+                            color: AppColors.primaryColor.withValues(
+                              alpha: 0.3,
+                            ),
                             blurRadius: 20,
                             offset: const Offset(0, 10),
                           ),
@@ -962,7 +1004,7 @@ void _showBookingDetails(
                                 ),
                                 image: DecorationImage(
                                   image: (session.teacher?.photo != null)
-                                      ? NetworkImage(session.teacher!.photo!)
+                                      ? CachedNetworkImageProvider(session.teacher!.photo!)
                                       : const AssetImage(
                                               'assets/images/default_avatar.png',
                                             )
@@ -1197,10 +1239,10 @@ void _showBookingDetails(
                       ElevatedButton(
                         onPressed: canCancel
                             ? () => _showCancelConfirmation(
-                                  sheetContext,
-                                  bookingCubit,
-                                  session,
-                                )
+                                sheetContext,
+                                bookingCubit,
+                                session,
+                              )
                             : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.transparent,
@@ -1224,7 +1266,9 @@ void _showBookingDetails(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w800,
                             fontFamily: 'Cairo',
-                            color: canCancel ? AppColors.errorColor : Colors.grey,
+                            color: canCancel
+                                ? AppColors.errorColor
+                                : Colors.grey,
                           ),
                         ),
                       ),
@@ -1252,7 +1296,9 @@ void _showCancelConfirmation(
     builder: (_) => BlocProvider.value(
       value: bookingCubit,
       child: AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20.r),
+        ),
         title: Text(
           'تأكيد إلغاء الحجز',
           style: AppTextStyles.titleMedium.copyWith(
@@ -1298,7 +1344,8 @@ void _showCancelConfirmation(
                 onPressed: state is CancelBookingLoading
                     ? null
                     : () {
-                        final idToCancel = session.slotDetails?.id ?? session.bookingId;
+                        final idToCancel =
+                            session.slotDetails?.id ?? session.bookingId;
                         if (idToCancel != null) {
                           bookingCubit.cancelBooking(idToCancel);
                         } else {
@@ -1578,7 +1625,6 @@ class _JoinButtonLargeDisabled extends StatelessWidget {
   }
 }
 
-
 class _StatusBadgeSmall extends StatelessWidget {
   final String label;
   final Color color;
@@ -1618,4 +1664,3 @@ class _StatusBadgeSmall extends StatelessWidget {
     );
   }
 }
-

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
-import 'package:wrattel/core/theme/app_text_styles.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -10,11 +9,7 @@ import '../../../../core/widgets/custom_avatar.dart';
 import '../../../../core/widgets/status_dot.dart';
 
 class TeacherItemCard extends StatelessWidget {
-  const TeacherItemCard({
-    super.key,
-    required this.teacher,
-    this.onBookTap,
-  });
+  const TeacherItemCard({super.key, required this.teacher, this.onBookTap});
 
   final TeacherModelPublic teacher;
   final VoidCallback? onBookTap;
@@ -30,11 +25,11 @@ class TeacherItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 260.w, // More spacious
-      margin: EdgeInsets.only(left: 16.w, bottom: 15.h, top: 5.h),
+      width: 230.w, // More compact
+      margin: EdgeInsets.only(left: 12.w),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24.r),
+        borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           // Main soft shadow
           BoxShadow(
@@ -55,22 +50,23 @@ class TeacherItemCard extends StatelessWidget {
         ),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24.r),
+        borderRadius: BorderRadius.circular(16.r),
         child: Material(
           color: Colors.transparent,
+
           child: InkWell(
             onTap: () {
               Navigator.pushNamed(
                 context,
                 RoutesName.teacherProfileScreen,
-                arguments: {
-                  'teacherId': teacher.id,
-                  'initialTabIndex': 0,
-                },
+                arguments: {'teacherId': teacher.id, 'initialTabIndex': 0},
               );
             },
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+              padding: EdgeInsets.symmetric(
+                horizontal: 10.0.w,
+                vertical: 12.0.h,
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -90,10 +86,7 @@ class TeacherItemCard extends StatelessWidget {
                     ),
                     child: Stack(
                       children: [
-                        CustomAvatar(
-                          radius: 30.r,
-                          imageUrl: teacher.photoUrl,
-                        ),
+                        CustomAvatar(radius: 24.r, imageUrl: teacher.photoUrl),
                         Positioned(
                           bottom: 2,
                           right: 2,
@@ -108,30 +101,35 @@ class TeacherItemCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  SizedBox(width: 16.w),
+                  SizedBox(width: 8.w),
                   // Info Column
                   Expanded(
                     child: Column(
+                      spacing: 0,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.start,
                       children: [
-                        SizedBox(height: 4.h), // Top offset to align with avatar center-top
+                        SizedBox(height: 2.h), // Top offset
                         Text(
                           teacher.name ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontWeight: FontWeight.w900,
-                            fontSize: 14.5.sp,
+                            fontSize: 13.sp,
                             color: AppColors.textPrimaryColor,
-                            height: 1.2,
-                            letterSpacing: -0.2,
+                            height: 1.1,
+                            letterSpacing: -0.1,
                           ),
                         ),
-                        SizedBox(height: 4.h),
+                        SizedBox(height: 2.h),
                         Row(
                           children: [
-                            Icon(Icons.stars_rounded, size: 12.sp, color: const Color(0xFFFFB300)),
+                            Icon(
+                              Icons.stars_rounded,
+                              size: 12.sp,
+                              color: const Color(0xFFFFB300),
+                            ),
                             SizedBox(width: 4.w),
                             Expanded(
                               child: Text(
@@ -139,7 +137,7 @@ class TeacherItemCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 11.sp,
+                                  fontSize: 10.sp,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.textSecondaryColor,
                                 ),
@@ -147,9 +145,10 @@ class TeacherItemCard extends StatelessWidget {
                             ),
                           ],
                         ),
-                        SizedBox(height: 12.h),
+                        SizedBox(height: 6.h),
                         // Rating & Action Row
                         Row(
+                          spacing: 0,
                           children: [
                             AppRatingBadge(
                               rating: teacher.rating?.toDouble() ?? 0.0,
@@ -157,24 +156,26 @@ class TeacherItemCard extends StatelessWidget {
                             const Spacer(),
                             AppButton(
                               buttonText: 'حجز الآن',
-                              onPressed: onBookTap ?? () {
-                                Navigator.pushNamed(
-                                  context,
-                                  RoutesName.teacherProfileScreen,
-                                  arguments: {
-                                    'teacherId': teacher.id,
-                                    'initialTabIndex': 1,
+                              onPressed:
+                                  onBookTap ??
+                                  () {
+                                    Navigator.pushNamed(
+                                      context,
+                                      RoutesName.teacherProfileScreen,
+                                      arguments: {
+                                        'teacherId': teacher.id,
+                                        'initialTabIndex': 1,
+                                      },
+                                    );
                                   },
-                                );
-                              },
                               textStyle: TextStyle(
-                                fontSize: 10.5.sp,
+                                fontSize: 9.sp,
                                 fontWeight: FontWeight.w900,
                                 color: Colors.white,
                                 fontFamily: 'Cairo',
                               ),
-                              buttonWidth: 70,
-                              buttonHeight: 30.h,
+                              buttonWidth: 65,
+                              buttonHeight: 26.h,
                               borderRadius: 12.r,
                               backgroundColor: AppColors.primaryColor,
                               verticalPadding: 0,

@@ -17,7 +17,7 @@ import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/teacher/logic/teacher_rating_cubit.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
 import 'package:wrattel/features/teacher/ui/teacher_profile_screen.dart';
-import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
+import 'package:wrattel/features/teacher/ui/track_teachers_screen.dart';
 import '../../features/auth/ui/screens/change_password_screen.dart';
 import '../../features/auth/ui/screens/register_otp_screen.dart';
 import '../../features/about/about_screen.dart';
@@ -38,6 +38,8 @@ import '../../features/gifting/ui/create_gifting_screen.dart';
 import '../../core/widgets/video_player_screen.dart';
 import '../../features/layout/ui/contact_us_screen.dart';
 import '../../features/home/ui/educational_tracks_screen.dart';
+import '../../features/home/ui/featured_teachers_screen.dart';
+import '../../features/quran_reader/ui/quran_reader_screen.dart';
 import '../../features/notifications/ui/notifications_screen.dart';
 import '../../features/notifications/logic/notifications_cubit.dart';
 
@@ -223,6 +225,28 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
         builder: (_) => BlocProvider.value(
           value: getIt<HomeCubit>(),
           child: const EducationalTracksScreen(),
+        ),
+      );
+    case RoutesName.featuredTeachersScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<HomeCubit>(),
+          child: const FeaturedTeachersScreen(),
+        ),
+      );
+    case RoutesName.quranReaderScreen:
+      final initialPage = settings.arguments as int?;
+      return MaterialPageRoute(
+        builder: (_) => QuranReaderScreen(initialPage: initialPage),
+      );
+    case RoutesName.trackTeachersScreen:
+      final args = settings.arguments as Map<String, dynamic>;
+      final trackId = args['trackId'] as int;
+      final trackName = args['trackName'] as String;
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<TeacherCubit>()..getTrackTeachers(trackId),
+          child: TrackTeachersScreen(trackName: trackName),
         ),
       );
     default:

@@ -12,19 +12,17 @@ class EliteTeachersList extends StatelessWidget {
     if (teachers.isEmpty) {
       return const SizedBox.shrink();
     }
-    
+
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16.0.w, vertical: 8.0.h),
+      padding: EdgeInsets.symmetric(horizontal: 16.0.w, vertical: 2.0.h),
       child: SizedBox(
-        height: 155.h,
+        height: 110.h,
         child: ListView.builder(
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
           itemCount: teachers.length,
           itemBuilder: (context, index) {
-            return TeacherItemCard(
-              teacher: teachers[index],
-            );
+            return TeacherItemCard(teacher: teachers[index]);
           },
         ),
       ),

@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/core/theme/app_text_styles.dart';
 import 'package:wrattel/features/home/data/models/tracks_response.dart';
+import 'package:wrattel/core/routing/routes_name.dart';
 import '../../../../core/widgets/app_button.dart';
 
 class TrackDetailsBottomSheet extends StatelessWidget {
@@ -188,7 +189,17 @@ class TrackDetailsBottomSheet extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: 24.w),
                 child: AppButton(
                   buttonText: 'بدء الرحلة التعليمية',
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    Navigator.pushNamed(
+                      context,
+                      RoutesName.trackTeachersScreen,
+                      arguments: {
+                        'trackId': track.id ?? 0,
+                        'trackName': track.name ?? '',
+                      },
+                    );
+                  },
                   borderRadius: 18,
                   buttonHeight: 52.h,
                   textStyle: AppTextStyles.buttonLarge.copyWith(
@@ -217,26 +228,30 @@ class TrackDetailsBottomSheet extends StatelessWidget {
           child: Icon(icon, size: 18.sp, color: color),
         ),
         SizedBox(width: 12.w),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: AppColors.textSecondaryColor,
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w500,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  color: AppColors.textSecondaryColor,
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-            ),
-            Text(
-              value,
-              style: TextStyle(
-                color: AppColors.textPrimaryColor,
-                fontSize: 13.sp,
-                fontWeight: FontWeight.bold,
+              Text(
+                value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.textPrimaryColor,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

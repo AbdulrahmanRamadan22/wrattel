@@ -28,7 +28,7 @@ class QuranFloatingAppBar extends StatelessWidget {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -58,7 +58,7 @@ class QuranFloatingAppBar extends StatelessWidget {
               child: Container(
                 height: 38.h,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryColor.withOpacity(0.07),
+                  color: AppColors.primaryColor.withValues(alpha: 0.07),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: Row(
@@ -120,7 +120,7 @@ class QuranFloatingBottomBar extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppColors.primaryColor.withOpacity(0.95),
+            AppColors.primaryColor.withValues(alpha: 0.95),
             AppColors.primaryColor,
             const Color(0xFF059669),
           ],
@@ -130,7 +130,7 @@ class QuranFloatingBottomBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(24.r),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primaryColor.withOpacity(0.45),
+            color: AppColors.primaryColor.withValues(alpha: 0.45),
             blurRadius: 24,
             offset: const Offset(0, 8),
           ),
@@ -148,8 +148,8 @@ class QuranFloatingBottomBar extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 3,
-                backgroundColor: Colors.white.withOpacity(0.15),
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white.withOpacity(0.7)),
+                backgroundColor: Colors.white.withValues(alpha: 0.15),
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white.withValues(alpha: 0.7)),
               ),
             ),
           ),
@@ -190,7 +190,7 @@ class QuranFloatingBottomBar extends StatelessWidget {
                                 fontFamily: 'Cairo',
                                 fontWeight: FontWeight.w500,
                                 fontSize: 13.sp,
-                                color: Colors.white.withOpacity(0.65),
+                                color: Colors.white.withValues(alpha: 0.65),
                               ),
                             ),
                           ],
@@ -202,7 +202,7 @@ class QuranFloatingBottomBar extends StatelessWidget {
                         style: TextStyle(
                           fontFamily: 'Cairo',
                           fontSize: 9.sp,
-                          color: Colors.white.withOpacity(0.5),
+                          color: Colors.white.withValues(alpha: 0.5),
                           letterSpacing: 0.3,
                         ),
                       ),
@@ -244,17 +244,17 @@ class _GlowNavButton extends StatelessWidget {
           width: 40.w,
           height: 40.w,
           decoration: BoxDecoration(
-            color: isDisabled ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.18),
+            color: isDisabled ? Colors.white.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.18),
             borderRadius: BorderRadius.circular(14.r),
             border: Border.all(
-              color: isDisabled ? Colors.transparent : Colors.white.withOpacity(0.3),
+              color: isDisabled ? Colors.transparent : Colors.white.withValues(alpha: 0.3),
               width: 1,
             ),
           ),
           child: Icon(
             icon,
             size: 26.sp,
-            color: isDisabled ? Colors.white.withOpacity(0.2) : Colors.white,
+            color: isDisabled ? Colors.white.withValues(alpha: 0.2) : Colors.white,
           ),
         ),
       ),

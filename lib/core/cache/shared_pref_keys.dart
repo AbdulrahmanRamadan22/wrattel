@@ -10,4 +10,5 @@ class SharedPrefKeys {
   static const String initialRoute = 'initial_route';
   static const String favoriteTeacherIds = 'favorite_teacher_ids';
   static const String termsAgreement = 'terms_agreement';
+  static const String notificationsEnabled = 'notifications_enabled';
 }
