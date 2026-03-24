@@ -1349,7 +1349,6 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(height: 4.h),
-
           _buildCalendar(),
           SizedBox(height: 24.h),
           // Section below calendar reacts to state
