@@ -60,17 +60,7 @@ Future<String> _resolveInitialRoute() async {
   );
   final bool onBoardingIsDone =
       SharedPrefHelper.getData(key: SharedPrefKeys.onBoardingIsDone) ?? false;
-  final bool hasAgreed =
-      SharedPrefHelper.getData(key: SharedPrefKeys.termsAgreement) ?? false;
-
-  debugPrint('_resolveInitialRoute: onBoardingIsDone = $onBoardingIsDone');
-  debugPrint('_resolveInitialRoute: hasAgreed = $hasAgreed');
-  debugPrint(
-    '_resolveInitialRoute: token = ${token?.isNotEmpty == true ? "present" : "empty"}',
-  );
-
   if (!onBoardingIsDone) return RoutesName.onBoardingScreen;
-  if (!hasAgreed) return RoutesName.termsAgreementScreen;
   if (token?.isNotEmpty == true) return RoutesName.layoutScreen;
   return RoutesName.loginScreen;
 }

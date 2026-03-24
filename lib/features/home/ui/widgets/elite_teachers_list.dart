@@ -16,7 +16,7 @@ class EliteTeachersList extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.0.w, vertical: 8.0.h),
       child: SizedBox(
-        height: 100.h,
+        height: 155.h,
         child: ListView.builder(
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,

@@ -1,5 +1,5 @@
 import '../../../../../core/networking/api_error_model.dart';
-import '../data/models/calls_response.dart';
+import '../data/models/unified_session.dart';
 
 sealed class CallsState {
   const CallsState();
@@ -14,7 +14,7 @@ final class CallsLoading extends CallsState {
 }
 
 final class CallsSuccess extends CallsState {
-  final List<CallModel> calls;
+  final List<UnifiedSession> calls;
   final bool hasMore;
   const CallsSuccess(this.calls, {this.hasMore = false});
 }

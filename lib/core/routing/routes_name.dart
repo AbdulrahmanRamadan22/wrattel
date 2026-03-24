@@ -33,7 +33,9 @@ class RoutesName {
   static const String aboutScreen = "/aboutScreen";
   static const String termsScreen = "/termsScreen";
   static const String termsAgreementScreen = "/termsAgreementScreen";
+  static const String privacyPolicyScreen = "/privacyPolicyScreen";
   
   static const String mySessionsScreen = "/mySessionsScreen";
   static const String notificationsScreen = "/notificationsScreen";
+  static const String educationalTracksScreen = "/educationalTracksScreen";
 }

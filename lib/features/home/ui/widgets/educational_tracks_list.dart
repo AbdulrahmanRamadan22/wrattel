@@ -22,7 +22,7 @@ class EducationalTracksList extends StatelessWidget {
 
     final displayTracks = tracks.isEmpty 
         ? List.generate(5, (index) => TrackModel(id: index, name: 'تجويد وقراءات'))
-        : tracks;
+        : tracks.take(5).toList();
 
     final List<Map<String, dynamic>> designAssets = [
       {'bg': AppColors.lightMint, 'iconColor': AppColors.primaryColor, 'icon': Icons.menu_book_rounded},

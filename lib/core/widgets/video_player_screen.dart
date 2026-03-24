@@ -49,7 +49,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
           playedColor: AppColors.primaryColor,
           handleColor: AppColors.primaryColor,
           backgroundColor: Colors.grey,
-          bufferedColor: Colors.white.withOpacity(0.5),
+          bufferedColor: Colors.white.withValues(alpha: 0.5),
         ),
         placeholder: Center(
           child: CircularProgressIndicator(color: AppColors.primaryColor),

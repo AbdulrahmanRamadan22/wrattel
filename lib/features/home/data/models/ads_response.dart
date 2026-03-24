@@ -19,8 +19,37 @@ class AdsData {
   @JsonKey(name: 'current_page')
   final int? currentPage;
   final List<AdModel>? data;
+  @JsonKey(name: 'first_page_url')
+  final String? firstPageUrl;
+  final int? from;
+  @JsonKey(name: 'last_page')
+  final int? lastPage;
+  @JsonKey(name: 'last_page_url')
+  final String? lastPageUrl;
+  @JsonKey(name: 'next_page_url')
+  final String? nextPageUrl;
+  final String? path;
+  @JsonKey(name: 'per_page')
+  final int? perPage;
+  @JsonKey(name: 'prev_page_url')
+  final String? prevPageUrl;
+  final int? to;
+  final int? total;
 
-  AdsData({this.currentPage, this.data});
+  AdsData({
+    this.currentPage,
+    this.data,
+    this.firstPageUrl,
+    this.from,
+    this.lastPage,
+    this.lastPageUrl,
+    this.nextPageUrl,
+    this.path,
+    this.perPage,
+    this.prevPageUrl,
+    this.to,
+    this.total,
+  });
 
   factory AdsData.fromJson(Map<String, dynamic> json) =>
       _$AdsDataFromJson(json);
@@ -29,35 +58,16 @@ class AdsData {
 @JsonSerializable()
 class AdModel {
   final int? id;
-  final String? title;
-  final String? subtitle;
-  @JsonKey(name: 'bg_color')
-  final String? bgColor;
   @JsonKey(name: 'image_url')
   final String? imageUrl;
-  final CouponModel? coupon;
+  final String? link;
 
   AdModel({
     this.id,
-    this.title,
-    this.subtitle,
-    this.bgColor,
     this.imageUrl,
-    this.coupon,
+    this.link,
   });
 
   factory AdModel.fromJson(Map<String, dynamic> json) =>
       _$AdModelFromJson(json);
-}
-
-@JsonSerializable()
-class CouponModel {
-  final int? id;
-  final String? code;
-  final int? percent;
-
-  CouponModel({this.id, this.code, this.percent});
-
-  factory CouponModel.fromJson(Map<String, dynamic> json) =>
-      _$CouponModelFromJson(json);
 }

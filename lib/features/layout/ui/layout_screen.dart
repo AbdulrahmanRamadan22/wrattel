@@ -116,7 +116,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
       }
     } else if (index == 4) {
       final callsCubit = getIt<CallsCubit>();
-      if (callsCubit.allCalls.isEmpty) {
+      if (callsCubit.allSessions.isEmpty) {
         callsCubit.getCalls(isRefresh: true);
       }
     }

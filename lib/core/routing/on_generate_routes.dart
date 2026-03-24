@@ -21,8 +21,9 @@ import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import '../../features/auth/ui/screens/change_password_screen.dart';
 import '../../features/auth/ui/screens/register_otp_screen.dart';
 import '../../features/about/about_screen.dart';
-import '../../features/terms/terms_agreement_screen.dart';
 import '../../features/terms/terms_screen.dart';
+import '../../features/terms/terms_agreement_screen.dart';
+import '../../features/privacy/privacy_policy_screen.dart';
 import '../../features/booking/ui/booking_history_screen.dart';
 import '../../features/home/data/models/join_session_response.dart';
 import '../../features/home/logic/home_cubit.dart';
@@ -36,6 +37,7 @@ import '../../features/mybalance/ui/balance_screen.dart';
 import '../../features/gifting/ui/create_gifting_screen.dart';
 import '../../core/widgets/video_player_screen.dart';
 import '../../features/layout/ui/contact_us_screen.dart';
+import '../../features/home/ui/educational_tracks_screen.dart';
 import '../../features/notifications/ui/notifications_screen.dart';
 import '../../features/notifications/logic/notifications_cubit.dart';
 
@@ -214,6 +216,15 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       return MaterialPageRoute(builder: (_) => const TermsScreen());
     case RoutesName.termsAgreementScreen:
       return MaterialPageRoute(builder: (_) => const TermsAgreementScreen());
+    case RoutesName.privacyPolicyScreen:
+      return MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen());
+    case RoutesName.educationalTracksScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<HomeCubit>(),
+          child: const EducationalTracksScreen(),
+        ),
+      );
     default:
       return null;
   }

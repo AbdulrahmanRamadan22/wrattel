@@ -26,42 +26,41 @@ AdsData _$AdsDataFromJson(Map<String, dynamic> json) => AdsData(
   data: (json['data'] as List<dynamic>?)
       ?.map((e) => AdModel.fromJson(e as Map<String, dynamic>))
       .toList(),
+  firstPageUrl: json['first_page_url'] as String?,
+  from: (json['from'] as num?)?.toInt(),
+  lastPage: (json['last_page'] as num?)?.toInt(),
+  lastPageUrl: json['last_page_url'] as String?,
+  nextPageUrl: json['next_page_url'] as String?,
+  path: json['path'] as String?,
+  perPage: (json['per_page'] as num?)?.toInt(),
+  prevPageUrl: json['prev_page_url'] as String?,
+  to: (json['to'] as num?)?.toInt(),
+  total: (json['total'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$AdsDataToJson(AdsData instance) => <String, dynamic>{
   'current_page': instance.currentPage,
   'data': instance.data,
+  'first_page_url': instance.firstPageUrl,
+  'from': instance.from,
+  'last_page': instance.lastPage,
+  'last_page_url': instance.lastPageUrl,
+  'next_page_url': instance.nextPageUrl,
+  'path': instance.path,
+  'per_page': instance.perPage,
+  'prev_page_url': instance.prevPageUrl,
+  'to': instance.to,
+  'total': instance.total,
 };
 
 AdModel _$AdModelFromJson(Map<String, dynamic> json) => AdModel(
   id: (json['id'] as num?)?.toInt(),
-  title: json['title'] as String?,
-  subtitle: json['subtitle'] as String?,
-  bgColor: json['bg_color'] as String?,
   imageUrl: json['image_url'] as String?,
-  coupon: json['coupon'] == null
-      ? null
-      : CouponModel.fromJson(json['coupon'] as Map<String, dynamic>),
+  link: json['link'] as String?,
 );
 
 Map<String, dynamic> _$AdModelToJson(AdModel instance) => <String, dynamic>{
   'id': instance.id,
-  'title': instance.title,
-  'subtitle': instance.subtitle,
-  'bg_color': instance.bgColor,
   'image_url': instance.imageUrl,
-  'coupon': instance.coupon,
+  'link': instance.link,
 };
-
-CouponModel _$CouponModelFromJson(Map<String, dynamic> json) => CouponModel(
-  id: (json['id'] as num?)?.toInt(),
-  code: json['code'] as String?,
-  percent: (json['percent'] as num?)?.toInt(),
-);
-
-Map<String, dynamic> _$CouponModelToJson(CouponModel instance) =>
-    <String, dynamic>{
-      'id': instance.id,
-      'code': instance.code,
-      'percent': instance.percent,
-    };

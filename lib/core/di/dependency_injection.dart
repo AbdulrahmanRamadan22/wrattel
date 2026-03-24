@@ -80,7 +80,7 @@ Future<void> setupGetIt() async {
 
   // calls
   getIt.registerLazySingleton<CallsRepo>(() => CallsRepo(getIt()));
-  getIt.registerLazySingleton<CallsCubit>(() => CallsCubit(getIt()));
+  getIt.registerLazySingleton<CallsCubit>(() => CallsCubit(getIt(), getIt(), getIt()));
 
   // notifications
   getIt.registerLazySingleton<NotificationsRepo>(() => NotificationsRepo(getIt()));

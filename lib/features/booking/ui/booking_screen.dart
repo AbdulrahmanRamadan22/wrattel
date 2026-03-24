@@ -236,7 +236,7 @@ class _BookingScreenState extends State<BookingScreen> with AutomaticKeepAliveCl
                       'yyyy-MM-dd',
                     ).format(_selectedDate!);
                     bookings = bookings
-                        .where((b) => b.date == dateStr)
+                        .where((b) => b.slotDetails?.date == dateStr)
                         .toList();
                   }
 
@@ -275,11 +275,11 @@ class _BookingScreenState extends State<BookingScreen> with AutomaticKeepAliveCl
                               return _SessionCard(
                                 session: session,
                                 formattedTime: _formatTo12Hour(
-                                  session.startTime,
+                                  session.slotDetails?.startTime,
                                 ),
                                 fullTimeRange: _formatFullTimeRange(
-                                  session.startTime,
-                                  session.endTime,
+                                  session.slotDetails?.startTime,
+                                  session.slotDetails?.endTime,
                                 ),
                               );
                             },
@@ -634,10 +634,10 @@ class _SessionCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (session.date != null) ...[
+                  if (session.slotDetails?.date != null) ...[
                     SizedBox(height: 2.h),
                     Text(
-                      session.date!,
+                      session.slotDetails!.date!,
                       style: TextStyle(
                         fontSize: 9.sp,
                         fontWeight: FontWeight.bold,
@@ -872,12 +872,12 @@ void _showBookingDetails(
   String fullTimeRange,
 ) {
   bool canCancel = false;
-  if (session.date != null &&
-      session.startTime != null &&
+  if (session.slotDetails?.date != null &&
+      session.slotDetails?.startTime != null &&
       session.status == 'scheduled') {
     try {
-      final parts = session.startTime!.split(':');
-      final dateParts = session.date!.split('-');
+      final parts = session.slotDetails!.startTime!.split(':');
+      final dateParts = session.slotDetails!.date!.split('-');
       if (parts.length >= 2 && dateParts.length == 3) {
         final sessionDateTime = DateTime(
           int.parse(dateParts[0]),
@@ -1020,7 +1020,7 @@ void _showBookingDetails(
                           child: _DetailSmallCard(
                             icon: Icons.calendar_today_rounded,
                             label: 'التاريخ',
-                            value: session.date ?? '',
+                            value: session.slotDetails?.date ?? '',
                             color: const Color(0xFF6366F1),
                           ),
                         ),
@@ -1298,7 +1298,7 @@ void _showCancelConfirmation(
                 onPressed: state is CancelBookingLoading
                     ? null
                     : () {
-                        final idToCancel = session.slotId ?? session.bookingId;
+                        final idToCancel = session.slotDetails?.id ?? session.bookingId;
                         if (idToCancel != null) {
                           bookingCubit.cancelBooking(idToCancel);
                         } else {
@@ -1578,54 +1578,6 @@ class _JoinButtonLargeDisabled extends StatelessWidget {
   }
 }
 
-class _JoinButtonSmall extends StatelessWidget {
-  final VoidCallback onPressed;
-  const _JoinButtonSmall({required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10.r),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryColor.withValues(alpha: 0.2),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryColor,
-          foregroundColor: Colors.white,
-          minimumSize: Size(120.w, 36.h),
-          padding: EdgeInsets.symmetric(horizontal: 12.w),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10.r),
-          ),
-          elevation: 0,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.videocam_rounded, size: 16.sp),
-            SizedBox(width: 8.w),
-            Text(
-              'دخول الجلسة',
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w900,
-                fontFamily: 'Cairo',
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _StatusBadgeSmall extends StatelessWidget {
   final String label;
@@ -1667,30 +1619,3 @@ class _StatusBadgeSmall extends StatelessWidget {
   }
 }
 
-class _MetaItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _MetaItem({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(
-          icon,
-          size: 14.sp,
-          color: AppColors.primaryColor.withValues(alpha: 0.4),
-        ),
-        SizedBox(width: 4.w),
-        Text(
-          label,
-          style: AppTextStyles.caption.copyWith(
-            fontSize: 12.sp,
-            color: const Color(0xFF9CA3AF),
-          ),
-        ),
-      ],
-    );
-  }
-}

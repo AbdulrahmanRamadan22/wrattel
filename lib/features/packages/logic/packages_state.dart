@@ -18,8 +18,7 @@ final class PackagesLoading extends PackagesState {
 
 final class PackagesSuccess extends PackagesState {
   final List<PackagePlan> packages;
-  final List<AdModel> ads;
-  const PackagesSuccess(this.packages, {this.ads = const []});
+  const PackagesSuccess(this.packages);
 }
 
 final class PackagesError extends PackagesState {

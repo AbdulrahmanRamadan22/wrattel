@@ -72,7 +72,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       }
     }
 
-    // Remove empty groups
     groups.removeWhere((key, value) => value.isEmpty);
     return groups;
   }
@@ -80,45 +79,79 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FBFA),
+      backgroundColor: const Color(0xFFF7F9F9),
       appBar: AppBar(
         title: Text(
           'الإشعارات',
           style: TextStyle(
             color: AppColors.textPrimaryColor,
-            fontWeight: FontWeight.bold,
-            fontSize: 20.sp,
+            fontWeight: FontWeight.w900,
+            fontSize: 22.sp,
             fontFamily: 'Cairo',
+            letterSpacing: -0.5,
           ),
         ),
         centerTitle: true,
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimaryColor, size: 20.sp),
-          onPressed: () => Navigator.pop(context),
+        toolbarHeight: 75.h,
+        leadingWidth: 70.w,
+        leading: Center(
+          child: Padding(
+            padding: EdgeInsets.only(right: 16.w),
+            child: InkWell(
+              onTap: () => Navigator.pop(context),
+              borderRadius: BorderRadius.circular(15.r),
+              child: Container(
+                width: 42.w,
+                height: 42.w,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14.r),
+                  border: Border.all(color: AppColors.borderColor.withValues(alpha: 0.5)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimaryColor, size: 18.sp),
+              ),
+            ),
+          ),
         ),
         actions: [
           BlocBuilder<NotificationsCubit, NotificationsState>(
-            builder: (context, state) {
-              final unreadCount = state is NotificationsSuccess ? state.unreadCount : 0;
+            builder: context.read<NotificationsCubit>().state is NotificationsSuccess ? (context, state) {
+              final unreadCount = (state as NotificationsSuccess).unreadCount;
               if (unreadCount == 0) return const SizedBox.shrink();
               
-              return TextButton(
-                onPressed: () => context.read<NotificationsCubit>().markAllAsRead(),
-                child: Text(
-                  'تحديد الكل كمقروء',
-                  style: TextStyle(
-                    color: AppColors.primaryColor,
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Cairo',
+              return Center(
+                child: Padding(
+                  padding: EdgeInsets.only(left: 16.w),
+                  child: TextButton(
+                    onPressed: () => context.read<NotificationsCubit>().markAllAsRead(),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                      backgroundColor: AppColors.primaryColor.withValues(alpha: 0.08),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                    ),
+                    child: Text(
+                      'تحديد كـل المقروء',
+                      style: TextStyle(
+                        color: AppColors.primaryColor,
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w900,
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
                   ),
                 ),
               );
-            },
+            } : (context, state) => const SizedBox.shrink(),
           ),
-          SizedBox(width: 8.w),
         ],
       ),
       body: BlocBuilder<NotificationsCubit, NotificationsState>(
@@ -133,9 +166,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               6,
               (index) => NotificationModel(
                 id: index.toString(),
-                title: 'جاري تحميل الإشعار...',
-                message: 'هذا النص تجريبي لمحتوى الإشعار الذي سيظهر قريباً.',
-                createdAt: 'منذ لحظات',
+                title: 'جاري جلب الإشعارات...',
+                message: 'تحميل البيانات بصورة آمنة وفائقة السرعة...',
+                createdAt: 'لحظات',
                 isRead: false,
                 type: 'test',
                 date: DateFormat('yyyy-MM-dd').format(DateTime.now()),
@@ -161,12 +194,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               color: AppColors.primaryColor,
               child: ListView.builder(
                 controller: _scrollController,
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
                 itemCount: groupKeys.length + (state is NotificationsSuccess && state.hasMore ? 1 : 0),
                 itemBuilder: (context, groupIndex) {
                   if (groupIndex >= groupKeys.length) {
                     return Padding(
-                      padding: EdgeInsets.symmetric(vertical: 20.h),
+                      padding: EdgeInsets.symmetric(vertical: 30.h),
                       child: const Center(child: CircularProgressIndicator()),
                     );
                   }
@@ -178,15 +211,32 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
-                        padding: EdgeInsets.only(top: 20.h, bottom: 12.h, right: 4.w),
-                        child: Text(
-                          groupName,
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimaryColor.withOpacity(0.6),
-                            fontFamily: 'Cairo',
-                          ),
+                        padding: EdgeInsets.only(top: 25.h, bottom: 15.h, right: 4.w),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 3.5.w,
+                              height: 16.h,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [AppColors.primaryColor, AppColors.primaryColor.withValues(alpha: 0.3)],
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            SizedBox(width: 10.w),
+                            Text(
+                              groupName,
+                              style: TextStyle(
+                                fontSize: 13.5.sp,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.textPrimaryColor,
+                                fontFamily: 'Cairo',
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       ...groupItems.map((notification) => _buildNotificationCard(notification)),
@@ -205,135 +255,168 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final bool isRead = notification.isRead ?? false;
     final color = _getNotificationColor(notification.type);
     
-    return Padding(
-      padding: EdgeInsets.only(bottom: 12.h),
-      child: InkWell(
-        onTap: () {
-          if (!isRead && notification.id != null) {
-            context.read<NotificationsCubit>().markAsRead(notification.id!);
-          }
-          // Handle specific navigation if needed
-        },
-        borderRadius: BorderRadius.circular(16.r),
-        child: Container(
-          decoration: BoxDecoration(
-            color: isRead ? Colors.white : Colors.white,
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(
-              color: isRead ? Colors.transparent : AppColors.primaryColor.withOpacity(0.1),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(isRead ? 0.03 : 0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
+    return Container(
+      margin: EdgeInsets.only(bottom: 18.h),
+      decoration: BoxDecoration(
+        color: isRead ? Colors.white : const Color(0xFFF3FAF8),
+        borderRadius: BorderRadius.circular(22.r),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: isRead ? 0.02 : 0.06),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
-          child: IntrinsicHeight(
+          if (!isRead)
+            BoxShadow(
+              color: AppColors.primaryColor.withValues(alpha: 0.03),
+              blurRadius: 30,
+              offset: const Offset(0, 12),
+            ),
+        ],
+        border: Border.all(
+          color: isRead ? AppColors.borderColor.withValues(alpha: 0.5) : color.withValues(alpha: 0.2),
+          width: 1.5,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22.r),
+        child: InkWell(
+          onTap: () {
+            if (!isRead && notification.id != null) {
+              context.read<NotificationsCubit>().markAsRead(notification.id!);
+            }
+          },
+          child: Padding(
+            padding: EdgeInsets.all(18.w),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Status indicator line
+                // Glassmorphism Icon Container
                 Container(
-                  width: 4.w,
+                  width: 56.w,
+                  height: 56.w,
                   decoration: BoxDecoration(
-                    color: isRead ? Colors.grey.shade300 : color,
-                    borderRadius: BorderRadius.only(
-                      topRight: Radius.circular(16.r),
-                      bottomRight: Radius.circular(16.r),
+                    gradient: LinearGradient(
+                      colors: [color.withValues(alpha: 0.2), color.withValues(alpha: 0.05)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(18.r),
+                    border: Border.all(color: color.withValues(alpha: 0.1)),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      _getNotificationIcon(notification.type),
+                      color: color,
+                      size: 26.sp,
                     ),
                   ),
                 ),
+                SizedBox(width: 16.w),
                 Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.all(16.w),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Icon
-                        Container(
-                          width: 44.w,
-                          height: 44.w,
-                          decoration: BoxDecoration(
-                            color: color.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                          child: Icon(
-                            _getNotificationIcon(notification.type),
-                            color: color,
-                            size: 22.sp,
-                          ),
-                        ),
-                        SizedBox(width: 12.w),
-                        // Text Content
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      notification.title ?? '',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 14.sp,
-                                        fontWeight: isRead ? FontWeight.w600 : FontWeight.bold,
-                                        color: AppColors.textPrimaryColor,
-                                        fontFamily: 'Cairo',
-                                      ),
-                                    ),
-                                  ),
-                                  if (!isRead)
-                                    Container(
-                                      width: 6.w,
-                                      height: 6.w,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.primaryColor,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              notification.title ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14.5.sp,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.textPrimaryColor,
+                                fontFamily: 'Cairo',
+                                height: 1.2,
+                                letterSpacing: -0.2,
                               ),
-                              SizedBox(height: 4.h),
-                              Text(
-                                notification.message ?? '',
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  color: AppColors.textSecondaryColor,
-                                  height: 1.4,
-                                  fontFamily: 'Cairo',
+                            ),
+                          ),
+                          if (!isRead)
+                            Container(
+                              width: 10.w,
+                              height: 10.w,
+                              decoration: BoxDecoration(
+                                gradient: RadialGradient(
+                                  colors: [color, color.withValues(alpha: 0.5)],
                                 ),
-                              ),
-                              SizedBox(height: 12.h),
-                              Row(
-                                children: [
-                                  Icon(Icons.access_time_rounded, size: 12.sp, color: Colors.grey.shade400),
-                                  SizedBox(width: 4.w),
-                                  Text(
-                                    '${notification.time ?? ""} ${notification.createdAt ?? ""}',
-                                    style: TextStyle(
-                                      fontSize: 10.sp,
-                                      color: Colors.grey.shade500,
-                                      fontFamily: 'Cairo',
-                                    ),
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: color.withValues(alpha: 0.4),
+                                    blurRadius: 8,
+                                    spreadRadius: 2,
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
+                            ),
+                        ],
+                      ),
+                      SizedBox(height: 8.h),
+                      Text(
+                        notification.message ?? '',
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          color: isRead ? AppColors.textSecondaryColor : AppColors.textPrimaryColor,
+                          height: 1.5,
+                          fontFamily: 'Cairo',
+                          fontWeight: isRead ? FontWeight.w500 : FontWeight.w600,
                         ),
-                      ],
-                    ),
+                      ),
+                      SizedBox(height: 16.h),
+                      Row(
+                        children: [
+                          _buildTimeTag(Icons.calendar_today_rounded, notification.date ?? ''),
+                          SizedBox(width: 10.w),
+                          _buildTimeTag(Icons.access_time_filled_rounded, notification.time ?? ''),
+                          const Spacer(),
+                          Text(
+                            notification.createdAt ?? '',
+                            style: TextStyle(
+                              fontSize: 10.sp,
+                              color: color.withValues(alpha: 0.7),
+                              fontWeight: FontWeight.w900,
+                              fontFamily: 'Cairo',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildTimeTag(IconData icon, String text) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+      decoration: BoxDecoration(
+        color: Colors.grey.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(8.r),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 10.sp, color: Colors.grey.shade500),
+          SizedBox(width: 4.w),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 10.sp,
+              color: Colors.grey.shade600,
+              fontFamily: 'Cairo',
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -346,37 +429,44 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 140.w,
-              height: 140.w,
+              width: 180.w,
+              height: 180.w,
               decoration: BoxDecoration(
-                color: AppColors.primaryColor.withOpacity(0.05),
-                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.primaryColor.withValues(alpha: 0.1),
+                    AppColors.primaryColor.withValues(alpha: 0.0),
+                  ],
+                ),
               ),
-              child: Icon(
-                Icons.notifications_none_rounded,
-                size: 70.sp,
-                color: AppColors.primaryColor.withOpacity(0.3),
+              child: Center(
+                child: Icon(
+                  Icons.notifications_none_outlined,
+                  size: 80.sp,
+                  color: AppColors.primaryColor.withValues(alpha: 0.3),
+                ),
               ),
             ),
-            SizedBox(height: 32.h),
+            SizedBox(height: 30.h),
             Text(
-              'لا توجد إشعارات حالياً',
+              'لا توجد تنبيهات جديدة',
               style: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.bold,
+                fontSize: 22.sp,
+                fontWeight: FontWeight.w900,
                 color: AppColors.textPrimaryColor,
                 fontFamily: 'Cairo',
               ),
             ),
-            SizedBox(height: 12.h),
+            SizedBox(height: 15.h),
             Text(
-              'عندما تصلك إشعارات جديدة ستجدها هنا لتذكيرك بكل ما هو مهم.',
+              'صندوق الوارد الخاص بك فارغ تماماً في الوقت الحالي. سنقوم بإعلامك فور وصول أي تحديث مهم.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14.sp,
+                fontSize: 14.5.sp,
                 color: AppColors.textSecondaryColor,
                 fontFamily: 'Cairo',
-                height: 1.5,
+                height: 1.6,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -388,30 +478,66 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget _buildErrorState(String error) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(24.w),
+        padding: EdgeInsets.all(32.w),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline_rounded, size: 60.sp, color: Colors.red.shade300),
-            SizedBox(height: 16.h),
+            Container(
+              padding: EdgeInsets.all(25.w),
+              decoration: BoxDecoration(
+                color: Colors.red.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.wifi_off_rounded, size: 55.sp, color: Colors.red.shade400),
+            ),
+            SizedBox(height: 25.h),
             Text(
-              error,
-              textAlign: TextAlign.center,
+              'حدث خطأ في الاتصال',
               style: TextStyle(
-                fontSize: 16.sp,
+                fontSize: 20.sp,
+                fontWeight: FontWeight.w900,
                 color: AppColors.textPrimaryColor,
                 fontFamily: 'Cairo',
               ),
             ),
-            SizedBox(height: 24.h),
-            ElevatedButton(
-              onPressed: () => context.read<NotificationsCubit>().getNotifications(isRefresh: true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryColor,
-                padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 12.h),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+            SizedBox(height: 10.h),
+            Text(
+              error,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14.sp,
+                color: AppColors.textSecondaryColor,
+                fontFamily: 'Cairo',
+                fontWeight: FontWeight.w500,
               ),
-              child: const Text('إعادة المحاولة', style: TextStyle(color: Colors.white, fontFamily: 'Cairo', fontWeight: FontWeight.bold)),
+            ),
+            SizedBox(height: 35.h),
+            InkWell(
+              onTap: () => context.read<NotificationsCubit>().getNotifications(isRefresh: true),
+              borderRadius: BorderRadius.circular(18.r),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 15.h),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryColor,
+                  borderRadius: BorderRadius.circular(18.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primaryColor.withValues(alpha: 0.3),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  'إعادة المحاولة',
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontFamily: 'Cairo',
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -426,24 +552,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case 'teacher_started_session':
         return Icons.videocam_rounded;
       case 'session_reminder':
-        return Icons.notifications_active_rounded;
+        return Icons.auto_awesome_rounded;
       case 'payment_success':
-        return Icons.account_balance_wallet_rounded;
+        return Icons.verified_user_rounded;
+      case 'admin_broadcast':
+        return Icons.campaign_rounded;
       default:
-        return Icons.notifications_rounded;
+        return Icons.notifications_active_rounded;
     }
   }
 
   Color _getNotificationColor(String? type) {
     switch (type) {
       case 'teacher_cancelled_slot':
-        return const Color(0xFFF44336);
+        return const Color(0xFFF43F5E); // Modern Rose
       case 'teacher_started_session':
         return AppColors.primaryColor;
       case 'session_reminder':
-        return const Color(0xFFFF9800);
+        return const Color(0xFFF59E0B); // Amber
       case 'payment_success':
-        return const Color(0xFF4CAF50);
+        return const Color(0xFF10B981); // Emerald
+      case 'admin_broadcast':
+        return const Color(0xFF6366F1); // Indigo
       default:
         return AppColors.primaryColor;
     }

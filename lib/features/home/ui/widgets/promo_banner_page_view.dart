@@ -19,11 +19,11 @@ class PromoBannerPageView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final displayAds = ads.isEmpty
-        ? List.generate(3, (index) => AdModel(id: index, title: 'العرض الحصري', subtitle: 'احصل على خصم 50%'))
+        ? List.generate(3, (index) => AdModel(id: index))
         : ads;
 
     return SizedBox(
-      height: 120.h,
+      height: 160.h,
       child: PageView.builder(
         controller: controller,
         onPageChanged: onPageChanged,

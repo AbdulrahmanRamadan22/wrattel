@@ -7,6 +7,7 @@ import 'package:wrattel/core/theme/app_dimensions.dart';
 import 'package:wrattel/core/widgets/app_shimmer.dart';
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.dart';
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_state.dart';
+import '../../../core/routing/routes_name.dart';
 import '../logic/home_cubit.dart';
 import '../logic/home_state.dart';
 import '../data/models/available_sessions_response.dart';
@@ -175,7 +176,10 @@ class _HomeScreenState extends State<HomeScreen> {
               SectionHeader(
                 title: 'المسارات التعليمية',
                 actionText: 'عرض الكل',
-                onActionTap: () {},
+                onActionTap: () => Navigator.pushNamed(
+                  context,
+                  RoutesName.educationalTracksScreen,
+                ),
               ),
               const EducationalTracksList(),
               SectionHeader(

@@ -8,7 +8,6 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_shimmer.dart';
 import '../../logic/packages_cubit.dart';
 import '../../logic/packages_state.dart';
-import 'package_promo_banner.dart';
 import 'premium_package_card.dart';
 
 /// Main scrollable body of the packages screen.
@@ -44,13 +43,6 @@ class PackagesBody extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (state is PackagesSuccess && state.ads.isNotEmpty)
-                  Column(
-                    children: [
-                      PackagePromoBanner(ads: state.ads),
-                      SizedBox(height: 20.h),
-                    ],
-                  ),
                 const SectionHeaderPackages(),
                 SizedBox(height: 20.h),
                 ListView.builder(
