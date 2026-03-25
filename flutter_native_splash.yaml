@@ -1,14 +1,18 @@
 flutter_native_splash:
-  # This sets the background color of the splash screen.
-  color: "#1C9C85" # Emerald Green (App Primary Color)
+  
 
-  # Use the original app logo provided in assets
-  image: assets/images/app_logo.png 
+  image: assets/images/splash_logo.png
+  image_dark: assets/images/splash_logo.png
+  color: "#1C9C85"
+  color_dark: "#1C9C85"
+  branding: assets/images/splash_branding.png
+  branding_dark: assets/images/splash_branding.png
 
-  # Enables full screen mode (hides the status bar and navigation bar during splash).
-  fullscreen: true
-
-  # Android 12+ specific configuration
+  # fullscreen: true                # default false
   android_12:
+    image: assets/images/splash_logo_android12.png
+    image_dark: assets/images/splash_logo_android12.png
     color: "#1C9C85"
-    image: assets/images/app_logo.png
+    color_dark: "#1C9C85"
+    branding: assets/images/splash_branding.png
+    branding_dark: assets/images/splash_branding.png

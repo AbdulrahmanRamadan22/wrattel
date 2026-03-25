@@ -9,7 +9,6 @@ import 'package:wrattel/core/di/dependency_injection.dart';
 import 'package:wrattel/core/helpers/bloc_observer.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/wrattel_app.dart';
-
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'core/localization/localization_manager.dart';
 

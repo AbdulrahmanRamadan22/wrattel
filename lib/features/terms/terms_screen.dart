@@ -99,7 +99,7 @@ class TermsScreen extends StatelessWidget {
                   Icon(Icons.verified_user_rounded, color: AppColors.primaryColor.withValues(alpha: 0.3), size: 32.sp),
                   SizedBox(height: 12.h),
                   Text(
-                    'ورتل • Waratel App © 2026',
+                    'ورتل • Wartil App © 2026',
                     style: TextStyle(
                       color: AppColors.textSecondaryColor.withValues(alpha: 0.5),
                       fontSize: 12.sp,
