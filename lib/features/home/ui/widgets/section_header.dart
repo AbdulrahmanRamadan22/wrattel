@@ -17,30 +17,33 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimaryColor,
-          ),
-        ),
-        if (actionText != null)
-          GestureDetector(
-            onTap: onActionTap,
-            child: Text(
-              actionText!,
-              style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primaryColor,
-              ),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16.0.w, vertical: 8.0.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textPrimaryColor,
             ),
           ),
-      ],
+          if (actionText != null)
+            GestureDetector(
+              onTap: onActionTap,
+              child: Text(
+                actionText!,
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primaryColor,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

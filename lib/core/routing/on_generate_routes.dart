@@ -1,20 +1,206 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wrattel/core/di/dependency_injection.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
 
 import '../../features/educational_tracks/ui/educational_tracks_screen.dart';
+import 'package:wrattel/features/auth/logic/auth_cubit.dart';
+import 'package:wrattel/features/auth/ui/screens/complete_profile_screen.dart';
+import 'package:wrattel/features/auth/ui/screens/forgot_password_otp_screen.dart';
+import 'package:wrattel/features/auth/ui/screens/forgot_password_screen.dart';
+import 'package:wrattel/features/auth/ui/screens/login_screen.dart';
+import 'package:wrattel/features/auth/ui/screens/register_email_screen.dart';
+import 'package:wrattel/features/auth/ui/screens/reset_password_screen.dart';
+import 'package:wrattel/features/layout/ui/settings_screen.dart';
+import 'package:wrattel/features/profile/ui/profile_screen.dart';
+import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
+import 'package:wrattel/features/booking/logic/booking_cubit.dart';
+import 'package:wrattel/features/teacher/logic/teacher_rating_cubit.dart';
+import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
+import 'package:wrattel/features/teacher/ui/teacher_profile_screen.dart';
+import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
+import '../../features/auth/ui/screens/change_password_screen.dart';
+import '../../features/auth/ui/screens/register_otp_screen.dart';
+import '../../features/about/about_screen.dart';
+import '../../features/terms/terms_agreement_screen.dart';
+import '../../features/terms/terms_screen.dart';
+import '../../features/booking/ui/booking_history_screen.dart';
+import '../../features/home/data/models/join_session_response.dart';
+import '../../features/home/logic/home_cubit.dart';
 import '../../features/home/ui/home_screen.dart';
+import '../../features/home/ui/voice_session_screen.dart';
 import '../../features/layout/ui/layout_screen.dart';
+import '../../features/onboarding/ui/onboarding_screen.dart';
+import '../../features/packages/ui/packages_screen.dart';
+import '../../features/quran_recitation/logic/quran_recitation_cubit.dart';
+import '../../features/mybalance/ui/balance_screen.dart';
+import '../../features/gifting/ui/create_gifting_screen.dart';
+import '../../core/widgets/video_player_screen.dart';
 
 Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
+    case RoutesName.loginScreen:
+      return MaterialPageRoute(
+        builder: (_) =>
+            BlocProvider.value(value: getIt<AuthCubit>(), child: LoginScreen()),
+      );
+    case RoutesName.registerEmailScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: RegisterEmailScreen(),
+        ),
+      );
+    case RoutesName.registerOtpScreen:
+      final email = settings.arguments as String;
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: RegisterOtpScreen(email: email),
+        ),
+      );
+
+    case RoutesName.completeProfileScreen:
+      final email = settings.arguments as String;
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: CompleteProfileScreen(email: email),
+        ),
+      );
+
+    case RoutesName.forgotPasswordScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: const ForgotPasswordScreen(),
+        ),
+      );
+    case RoutesName.forgotPasswordOtpScreen:
+      final email = settings.arguments as String;
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: ForgotPasswordOtpScreen(email: email),
+        ),
+      );
+    case RoutesName.resetPasswordScreen:
+      final email = settings.arguments as String;
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: ResetPasswordScreen(email: email),
+        ),
+      );
+
+    case RoutesName.profileScreen:
+      return MaterialPageRoute(builder: (_) => const ProfileScreen());
+
+    case RoutesName.settingsScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: const SettingsScreen(),
+        ),
+      );
+    case RoutesName.changePasswordScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<AuthCubit>(),
+          child: const ChangePasswordScreen(),
+        ),
+      );
+
+    case RoutesName.packagesScreen:
+      return MaterialPageRoute(builder: (_) => const PackagesScreen());
+    case RoutesName.balanceScreen:
+      return MaterialPageRoute(builder: (_) => const BalanceScreen());
+    case RoutesName.createGiftCardScreen:
+      return MaterialPageRoute(builder: (_) => const CreateGiftCardScreen());
     case RoutesName.layoutScreen:
-      return MaterialPageRoute(builder: (_) => LayoutScreen());
+      final initialIndex = settings.arguments as int? ?? 0;
+      return MaterialPageRoute(
+        builder: (_) => LayoutScreen(initialIndex: initialIndex),
+      );
     case RoutesName.homeScreen:
       return MaterialPageRoute(builder: (_) => HomeScreen());
 
     case RoutesName.educationalTracksScreen:
       return MaterialPageRoute(builder: (_) => EducationalTracksScreen());
 
+    case RoutesName.teacherScreen:
+      return MaterialPageRoute(builder: (_) => TeachersScreen());
+    case RoutesName.teacherProfileScreen:
+      final args = settings.arguments as Map<String, dynamic>;
+      final teacherId = args['teacherId'] as int;
+      final initialTabIndex = args['initialTabIndex'] as int? ?? 0;
+      return MaterialPageRoute(
+        builder: (_) => MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: getIt<TeacherCubit>()),
+            BlocProvider.value(value: getIt<BookingCubit>()),
+            BlocProvider.value(value: getIt<HomeCubit>()),
+          ],
+          child: TeacherProfileScreen(
+            teacherId: teacherId,
+            initialTabIndex: initialTabIndex,
+          ),
+        ),
+      );
+    case RoutesName.onBoardingScreen:
+      return MaterialPageRoute(builder: (_) => OnboardingScreen());
+    case RoutesName.voiceSessionScreen:
+      final args = settings.arguments as Map<String, dynamic>;
+      final joinResponse = args['joinResponse'] as JoinSessionResponse;
+      final sessionId = args['sessionId'] as int;
+      final teacherId = args['teacherId'] as int?;
+      final teacherName = args['teacherName'] as String?;
+      final teacherAvatar = args['teacherAvatar'] as String?;
+      final targetType = args['targetType'] as String?;
+      final isVideo = args['isVideo'] as bool? ?? false;
+      final isPrivateCall = args['isPrivateCall'] as bool? ?? false;
+      return MaterialPageRoute(
+        builder: (_) => MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: getIt<HomeCubit>()),
+            BlocProvider.value(value: getIt<QuranRecitationCubit>()),
+            BlocProvider(create: (context) => getIt<TeacherRatingCubit>()),
+          ],
+          child: VoiceSessionScreen(
+            joinResponse: joinResponse,
+            sessionId: sessionId,
+            teacherId: teacherId,
+            teacherName: teacherName,
+            teacherAvatar: teacherAvatar,
+            targetType: targetType,
+            isVideo: isVideo,
+            isPrivateCall: isPrivateCall,
+          ),
+        ),
+      );
+    case RoutesName.bookingHistoryScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<BookingCubit>(),
+          child: const BookingHistoryScreen(),
+        ),
+      );
+    case RoutesName.videoPlayerScreen:
+      final args = settings.arguments as Map<String, dynamic>;
+      final videoUrl = args['videoUrl'] as String;
+      final title = args['title'] as String?;
+      return MaterialPageRoute(
+        builder: (_) => VideoPlayerScreen(
+          videoUrl: videoUrl,
+          title: title,
+        ),
+      );
+    case RoutesName.aboutScreen:
+      return MaterialPageRoute(builder: (_) => const AboutScreen());
+    case RoutesName.termsScreen:
+      return MaterialPageRoute(builder: (_) => const TermsScreen());
+    case RoutesName.termsAgreementScreen:
+      return MaterialPageRoute(builder: (_) => const TermsAgreementScreen());
     default:
       return null;
   }

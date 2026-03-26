@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+
+import '../../data/models/tracks_response.dart';
 
 class TrackItemCard extends StatelessWidget {
   const TrackItemCard({
     super.key,
-    required this.title,
+    required this.track,
     required this.icon,
     required this.bg,
     required this.iconColor,
   });
 
-  final String title;
+  final TrackModel track;
   final IconData icon;
   final Color bg;
   final Color iconColor;
@@ -19,8 +22,8 @@ class TrackItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 85.w,
-      height: 85.w,
-      padding: EdgeInsets.all(10.w),
+      height: 80.w,
+      padding: EdgeInsets.all(8.w),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [bg, bg.withValues(alpha: 0.8)],
@@ -38,11 +41,19 @@ class TrackItemCard extends StatelessWidget {
               color: Colors.white,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: iconColor, size: 18.sp),
+            child: track.iconUrl != null && track.iconUrl!.isNotEmpty
+                ? CachedNetworkImage(
+                    imageUrl: track.iconUrl!,
+                    width: 18.sp,
+                    height: 18.sp,
+                    placeholder: (context, url) => Icon(icon, color: iconColor, size: 18.sp),
+                    errorWidget: (context, url, error) => Icon(icon, color: iconColor, size: 18.sp),
+                  )
+                : Icon(icon, color: iconColor, size: 18.sp),
           ),
           SizedBox(height: 8.h),
           Text(
-            title,
+            track.name ?? '',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 9.sp,

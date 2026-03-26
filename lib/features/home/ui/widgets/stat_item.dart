@@ -28,15 +28,15 @@ class StatItem extends StatelessWidget {
       ), // Reduced vertical padding
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10.r), // Slightly smaller radius
-        border: Border.all(color: bg, width: 1.5),
+        borderRadius: BorderRadius.circular(12.r), // Slightly smaller radius
+        border: Border.all(color: bg, width: 2),
       ),
       child: Row(
         children: [
           Container(
             padding: EdgeInsets.all(5.w), // Smaller icon padding
             decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-            child: Icon(icon, color: color, size: 14.sp), // Smaller icon
+            child: Icon(icon, color: color, size: 12.sp), // Smaller icon
           ),
           SizedBox(width: 8.w),
           Column(

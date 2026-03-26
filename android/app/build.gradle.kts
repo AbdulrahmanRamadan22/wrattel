@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.example.wrattel"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -25,7 +25,7 @@ android {
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = 34
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -35,7 +35,22 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+    }
+
+    packagingOptions {
+        exclude("lib/*/libagora_ai_denoise_extension.so")
+        exclude("lib/*/libagora_spatial_audio_extension.so")
+        exclude("lib/*/libagora_clear_vision_extension.so")
+        exclude("lib/*/libagora_segmentation_extension.so")
+        exclude("lib/*/libagora_content_inspect_extension.so")
+        exclude("lib/*/libagora_screen_capture_extension.so")
+        exclude("lib/*/libagora_beauty_extension.so")
+        exclude("lib/*/libagora_super_resolution_extension.so")
+        exclude("lib/*/libagora_face_detection_extension.so")
     }
 }
 

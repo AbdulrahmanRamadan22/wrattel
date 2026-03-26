@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/features/home/ui/widgets/next_session_card.dart';
@@ -7,12 +8,24 @@ import 'package:wrattel/features/layout/data/promo_banner_data.dart';
 import 'dart:async';
 import '../../../core/theme/app_colors.dart';
 import '../../educational_tracks/ui/educational_tracks_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wrattel/core/theme/app_colors.dart';
+import 'package:wrattel/core/theme/app_dimensions.dart';
+import 'package:wrattel/core/widgets/app_shimmer.dart';
+import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.dart';
+import 'package:wrattel/features/quran_recitation/logic/quran_recitation_state.dart';
+import '../logic/home_cubit.dart';
+import '../logic/home_state.dart';
+import '../data/models/available_sessions_response.dart';
 import 'widgets/educational_tracks_list.dart';
 import 'widgets/elite_teachers_list.dart';
+import 'widgets/next_session_card.dart';
+import 'widgets/promo_banner_page_view.dart';
+import 'widgets/section_header.dart';
 import 'widgets/live_maqra_card.dart';
 import 'widgets/page_indicator.dart';
+import 'widgets/student_stats.dart';
 
-/// Home screen displays student dashboard with sessions, banners, and educational content
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -21,21 +34,23 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // ==================== Constants ====================
   static const int _bannerCount = 3;
-  static const Duration _autoScrollInterval = Duration(seconds: 4);
+  static const Duration _autoScrollInterval = Duration(seconds: 10);
   static const Duration _pageAnimationDuration = Duration(milliseconds: 400);
 
-  // ==================== State ====================
   late final PageController _promoPageController;
-  int _currentPromoPage = 0;
   Timer? _autoScrollTimer;
+  int _currentPromoPage = 0;
+  late final HomeCubit _homeCubit;
 
-  // ==================== Lifecycle ====================
   @override
   void initState() {
     super.initState();
-    _promoPageController = PageController();
+    _homeCubit = context.read<HomeCubit>();
+    _promoPageController = PageController(
+      viewportFraction: 1.0,
+      initialPage: 300,
+    );
     _startAutoScroll();
   }
 
@@ -118,24 +133,25 @@ class _HomeScreenState extends State<HomeScreen> {
   void _startAutoScroll() {
     _autoScrollTimer = Timer.periodic(_autoScrollInterval, (_) {
       if (!_promoPageController.hasClients) return;
-
-      final nextPage = (_currentPromoPage + 1) % _bannerCount;
-      _promoPageController.animateToPage(
-        nextPage,
+      // Animate to next page in the infinite scroll
+      _promoPageController.nextPage(
         duration: _pageAnimationDuration,
         curve: Curves.easeInOut,
       );
     });
   }
 
-  /// Handles promotional page changes
-  void _onPromoPageChanged(int index) {
-    setState(() => _currentPromoPage = index);
-  }
+  void _onPromoPageChanged(int index) =>
+      setState(() => _currentPromoPage = index % _bannerCount);
 
-  /// Handles pull-to-refresh action
   Future<void> _handleRefresh() async {
-    await Future.delayed(const Duration(seconds: 1));
+    await Future.wait([
+      context.read<QuranRecitationCubit>().getSessions(isRefresh: true),
+      _homeCubit.getAds(),
+      _homeCubit.getTracks(),
+      _homeCubit.getUserPackages(),
+      _homeCubit.getFeaturedTeachers(),
+    ]);
     if (mounted) setState(() {});
   }
 
@@ -144,11 +160,117 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const EducationalTracksScreen()),
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: RefreshIndicator(
+        onRefresh: _handleRefresh,
+        color: AppColors.primaryColor,
+        backgroundColor: Colors.white,
+        child: MultiBlocListener(
+          listeners: [
+            BlocListener<HomeCubit, HomeState>(
+              listener: (context, state) {
+                // Home specific listeners if any
+              },
+            ),
+          ],
+          child: BlocBuilder<QuranRecitationCubit, QuranRecitationState>(
+            builder: (context, quranState) {
+              return BlocBuilder<HomeCubit, HomeState>(
+                builder: (context, state) {
+                  final quranCubit = context.read<QuranRecitationCubit>();
+                  final bool isInitialLoading =
+                      !_homeCubit.isHomeDataLoaded || !quranCubit.isLoaded;
+
+                  final bool isAnyLoading =
+                      state is GetAdsLoading ||
+                      state is GetTracksLoading ||
+                      state is GetUserPackagesLoading ||
+                      isInitialLoading;
+
+                  return AppShimmer(
+                    isLoading: isAnyLoading,
+                    child: _buildHomeScreenContent(
+                      quranCubit.sessions,
+                      state,
+                      isAnyLoading,
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 
-  /// Navigates to all elite teachers screen
-  void _navigateToAllTeachers() {
-    // TODO: Implement navigation
+  Widget _buildHomeScreenContent(
+    List<SessionModel> sessions,
+    HomeState state,
+    bool isAnyLoading,
+  ) {
+    return CustomScrollView(
+      key: const PageStorageKey<String>('home_scroll'),
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      slivers: [
+        // Top Section: Stats & Session (with 16 padding)
+        SliverList.list(
+          children: [
+            const StudentStats(),
+
+            NextSessionCard(
+              session: _homeCubit.nextSession,
+              isLoading: isAnyLoading && _homeCubit.nextSession == null,
+              onJoin: () {
+                if (_homeCubit.nextSession?.callDetails?.id != null) {
+                  // Navigate to call session or perform join action
+                }
+              },
+            ),
+          ],
+        ),
+
+        // Banner Section: Full width to permit professional "peek" carousel
+        SliverToBoxAdapter(
+          child: PromoBannerPageView(
+            controller: _promoPageController,
+            onPageChanged: _onPromoPageChanged,
+            ads: _homeCubit.ads,
+          ),
+        ),
+
+        // Bottom Section: Indicators & Rest of page (with 16 padding)
+        SliverPadding(
+          padding: EdgeInsets.symmetric(vertical: AppDimensions.paddingS.h),
+          sliver: SliverList.list(
+            children: [
+              Center(child: PageIndicator(currentPromoPage: _currentPromoPage)),
+              // SizedBox(height: 16.h),
+              const LiveMaqraCard(),
+              SizedBox(height: 8.h),
+              SectionHeader(
+                title: 'المسارات التعليمية',
+                actionText: 'عرض الكل',
+                onActionTap: () {},
+              ),
+              const EducationalTracksList(),
+              SectionHeader(
+                title: 'المعلمون المتميزون',
+                actionText: 'عرض الكل',
+                onActionTap: (){}
+                //  => Navigator.pushNamed(context, RoutesName.teacher),
+              ),
+              EliteTeachersList(teachers: _homeCubit.featuredTeachers),
+              SizedBox(height: 24.h),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }

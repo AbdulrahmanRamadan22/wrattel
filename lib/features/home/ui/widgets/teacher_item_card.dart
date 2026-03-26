@@ -1,161 +1,129 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-
+import 'package:wrattel/core/routing/routes_name.dart';
+import 'package:wrattel/core/theme/app_text_styles.dart';
+import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_rating_badge.dart';
+import '../../../../core/widgets/custom_avatar.dart';
+import '../../../../core/widgets/status_dot.dart';
 
 class TeacherItemCard extends StatelessWidget {
   const TeacherItemCard({
     super.key,
-    required this.name,
-    required this.status,
-    required this.rating,
+    required this.teacher,
+    this.onBookTap,
   });
 
-  final String name;
-  final String status;
-  final double rating;
+  final TeacherModelPublic teacher;
+  final VoidCallback? onBookTap;
+
+  bool get _isAvailable => teacher.isOnline ?? false;
+  String get _displayStatus {
+    if (teacher.specialties != null && teacher.specialties!.isNotEmpty) {
+      return teacher.specialties!.first.name ?? '';
+    }
+    return teacher.qualification ?? '';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final isAvailable = status.contains('متاح');
-    return Container(
-      width: 220.w,
-      margin: EdgeInsets.only(left: 12.w),
-      padding: EdgeInsets.all(8.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24.r), // More rounded
-        border: Border.all(color: Colors.grey.withValues(alpha: 0.1)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Avatar
-          Stack(
-            children: [
-              Container(
-                width: 55.w,
-                height: 55.w,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.primaryColor.withValues(alpha: 0.2),
-                    width: 2,
-                  ),
-                ),
-                child: ClipOval(
-                  child: Image.asset(
-                    "assets/images/default_avatar.jpg",
-                    fit: BoxFit.cover,
-                    errorBuilder: (c, e, s) =>
-                        Icon(Icons.person, color: AppColors.primaryColor),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 2,
-                right: 2,
-                child: Container(
-                  width: 12.w,
-                  height: 12.w,
-                  decoration: BoxDecoration(
-                    color: isAvailable
-                        ? AppColors.successColor
-                        : AppColors.errorColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(width: 10.w),
-          // Info & Button Column
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
+    return InkWell(
+      onTap: () {
+        Navigator.pushNamed(
+          context,
+          RoutesName.teacherProfileScreen,
+          arguments: {
+            'teacherId': teacher.id,
+            'initialTabIndex': 0,
+          },
+        );
+      },
+      child: Container(
+        width: 220.w,
+        margin: EdgeInsets.only(left: 12.w),
+        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 8.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Stack(
               children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 11.sp,
-                    color: AppColors.textPrimaryColor,
-                  ),
+                CustomAvatar(
+                  radius: 22.r,
+                  imageUrl: teacher.photoUrl,
                 ),
-                SizedBox(height: 2.h),
-                Text(
-                  status.split('-')[0].trim(),
-                  style: TextStyle(
-                    fontSize: 10.sp,
-                    color: AppColors.textSecondaryColor,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(height: 6.h),
-                // Bottom Row: Rating & Book Button
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Rating
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.star_rounded,
-                          color: Colors.amber,
-                          size: 14.sp,
-                        ),
-                        SizedBox(width: 2.w),
-                        Text(
-                          rating.toString(),
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimaryColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                    // Small "Book" Button
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 14.w,
-                        vertical: 6.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryColor,
-                        borderRadius: BorderRadius.circular(
-                          20.r,
-                        ), // Rounded pill shape
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primaryColor.withValues(
-                              alpha: 0.2,
-                            ),
-                            blurRadius: 4,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        'حجز',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
+                Positioned(
+                  bottom: 2,
+                  right: 2,
+                  child: StatusDot(isAvailable: _isAvailable),
                 ),
               ],
             ),
-          ),
-        ],
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    teacher.name ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11.sp,
+                      height: 1.2,
+                      color: AppColors.textPrimaryColor,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    _displayStatus,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.sp,
+                      height: 1.2,
+                      color: AppColors.textSecondaryColor,
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      AppRatingBadge(rating: teacher.rating?.toDouble() ?? 0.0),
+                      AppButton(
+                        buttonText: 'حجز',
+                        onPressed: onBookTap ?? () {
+                          Navigator.pushNamed(
+                            context,
+                            RoutesName.teacherProfileScreen,
+                            arguments: {
+                              'teacherId': teacher.id,
+                              'initialTabIndex': 1,
+                            },
+                          );
+                        },
+                        textStyle: AppTextStyles.buttonSmall,
+                        buttonWidth: 40.w,
+                        buttonHeight: 28.h,
+                        borderRadius: 20,
+                        verticalPadding: 0,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

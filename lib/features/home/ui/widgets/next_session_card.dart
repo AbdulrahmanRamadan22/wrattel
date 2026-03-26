@@ -1,83 +1,152 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_shimmer.dart';
+import '../../../booking/data/models/booking_response.dart';
+import '../../../../core/routing/routes_name.dart';
 
 class NextSessionCard extends StatelessWidget {
   const NextSessionCard({
     super.key,
+    this.session,
+    this.onJoin,
+    this.isLoading = false,
   });
+
+  final BookingModel? session;
+  final VoidCallback? onJoin;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0D5C4D),
-        borderRadius: BorderRadius.circular(20.r),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Text on RIGHT (First in RTL)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'جلستك القادمة',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.8),
-                  fontSize: 11.sp,
+    if (!isLoading && session == null) return const SizedBox.shrink();
+
+    return AppShimmer(
+      isLoading: isLoading,
+      child: Container(
+        margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
+        decoration: BoxDecoration(
+          color: AppColors.primaryColorDark,
+          borderRadius: BorderRadius.circular(12.r),
+        ),
+        child: InkWell(
+          onTap: () {
+            if (session?.bookingId != null) {
+              Navigator.pushNamed(
+                context,
+                RoutesName.teacherProfileScreen,
+                arguments: {
+                  'teacherId': session!.teacher?.id,
+                  'initialTabIndex': 0,
+                },
+              );
+            }
+          },
+          borderRadius: BorderRadius.circular(12.r),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'جلستك القادمة',
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: Colors.white.withValues(alpha: 0.7),
+                            ),
+                          ),
+                          SizedBox(width: 8.w),
+                          Icon(
+                            Icons.calendar_month_outlined,
+                            size: 10.sp,
+                            color: Colors.white.withValues(alpha: 0.6),
+                          ),
+                          SizedBox(width: 4.w),
+                          Text(
+                            _formatDateTime(session?.date, session?.startTime),
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: Colors.white.withValues(alpha: 0.8),
+                              fontSize: 10.sp,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 6.h),
+                      Text(
+                        session?.teacher?.name ?? '',
+                        style: AppTextStyles.labelMedium.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15.sp,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              SizedBox(height: 4.h),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'الشيخ منصور علي',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13.sp,
-                    ),
+                SizedBox(width: 8.w),
+                AppButton(
+                  buttonText: 'دخول الآن',
+                  onPressed: (session?.callDetails?.canJoin ?? false) ? onJoin : null,
+                  backgroundColor: (session?.callDetails?.canJoin ?? false)
+                      ? Colors.white
+                      : Colors.grey.withValues(alpha: 0.3),
+                  borderColor: Colors.transparent,
+                  borderRadius: 12.r,
+                  buttonWidth: 90.w,
+                  buttonHeight: 38.h,
+                  verticalPadding: 0,
+                  textStyle: AppTextStyles.buttonMedium.copyWith(
+                    color: (session?.callDetails?.canJoin ?? false)
+                        ? AppColors.primaryColor
+                        : Colors.white38,
                   ),
-                  Text(
-                    ' | ',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.6),
-                      fontSize: 12.sp,
-                    ),
-                  ),
-                  Text(
-                    '12:30 م',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontSize: 12.sp,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          // Button on LEFT (Last in RTL)
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 10.h),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20.r),
-            ),
-            child: Text(
-              'دخول الآن',
-              style: TextStyle(
-                color: Color(0xFF0D5C4D),
-                fontWeight: FontWeight.bold,
-                fontSize: 12.sp,
-              ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
-}
 
+  String _formatDateTime(String? date, String? time) {
+    if (date == null || time == null) return '';
+    try {
+      // Input usually: 2026-03-07 and 04:30:00
+      final dateTime = DateTime.parse('$date $time');
+      final now = DateTime.now();
+
+      String dayStr;
+      if (dateTime.year == now.year &&
+          dateTime.month == now.month &&
+          dateTime.day == now.day) {
+        dayStr = 'اليوم';
+      } else if (dateTime.year == now.year &&
+          dateTime.month == now.month &&
+          dateTime.day == now.day + 1) {
+        dayStr = 'غداً';
+      } else {
+        dayStr = '${dateTime.day}/${dateTime.month}/${dateTime.year}';
+      }
+
+      // Format time safely
+      final hour = dateTime.hour > 12 ? dateTime.hour - 12 : (dateTime.hour == 0 ? 12 : dateTime.hour);
+      final period = dateTime.hour >= 12 ? 'م' : 'ص';
+      final minute = dateTime.minute.toString().padLeft(2, '0');
+
+      return '$dayStr في $hour:$minute $period';
+    } catch (e) {
+      return '$date $time';
+    }
+  }
+}

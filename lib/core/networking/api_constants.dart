@@ -1,0 +1,55 @@
+import 'package:wrattel/core/config/env_config.dart';
+
+class ApiConstant {
+  ApiConstant._();
+
+  // ── Base ───────────────────────────────────────────────────────────────────
+  static const String apiBaseUrl = EnvConfig.apiBaseUrl;
+  static const String storageBaseUrl = 'https://wartil.com/storage/';
+
+  // ── Auth ───────────────────────────────────────────────────────────────────
+  static const String sendOtp = 'student/register/send-otp';
+  static const String verifyOtp = 'student/register/check-otp';
+  static const String login = 'student/login';
+
+  static const String forgotPassword = 'student/forgot-password/send-otp';
+  static const String checkForgotPasswordOtp = 'student/forgot-password/check-otp';
+  static const String resetPassword = 'student/forgot-password/reset';
+
+  static const String completeRegister = 'student/register/complete';
+  static const String countries = 'student/countries';
+  static const String logout = 'student/logout';
+
+  // ── Account ────────────────────────────────────────────────────────────────
+  static const String changePassword = 'student/change-password';
+  static const String deleteAccount  = 'student/delete-account';
+
+  static const String packages  = 'student/packages';
+  static const String availableSessions  = 'student/sessions/available-sessions';
+  static const String joinSession  = 'student/sessions/{id}/join';
+  static const String leaveSession  = 'student/sessions/{id}/leave';
+  static const String sessionHistory  = 'student/sessions/history';
+  static const String ads = 'student/ads';
+  static const String tracks = 'student/tracks';
+  static const String teachers = 'student/teachers';
+  static const String teacherProfile = 'student/teachers/{id}';
+  static const String toggleFavorite = 'student/favorites/toggle';
+  static const String getFavorites = 'student/favorites';
+  static const String userPackages = 'student/user-packages';
+  static const String myBookings = 'student/my-bookings';
+  static const String teacherAvailableSlots = 'student/{id}/available-slots';
+  static const String bookSlot = 'student/book-slot';
+  static const String joinScheduledCall = 'student/bookings/join';
+  static const String startCall = 'student/call/start';
+  static const String endCall = 'student/call/{id}/end';
+   static const String featuredTeachers = 'student/featured';
+  static const String profile = 'student/profile';
+  static const String updateProfile = 'student/profile/update';
+  static const String wallet = 'student/wallet';
+  static const String transactions = '/student/wallet/transactions';
+  static const String applyCoupon = 'student/package/{id}/coupon';
+  static const String buyPackage = 'student/package/buy';
+  static const String buyGift = 'gifts/buy';
+  static const String rateTeacher = 'student/rate-teacher';
+  static const String cancelBooking = 'student/cancel-booking';
+}

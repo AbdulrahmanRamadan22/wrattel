@@ -6,13 +6,15 @@ import 'package:flutter/material.dart';
 class AppColors {
   // Prevent instantiation
   AppColors._();
- 
+
   // ==================== Primary Colors ====================
 
   /// Primary - Emerald Green (Main Brand)
-  static const Color primaryColor = Color(
-    0xFF1C9C85,
-  ); // Matches the bright green cards
+  static const Color primaryColor = Color(0xFF1C9C85);
+
+  static const Color primaryColorDark = Color(0xFF0D5C4D);
+
+  // Matches the bright green cards
 
   /// Secondary - Dark Blue/Grey (Contrast)
   static const Color secondaryColor = Color(0xFF4C4C6D);
@@ -21,7 +23,6 @@ class AppColors {
   static const Color accentColor = Color(0xFFFFB74D);
 
   // ==================== Specific Design Colors ====================
-
   /// Dark Green for "Next Session" card
   static const Color darkGreen = Color(0xFF064E3B);
 

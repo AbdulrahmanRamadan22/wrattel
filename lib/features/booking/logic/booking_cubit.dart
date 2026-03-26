@@ -1,0 +1,109 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wrattel/core/networking/api_result.dart';
+import '../data/repo/booking_repo.dart';
+import 'booking_state.dart';
+
+class BookingCubit extends Cubit<BookingState> {
+  final BookingRepo _bookingRepo;
+
+  BookingCubit(this._bookingRepo) : super(BookingInitial());
+
+  bool isLoaded = false;
+
+  Future<void> getBookings({bool isRefresh = false}) async {
+    if (isRefresh) {
+      emit(BookingLoading());
+    }
+
+    final result = await _bookingRepo.getMyBookings();
+
+    switch (result) {
+      case Success(:final data):
+        final upcoming = data.data?.upcoming ?? [];
+        final history = data.data?.history ?? [];
+        final allBookings = [...upcoming, ...history];
+        
+        isLoaded = true;
+        emit(BookingSuccess(
+          bookings: allBookings,
+        ));
+      case Failure(:final error):
+        emit(BookingError(error));
+    }
+  }
+
+  Future<void> getTeacherAvailableSlots({
+    required int teacherId,
+    int page = 1,
+  }) async {
+    emit(TeacherSlotsLoading());
+
+    final result = await _bookingRepo.getTeacherAvailableSlots(
+      teacherId: teacherId,
+      page: page,
+    );
+
+    switch (result) {
+      case Success(:final data):
+        emit(TeacherSlotsSuccess(
+          calendar: data.data?.calendar ?? {},
+          pagination: data.data?.pagination,
+        ));
+      case Failure(:final error):
+        emit(TeacherSlotsError(error));
+    }
+  }
+
+  Future<void> bookSlot(int slotId) async {
+    emit(BookSlotLoading());
+
+    final result = await _bookingRepo.bookSlot(slotId);
+
+    switch (result) {
+      case Success(:final data):
+        emit(BookSlotSuccess(data));
+        // Refresh the bookings list after a successful booking
+        await getBookings(isRefresh: true);
+      case Failure(:final error):
+        emit(BookingError(error));
+    }
+  }
+
+  Future<void> joinScheduledCall({
+    required int callSessionId,
+    int? teacherId,
+    String? teacherName,
+    String? teacherAvatar,
+  }) async {
+    emit(JoinCallLoading());
+
+    final result = await _bookingRepo.joinScheduledCall(callSessionId);
+
+    switch (result) {
+      case Success(:final data):
+        emit(JoinCallSuccess(
+          response: data,
+          teacherId: teacherId,
+          teacherName: teacherName,
+          teacherAvatar: teacherAvatar,
+        ));
+      case Failure(:final error):
+        emit(BookingError(error));
+    }
+  }
+
+  Future<void> cancelBooking(int slotId) async {
+    emit(CancelBookingLoading());
+
+    final result = await _bookingRepo.cancelBooking(slotId);
+
+    switch (result) {
+      case Success(:final data):
+        emit(CancelBookingSuccess(data));
+        // Refresh the bookings list after a successful cancellation
+        await getBookings(isRefresh: true);
+      case Failure(:final error):
+        emit(BookingError(error));
+    }
+  }
+}
