@@ -18,7 +18,7 @@ class BookSlotResponse {
 class BookSlotData {
   final BookSlotInfo? slot;
   final BookingInfo? booking;
-  @JsonKey(name: 'call_session')
+  @JsonKey(name: 'call')
   final CallSessionInfo? callSession;
 
   BookSlotData({this.slot, this.booking, this.callSession});

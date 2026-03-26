@@ -14,6 +14,11 @@ import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.dart';
 import 'package:wrattel/features/home/logic/home_state.dart';
+import 'package:wrattel/features/my_sessions/ui/my_sessions_screen.dart';
+import 'package:wrattel/features/my_sessions/logic/calls_cubit.dart';
+import 'package:wrattel/features/notifications/logic/notifications_cubit.dart';
+import 'package:wrattel/features/notifications/logic/notifications_state.dart';
+import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
 import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/custom_app_bar.dart';
@@ -41,7 +46,8 @@ class _LayoutScreenState extends State<LayoutScreen> {
     _visitedTabs.add(_selectedIndex);
     
     // Initial data load for specific tabs
-    getIt<TeacherCubit>(); // Trigger initialization (Pusher connection)
+    final userId = getIt<UserGlobalCubit>().state.userId;
+    getIt<TeacherCubit>().initPusher(userId);
     
     if (_selectedIndex == 0) {
       getIt<HomeCubit>().initHomeData();
@@ -52,7 +58,12 @@ class _LayoutScreenState extends State<LayoutScreen> {
       getIt<BookingCubit>().getBookings(isRefresh: true);
     } else if (_selectedIndex == 3) {
       getIt<QuranRecitationCubit>().getSessions();
+    } else if (_selectedIndex == 4) {
+      getIt<CallsCubit>().getCalls(isRefresh: true);
     }
+    
+    // Always fetch notifications for the unread count badge
+    getIt<NotificationsCubit>().getNotifications(isRefresh: true);
   }
 
   // Tracks which tabs have been visited (lazy loading)
@@ -63,13 +74,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
     TeachersScreen(key: PageStorageKey('teachers')),
     BookingScreen(key: PageStorageKey('bookings')),
     QuranRecitationScreen(key: PageStorageKey('quran_recitation')),
-    // SessionsScreen(key: PageStorageKey('sessions')),
-
-    // جلساتي
-    
-    
-    
-    // MessagesScreen(),
+    MySessionsScreen(key: PageStorageKey('my_sessions')),
   ];
 
   // ─── Nav Items ───────────────────────────────────────────
@@ -82,7 +87,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
     // NavItemModel(icon: Icons.group_rounded,          label: 'التابعين'),
   ];
 
-  void _onItemTapped(int index, BuildContext context) {
+  void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
       _visitedTabs.add(index);
@@ -90,26 +95,31 @@ class _LayoutScreenState extends State<LayoutScreen> {
 
     // Lazy load data for the selected tab
     if (index == 0) {
-      final homeCubit = context.read<HomeCubit>();
+      final homeCubit = getIt<HomeCubit>();
       if (!homeCubit.isHomeDataLoaded) {
         homeCubit.initHomeData();
       }
     } else if (index == 1) {
-      final teacherCubit = context.read<TeacherCubit>();
+      final teacherCubit = getIt<TeacherCubit>();
       if (!teacherCubit.isLoaded) {
         teacherCubit.getTeachers();
       }
-      } else if (index == 2) {
-        final bookingCubit = context.read<BookingCubit>();
-        if (!bookingCubit.isLoaded) {
-          bookingCubit.getBookings(isRefresh: true);
-        }
-      } else if (index == 3) {
-        final quranCubit = context.read<QuranRecitationCubit>();
-        if (!quranCubit.isLoaded) {
-          quranCubit.getSessions();
-        }
+    } else if (index == 2) {
+      final bookingCubit = getIt<BookingCubit>();
+      if (!bookingCubit.isLoaded) {
+        bookingCubit.getBookings(isRefresh: true);
       }
+    } else if (index == 3) {
+      final quranCubit = getIt<QuranRecitationCubit>();
+      if (!quranCubit.isLoaded) {
+        quranCubit.getSessions();
+      }
+    } else if (index == 4) {
+      final callsCubit = getIt<CallsCubit>();
+      if (callsCubit.allSessions.isEmpty) {
+        callsCubit.getCalls(isRefresh: true);
+      }
+    }
   }
 
   @override
@@ -121,15 +131,30 @@ class _LayoutScreenState extends State<LayoutScreen> {
         BlocProvider.value(value: getIt<TeacherCubit>()),
         BlocProvider.value(value: getIt<BookingCubit>()),
         BlocProvider.value(value: getIt<QuranRecitationCubit>()),
+        BlocProvider.value(value: getIt<CallsCubit>()),
+        BlocProvider.value(value: getIt<NotificationsCubit>()),
       ],
       child: Builder( // Added Builder to get context with providers
         builder: (context) => Scaffold(
           key: _scaffoldKey,
           drawer: const StudentDrawer(),
-          appBar: CustomAppBar(
-            title: _selectedIndex == 0 ? null : _navItems[_selectedIndex].label,
-            isHome: _selectedIndex == 0,
-            onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
+          appBar: PreferredSize(
+            preferredSize: Size.fromHeight(70.h),
+            child: BlocBuilder<NotificationsCubit, NotificationsState>(
+              builder: (context, notificationState) {
+                int count = 0;
+                if (notificationState is NotificationsSuccess) {
+                  count = notificationState.unreadCount;
+                }
+                return CustomAppBar(
+                  title: _selectedIndex == 0 ? null : _navItems[_selectedIndex].label,
+                  isHome: _selectedIndex == 0,
+                  onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
+                  notificationCount: count,
+                  onNotificationTap: () => Navigator.pushNamed(context, RoutesName.notificationsScreen),
+                );
+              },
+            ),
           ),
           backgroundColor: AppColors.backgroundColor,
           extendBody: false,
@@ -245,7 +270,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
             items: _navItems,
             onItemTapped: (index) {
               if (_selectedIndex == index) return;
-              _onItemTapped(index, context);
+              _onItemTapped(index);
             },
           ),
         ),

@@ -29,16 +29,16 @@ BookSlotData _$BookSlotDataFromJson(Map<String, dynamic> json) => BookSlotData(
   booking: json['booking'] == null
       ? null
       : BookingInfo.fromJson(json['booking'] as Map<String, dynamic>),
-  callSession: json['call_session'] == null
+  callSession: json['call'] == null
       ? null
-      : CallSessionInfo.fromJson(json['call_session'] as Map<String, dynamic>),
+      : CallSessionInfo.fromJson(json['call'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$BookSlotDataToJson(BookSlotData instance) =>
     <String, dynamic>{
       'slot': instance.slot,
       'booking': instance.booking,
-      'call_session': instance.callSession,
+      'call': instance.callSession,
     };
 
 BookSlotInfo _$BookSlotInfoFromJson(Map<String, dynamic> json) => BookSlotInfo(

@@ -160,12 +160,19 @@ class TeachersScreen extends StatelessWidget {
                   return Center(
                     child: Text(state.errorHandler.message ?? 'Error'),
                   );
-                } else if (state is TeacherSuccess) {
+                }
+                
+                // Show list if we have teachers in cubit, regardless of specific Success state
+                final cubit = context.read<TeacherCubit>();
+                final teachers = cubit.allTeachers;
+                
+                if (teachers.isNotEmpty || state is TeacherSuccess) {
+                  final listToShow = state is TeacherSuccess ? state.teachers : teachers;
                   return TabBarView(
                     children: [
-                      TeacherListView(teachers: state.teachers),
+                      TeacherListView(teachers: listToShow),
                       TeacherListView(
-                        teachers: state.teachers
+                        teachers: listToShow
                             .where((t) => t.isOnline ?? false)
                             .toList(),
                         emptyTitle: 'لا يوجد معلمون متاحون حالياً',
@@ -173,9 +180,9 @@ class TeachersScreen extends StatelessWidget {
                             'يرجى المحاولة لاحقاً أو استكشاف جميع المعلمين',
                       ),
                       TeacherListView(
-                        teachers: state.teachers
+                        teachers: listToShow
                             .where(
-                              (t) => context.read<TeacherCubit>().isFavorite(
+                              (t) => cubit.isFavorite(
                                 t.id ?? 0,
                               ),
                             )

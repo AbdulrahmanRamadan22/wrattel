@@ -82,6 +82,7 @@ class AuthCubit extends Cubit<AuthState> {
           name: result.data.data.user.name,
           photo: result.data.data.profile.profilePhotoUrl ?? '',
           gender: result.data.data.profile.gender,
+          userId: result.data.data.user.id,
         );
         clearFlowData();
         emit(CompleteRegisterSuccess(result.data));
@@ -105,6 +106,7 @@ class AuthCubit extends Cubit<AuthState> {
           name: result.data.data.user.name,
           photo: result.data.data.profile.profilePhotoUrl ?? '',
           gender: result.data.data.profile.gender,
+          userId: result.data.data.user.id,
         );
         clearFlowData();
         emit(LoginSuccess(result.data));

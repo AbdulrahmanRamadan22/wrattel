@@ -13,28 +13,13 @@ class PackagesCubit extends Cubit<PackagesState> {
   Future<void> getPackages() async {
     emit(const PackagesLoading());
     
-    final results = await Future.wait([
-      _packagesRepo.getPackages(),
-      _packagesRepo.getAds(),
-    ]);
+    final result = await _packagesRepo.getPackages();
 
-    final packagesResult = results[0] as ApiResult<List<PackagePlan>>;
-    final adsResult = results[1] as ApiResult<AdsResponse>;
-
-    if (packagesResult is Success && adsResult is Success) {
-      final packages = (packagesResult as Success).data;
-      final adsResponse = (adsResult as Success).data;
-      
-      // Filter ads to only include those with coupons
-      final filteredAds = adsResponse.data?.data?.where((ad) => ad.coupon != null).toList() ?? [];
-
-      emit(PackagesSuccess(packages, ads: filteredAds));
-    } else {
-      if (packagesResult is Failure) {
-        emit(PackagesError((packagesResult as Failure).error));
-      } else if (adsResult is Failure) {
-        emit(PackagesError((adsResult as Failure).error));
-      }
+    switch (result) {
+      case Success(data: final packages):
+        emit(PackagesSuccess(packages));
+      case Failure(error: final error):
+        emit(PackagesError(error));
     }
   }
 }

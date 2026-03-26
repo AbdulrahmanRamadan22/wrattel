@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -168,7 +169,17 @@ class TeacherAvatar extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(18.r),
             child: imageUrl.isNotEmpty
-                ? Image.network(imageUrl, fit: BoxFit.cover)
+                ? CachedNetworkImage(
+                    imageUrl: imageUrl,
+                    fit: BoxFit.cover,
+                    placeholder: (context, url) => Container(
+                      color: AppColors.borderColor.withValues(alpha: 0.1),
+                    ),
+                    errorWidget: (context, url, error) => Image.asset(
+                      'assets/images/default_avatar.jpg',
+                      fit: BoxFit.cover,
+                    ),
+                  )
                 : Image.asset(
                     'assets/images/default_avatar.jpg',
                     fit: BoxFit.cover,
@@ -335,22 +346,6 @@ class CallButtonsRow extends StatelessWidget {
       children: [
         Expanded(
           child: CallButtonWidget(
-            label: 'فيديو',
-            icon: Icons.videocam_rounded,
-            color: AppColors.primaryColor,
-            onPressed: () {
-              context.read<HomeCubit>().startCall(
-                teacherId: teacher.id ?? 0,
-                teacherName: teacher.name,
-                teacherPhoto: teacher.photoUrl,
-                isVideo: true,
-              );
-            },
-          ),
-        ),
-        SizedBox(width: 10.w),
-        Expanded(
-          child: CallButtonWidget(
             label: 'صوت',
             icon: Icons.mic_rounded,
             color: const Color(0xFF10B981), // Emerald
@@ -360,6 +355,22 @@ class CallButtonsRow extends StatelessWidget {
                 teacherName: teacher.name,
                 teacherPhoto: teacher.photoUrl,
                 isVideo: false,
+              );
+            },
+          ),
+        ),
+        SizedBox(width: 10.w),
+        Expanded(
+          child: CallButtonWidget(
+            label: 'فيديو',
+            icon: Icons.videocam_rounded,
+            color: AppColors.primaryColor,
+            onPressed: () {
+              context.read<HomeCubit>().startCall(
+                teacherId: teacher.id ?? 0,
+                teacherName: teacher.name,
+                teacherPhoto: teacher.photoUrl,
+                isVideo: true,
               );
             },
           ),

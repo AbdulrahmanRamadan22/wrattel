@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'track_details_bottom_sheet.dart';
 
 import '../../data/models/tracks_response.dart';
 
@@ -20,9 +21,22 @@ class TrackItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 85.w,
-      height: 80.w,
+    return InkWell(
+      onTap: () {
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) => TrackDetailsBottomSheet(
+            track: track,
+            icon: icon,
+            iconColor: iconColor,
+          ),
+        );
+      },
+      child: Container(
+        width: 85.w,
+        height: 80.w,
       padding: EdgeInsets.all(8.w),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -63,6 +77,7 @@ class TrackItemCard extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }

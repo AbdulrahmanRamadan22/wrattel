@@ -39,7 +39,7 @@ class PhotoViewScreen extends StatelessWidget {
             top: 40.h,
             right: 20.w,
             child: CircleAvatar(
-              backgroundColor: Colors.black.withOpacity(0.5),
+              backgroundColor: Colors.black.withValues(alpha: 0.5),
               child: IconButton(
                 icon: const Icon(Icons.close, color: Colors.white),
                 onPressed: () => Navigator.pop(context),

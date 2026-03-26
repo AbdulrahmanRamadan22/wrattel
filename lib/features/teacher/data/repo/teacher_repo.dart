@@ -43,6 +43,15 @@ class TeacherRepo {
     }
   }
 
+  Future<ApiResult<TeachersResponse>> getTrackTeachers(int trackId) async {
+    try {
+      final response = await _apiServices.getTrackTeachers(trackId);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
   Future<ApiResult<TeacherProfileResponse>> getTeacherProfile(int teacherId) async {
     try {
       final response = await _apiServices.getTeacherProfile(teacherId);

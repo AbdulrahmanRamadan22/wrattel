@@ -45,8 +45,10 @@ class PricePackage extends StatelessWidget {
                 Text(
                   '${package.localFinalPrice.toInt()}',
                   style: AppTextStyles.headlineMedium.copyWith(
+                    fontSize: (package.isBestSeller ?? false) ? 28.sp : 24.sp,
                     letterSpacing: -1,
                     color: AppColors.primaryColor,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
               ],

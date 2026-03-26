@@ -18,17 +18,8 @@ class TermsScreen extends StatelessWidget {
     _TermData('9. حدود المسؤولية', 'إلى الحد الأقصى المسموح به قانونًا: لا تتحمل ورتِّل الأضرار غير المباشرة. الحد الأقصى للمسؤولية = إجمالي المدفوعات خلال آخر 3 أشهر أو 100 دولار أمريكي أيهما أكبر.', Icons.warning_amber_rounded),
     _TermData('10. التنازل عن الدعاوى الجماعية', 'يوافق المستخدم على أن أي نزاع يتم بشكل فردي، ولا يجوز رفع دعاوى جماعية أو تمثيلية.', Icons.group_off_rounded),
     _TermData('11. التحكيم الدولي', 'أي نزاع يُحال أولًا للحل الودي لمدة 30 يومًا، ثم إلى تحكيم دولي ملزم وفق قواعد ICC في دولة محايدة يحددها الكيان المشغِّل. اللغة: الإنجليزية. القرار نهائي وملزم.', Icons.balance_rounded),
-    _TermData('12. أنواع البيانات', 'بيانات حساب، بيانات جلسات، تسجيلات، بيانات تقنية، وبيانات دفع (عبر مزودي الدفع).', Icons.data_usage_rounded),
-    _TermData('13. الأساس القانوني (GDPR)', 'تنفيذ عقد، موافقة صريحة، مصالح مشروعة، وامتثال قانوني.', Icons.fact_check_rounded),
-    _TermData('14. جدول الاحتفاظ بالبيانات', 'تسجيلات الجلسات: 90 يومًا.\nسجلات الدفع: 5 سنوات.\nالحسابات غير النشطة: حذف بعد 24 شهرًا.\nبيانات الدعم الفني: 24 شهرًا.', Icons.history_rounded),
-    _TermData('15. نقل البيانات دوليًا', 'يتم نقل البيانات باستخدام Standard Contractual Clauses (SCC) وتدابير حماية تقنية وتنظيمية.', Icons.sync_alt_rounded),
-    _TermData('16. أمن البيانات', 'تشفير SSL/TLS، تخزين مقيد، صلاحيات محدودة، ومراجعات أمنية دورية.', Icons.security_rounded),
-    _TermData('17. الإخطار بخرق أمني', 'في حال خرق يؤثر على البيانات: يتم إخطار الجهات المختصة خلال 72 ساعة إذا تطلب القانون. يتم إخطار المستخدمين عند اللزوم.', Icons.notifications_active_rounded),
-    _TermData('18. حقوق المستخدم (GDPR)', 'الوصول، التصحيح، الحذف، التقييد، نقل البيانات، وسحب الموافقة.', Icons.accessibility_new_rounded),
-    _TermData('19. COPPA (خصوصية الأطفال)', 'إذا تم جمع بيانات من طفل دون السن القانوني في الولايات المتحدة: يتم الحصول على موافقة ولي الأمر، ويمكن لولي الأمر طلب حذف البيانات.', Icons.child_care_rounded),
-    _TermData('20. ملحق معالجة البيانات (DPA)', 'يعالج مزودو الخدمة البيانات فقط نيابة عن ورتِّل، ويخضعون لاتفاقيات حماية بيانات وتدابير أمنية مكافئة.', Icons.business_center_rounded),
-    _TermData('21. إجراءات حقوق الطبع والنشر (DMCA)', 'إذا كنت تعتقد أن محتوى ينتهك حقوقك، أرسل إخطارًا إلى info@wartil.com يتضمن وصف العمل، الرابط، بيانات التواصل، وإقرار حسن نية.', Icons.mark_as_unread_rounded),
-    _TermData('22. تعديل السياسة', 'يجوز تعديل هذه السياسة. استمرار الاستخدام يعد موافقة.', Icons.edit_note_rounded),
+    _TermData('12. إجراءات حقوق الطبع والنشر (DMCA)', 'إذا كنت تعتقد أن محتوى ينتهك حقوقك، أرسل إخطارًا إلى info@wartil.com يتضمن وصف العمل، الرابط، بيانات التواصل، وإقرار حسن نية.', Icons.mark_as_unread_rounded),
+    _TermData('13. تعديل الاتفاقية', 'يجوز تعديل هذه الشروط. استمرار الاستخدام يعد موافقة.', Icons.edit_note_rounded),
   ];
 
   @override
@@ -37,7 +28,7 @@ class TermsScreen extends StatelessWidget {
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: Text(
-          'الشروط والأحكام و سياسة الخصوصية',
+          'الشروط والأحكام',
           style: TextStyle(
             color: AppColors.primaryColor,
             fontSize: 18.sp,
@@ -108,7 +99,7 @@ class TermsScreen extends StatelessWidget {
                   Icon(Icons.verified_user_rounded, color: AppColors.primaryColor.withValues(alpha: 0.3), size: 32.sp),
                   SizedBox(height: 12.h),
                   Text(
-                    'ورتل • Waratel App © 2026',
+                    'ورتل • Wartil App © 2026',
                     style: TextStyle(
                       color: AppColors.textSecondaryColor.withValues(alpha: 0.5),
                       fontSize: 12.sp,

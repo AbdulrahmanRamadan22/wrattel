@@ -118,7 +118,9 @@ class StudentDrawer extends StatelessWidget {
                 BuildDrawerItem(
                   icon: Icons.alternate_email_rounded,
                   title: 'تواصل معنا',
-                  onTap: () => Navigator.pop(context),
+                  onTap: () {
+                    context.pushNamed(RoutesName.contactUsScreen);
+                  },
                 ),
 
                 SizedBox(height: AppDimensions.paddingM.h),

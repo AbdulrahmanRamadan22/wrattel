@@ -176,6 +176,7 @@ class AuthRepo {
     required String name,
     required String photo,
     required String gender,
+    required int userId,
   }) async {
     // نضيف الـ base URL مرة واحدة هنا عشان كل أماكن التطبيق تاخد الـ full URL
     final fullPhotoUrl = photo.isNotEmpty && !photo.startsWith('http')
@@ -185,6 +186,7 @@ class AuthRepo {
     await SharedPrefHelper.saveData(key: SharedPrefKeys.userName, value: name);
     await SharedPrefHelper.saveData(key: SharedPrefKeys.userPhoto, value: fullPhotoUrl);
     await SharedPrefHelper.saveData(key: SharedPrefKeys.userGender, value: gender);
+    await SharedPrefHelper.saveData(key: SharedPrefKeys.userId, value: userId);
   }
 
   Future<ApiResult<void>> logout() async {

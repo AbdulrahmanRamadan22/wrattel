@@ -34,11 +34,16 @@ class RoutesName {
   static const String voiceSessionScreen = "/voiceSessionScreen";
   static const String bookingHistoryScreen = "/bookingHistoryScreen";
   static const String videoPlayerScreen = "/videoPlayerScreen";
+  static const String contactUsScreen = "/contactUsScreen";
   static const String aboutScreen = "/aboutScreen";
   static const String termsScreen = "/termsScreen";
   static const String termsAgreementScreen = "/termsAgreementScreen";
-
-
-
-
+  static const String privacyPolicyScreen = "/privacyPolicyScreen";
+  
+  static const String mySessionsScreen = "/mySessionsScreen";
+  static const String notificationsScreen = "/notificationsScreen";
+  static const String educationalTracksScreen = "/educationalTracksScreen";
+  static const String featuredTeachersScreen = "/featuredTeachersScreen";
+  static const String quranReaderScreen = "/quranReaderScreen";
+  static const String trackTeachersScreen = "/trackTeachersScreen";
 }

@@ -12,10 +12,12 @@ class BookingLoading extends BookingState {}
 
 // My Bookings Fetch
 class BookingSuccess extends BookingState {
-  final List<BookingModel> bookings;
+  final List<BookingModel> upcoming;
+  final List<BookingModel> history;
 
   BookingSuccess({
-    required this.bookings,
+    required this.upcoming,
+    required this.history,
   });
 }
 
@@ -65,6 +67,11 @@ class JoinCallSuccess extends BookingState {
     this.teacherAvatar,
   });
 }
+
+// Leave Scheduled Call Action
+class LeaveCallLoading extends BookingState {}
+
+class LeaveCallSuccess extends BookingState {}
 
 class BookingError extends BookingState {
   final ApiErrorModel errorModel;

@@ -71,7 +71,8 @@ class NextSessionCard extends StatelessWidget {
                           ),
                           SizedBox(width: 4.w),
                           Text(
-                            _formatDateTime(session?.date, session?.startTime),
+                            _formatDateTime(
+                                session?.slotDetails?.date, session?.slotDetails?.startTime),
                             style: AppTextStyles.labelSmall.copyWith(
                               color: Colors.white.withValues(alpha: 0.8),
                               fontSize: 10.sp,

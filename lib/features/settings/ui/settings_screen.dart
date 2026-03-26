@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -9,6 +10,8 @@ import 'package:wrattel/core/widgets/show_loading_dialog.dart';
 import 'package:wrattel/features/auth/logic/auth_cubit.dart';
 import 'package:wrattel/features/auth/logic/auth_state.dart';
 import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
+import 'package:wrattel/core/cache/shared_pref.dart';
+import 'package:wrattel/core/cache/shared_pref_keys.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -20,8 +23,22 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _notificationsEnabled = true;
 
+  @override
+  void initState() {
+    super.initState();
+    _loadNotificationPreference();
+  }
+
+  void _loadNotificationPreference() {
+    final enabled = SharedPrefHelper.getData(key: SharedPrefKeys.notificationsEnabled);
+    if (enabled != null) {
+      setState(() => _notificationsEnabled = enabled);
+    }
+  }
+
   void _onNotificationsChanged(bool value) {
     setState(() => _notificationsEnabled = value);
+    SharedPrefHelper.saveData(key: SharedPrefKeys.notificationsEnabled, value: value);
   }
 
   void _onDeleteAccountPressed() {
@@ -99,7 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         trailing: Switch.adaptive(
                           value: _notificationsEnabled,
                           onChanged: _onNotificationsChanged,
-                          activeColor: AppColors.primaryColor,
+                          activeTrackColor: AppColors.primaryColor,
                         ),
                       ),
                     ]),
@@ -108,18 +125,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _buildSettingTile(
                         icon: Icons.info_outline_rounded,
                         title: 'عن التطبيق',
-                        iconBgColor: const Color(0xFFF5F5F5),
-                        iconColor: Colors.grey[700]!,
-                        onTap: () {},
+                        subtitle: 'إصدار التطبيق ومعلومات المنصة',
+                        iconBgColor: const Color(0xFFE0F2F1),
+                        iconColor: AppColors.primaryColor,
+                        onTap: () => context.pushNamed(RoutesName.aboutScreen),
                       ),
                       _buildSettingTile(
-                        icon: Icons.delete_forever_rounded,
-                        title: 'حذف الحساب',
-                        subtitle: 'حذف حسابك وبياناتك نهائياً',
-                        iconBgColor: const Color(0xFFFFEBEE),
-                        iconColor: AppColors.errorColor,
-                        showArrow: false,
-                        onTap: _onDeleteAccountPressed,
+                        icon: Icons.headset_mic_rounded,
+                        title: 'تواصل معنا',
+                        subtitle: 'الدعم الفني وخدمة العملاء',
+                        iconBgColor: const Color(0xFFE3F2FD),
+                        iconColor: Colors.blue[700]!,
+                        onTap: () => context.pushNamed(RoutesName.contactUsScreen),
+                      ),
+                    ]),
+                    SizedBox(height: 24.h),
+                    _buildSection([
+                      _buildSettingTile(
+                        icon: Icons.description_rounded,
+                        title: 'شروط الاستخدام',
+                        subtitle: 'القواعد والسياسات المنظمة للمنصة',
+                        iconBgColor: const Color(0xFFFFF3E0),
+                        iconColor: Colors.orange,
+                        onTap: () => context.pushNamed(RoutesName.termsScreen),
+                      ),
+                      _buildSettingTile(
+                        icon: Icons.privacy_tip_rounded,
+                        title: 'سياسة الخصوصية',
+                        subtitle: 'كيفية حماية بياناتك ومعلوماتك',
+                        iconBgColor: const Color(0xFFF3E5F5),
+                        iconColor: Colors.purple,
+                        onTap: () => context.pushNamed(RoutesName.privacyPolicyScreen),
                       ),
                     ]),
                   ],
@@ -157,7 +193,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: CircleAvatar(
                       radius: 45.r,
                       backgroundColor: AppColors.lightMint,
-                      backgroundImage: state.userPhoto.isNotEmpty ? NetworkImage(state.userPhoto) : null,
+                      backgroundImage: state.userPhoto.isNotEmpty ? CachedNetworkImageProvider(state.userPhoto) : null,
                       child: state.userPhoto.isEmpty
                           ? Icon(Icons.person_rounded, size: 50.r, color: AppColors.primaryColor)
                           : null,

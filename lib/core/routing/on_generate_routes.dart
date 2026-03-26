@@ -11,19 +11,21 @@ import 'package:wrattel/features/auth/ui/screens/forgot_password_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/login_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/register_email_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/reset_password_screen.dart';
-import 'package:wrattel/features/layout/ui/settings_screen.dart';
+import 'package:wrattel/features/layout/logic/contact_cubit.dart';
+import 'package:wrattel/features/settings/ui/settings_screen.dart';
 import 'package:wrattel/features/profile/ui/profile_screen.dart';
 import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/teacher/logic/teacher_rating_cubit.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
 import 'package:wrattel/features/teacher/ui/teacher_profile_screen.dart';
-import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
+import 'package:wrattel/features/teacher/ui/track_teachers_screen.dart';
 import '../../features/auth/ui/screens/change_password_screen.dart';
 import '../../features/auth/ui/screens/register_otp_screen.dart';
 import '../../features/about/about_screen.dart';
-import '../../features/terms/terms_agreement_screen.dart';
 import '../../features/terms/terms_screen.dart';
+import '../../features/terms/terms_agreement_screen.dart';
+import '../../features/privacy/privacy_policy_screen.dart';
 import '../../features/booking/ui/booking_history_screen.dart';
 import '../../features/home/data/models/join_session_response.dart';
 import '../../features/home/logic/home_cubit.dart';
@@ -36,6 +38,12 @@ import '../../features/quran_recitation/logic/quran_recitation_cubit.dart';
 import '../../features/mybalance/ui/balance_screen.dart';
 import '../../features/gifting/ui/create_gifting_screen.dart';
 import '../../core/widgets/video_player_screen.dart';
+import '../../features/contact_us/ui/contact_us_screen.dart';
+import '../../features/home/ui/educational_tracks_screen.dart';
+import '../../features/home/ui/featured_teachers_screen.dart';
+import '../../features/quran_reader/ui/quran_reader_screen.dart';
+import '../../features/notifications/ui/notifications_screen.dart';
+import '../../features/notifications/logic/notifications_cubit.dart';
 
 Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
@@ -164,6 +172,7 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
           providers: [
             BlocProvider.value(value: getIt<HomeCubit>()),
             BlocProvider.value(value: getIt<QuranRecitationCubit>()),
+            BlocProvider.value(value: getIt<BookingCubit>()),
             BlocProvider(create: (context) => getIt<TeacherRatingCubit>()),
           ],
           child: VoiceSessionScreen(
@@ -197,10 +206,55 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       );
     case RoutesName.aboutScreen:
       return MaterialPageRoute(builder: (_) => const AboutScreen());
+    case RoutesName.contactUsScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (context) => getIt<ContactCubit>()..getContactSettings(),
+          child: const ContactUsScreen(),
+        ),
+      );
+    case RoutesName.notificationsScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<NotificationsCubit>(),
+          child: const NotificationsScreen(),
+        ),
+      );
     case RoutesName.termsScreen:
       return MaterialPageRoute(builder: (_) => const TermsScreen());
     case RoutesName.termsAgreementScreen:
       return MaterialPageRoute(builder: (_) => const TermsAgreementScreen());
+    case RoutesName.privacyPolicyScreen:
+      return MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen());
+    case RoutesName.educationalTracksScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<HomeCubit>(),
+          child: const EducationalTracksScreen(),
+        ),
+      );
+    case RoutesName.featuredTeachersScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<HomeCubit>(),
+          child: const FeaturedTeachersScreen(),
+        ),
+      );
+    case RoutesName.quranReaderScreen:
+      final initialPage = settings.arguments as int?;
+      return MaterialPageRoute(
+        builder: (_) => QuranReaderScreen(initialPage: initialPage),
+      );
+    case RoutesName.trackTeachersScreen:
+      final args = settings.arguments as Map<String, dynamic>;
+      final trackId = args['trackId'] as int;
+      final trackName = args['trackName'] as String;
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<TeacherCubit>()..getTrackTeachers(trackId),
+          child: TrackTeachersScreen(trackName: trackName),
+        ),
+      );
     default:
       return null;
   }

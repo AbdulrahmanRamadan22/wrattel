@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../core/cache/shared_pref.dart';
-import '../../../core/cache/shared_pref_keys.dart';
+
 import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/cache/shared_pref.dart';
+import '../../../core/cache/shared_pref_keys.dart';
 
 class TermsAgreementScreen extends StatefulWidget {
   const TermsAgreementScreen({super.key});
@@ -141,7 +142,7 @@ class _TermsAgreementScreenState extends State<TermsAgreementScreen> {
                                   ),
                                 ),
                                 TextSpan(
-                                  text: 'الشروط والأحكام سياسة الخصوصية',
+                                  text: 'الشروط والأحكام و سياسة الخصوصية',
                                   style: TextStyle(
                                     fontSize: 14.sp,
                                     color: AppColors.primaryColor,

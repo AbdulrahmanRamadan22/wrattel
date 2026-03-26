@@ -9,6 +9,7 @@ import 'package:wrattel/features/packages/ui/widgets/price_package.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
+import 'best_seller_badge.dart';
 import '../../data/models/package_plan.dart';
 
 /// Card that displays a single premium package with pricing,
@@ -22,12 +23,30 @@ class PremiumPackageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isBestSeller = package.isBestSeller ?? false;
+
     return Container(
-      margin: EdgeInsets.only(bottom: 16.h),
+      margin: EdgeInsets.only(bottom: 20.h),
       decoration: BoxDecoration(
         color: AppColors.surfaceColor,
         borderRadius: BorderRadius.circular(_kRadius.r),
-        border: Border.all(color: AppColors.borderColor, width: 1.5),
+        border: Border.all(
+          color: isBestSeller ? AppColors.primaryColor : AppColors.borderColor,
+          width: isBestSeller ? 2.2 : 1.5,
+        ),
+        boxShadow: [
+          if (isBestSeller)
+            BoxShadow(
+              color: AppColors.primaryColor.withValues(alpha: 0.12),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Stack(
         children: [
@@ -42,6 +61,8 @@ class PremiumPackageCard extends StatelessWidget {
           ),
           // Show discount badge if applicable
           if (package.hasDiscount == true) DiscountBadge(package: package),
+          // Show best seller badge if applicable
+          if (isBestSeller) const BestSellerBadge(),
         ],
       ),
     );

@@ -52,7 +52,7 @@ class BuildLogoutItem extends StatelessWidget {
                     width: 42.w,
                     height: 42.w,
                     decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.1),
+                      color: Colors.red.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: isLoading

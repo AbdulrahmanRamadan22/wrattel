@@ -29,37 +29,57 @@ class BookingData {
 class BookingModel {
   @JsonKey(name: 'booking_id')
   final int? bookingId;
-  @JsonKey(name: 'slot_id')
-  final int? slotId;
-  final String? date;
-  @JsonKey(name: 'start_time')
-  final String? startTime;
-  @JsonKey(name: 'end_time')
-  final String? endTime;
-  @JsonKey(name: 'full_date_time')
-  final String? fullDateTime;
   final String? status;
+  @JsonKey(name: 'slot_details')
+  final SlotDetails? slotDetails;
+  final BookingTeacher? teacher;
+  @JsonKey(name: 'session_record')
+  final SessionRecord? sessionRecord;
   @JsonKey(name: 'is_past')
   final bool? isPast;
-  final BookingTeacher? teacher;
   @JsonKey(name: 'call_details')
   final CallDetails? callDetails;
 
   BookingModel({
     this.bookingId,
-    this.slotId,
-    this.date,
-    this.startTime,
-    this.endTime,
-    this.fullDateTime,
     this.status,
-    this.isPast,
+    this.slotDetails,
     this.teacher,
+    this.sessionRecord,
+    this.isPast,
     this.callDetails,
   });
 
   factory BookingModel.fromJson(Map<String, dynamic> json) =>
       _$BookingModelFromJson(json);
+}
+
+@JsonSerializable()
+class SlotDetails {
+  final int? id;
+  final String? date;
+  @JsonKey(name: 'start_time')
+  final String? startTime;
+  @JsonKey(name: 'end_time')
+  final String? endTime;
+
+  SlotDetails({this.id, this.date, this.startTime, this.endTime});
+
+  factory SlotDetails.fromJson(Map<String, dynamic> json) =>
+      _$SlotDetailsFromJson(json);
+}
+
+@JsonSerializable()
+class SessionRecord {
+  @JsonKey(name: 'recording_url')
+  final String? recordingUrl;
+  @JsonKey(name: 'is_available')
+  final bool? isAvailable;
+
+  SessionRecord({this.recordingUrl, this.isAvailable});
+
+  factory SessionRecord.fromJson(Map<String, dynamic> json) =>
+      _$SessionRecordFromJson(json);
 }
 
 @JsonSerializable()

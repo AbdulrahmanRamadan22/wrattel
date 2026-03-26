@@ -9,7 +9,6 @@ import 'package:wrattel/core/di/dependency_injection.dart';
 import 'package:wrattel/core/helpers/bloc_observer.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/wrattel_app.dart';
-
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'core/localization/localization_manager.dart';
 
@@ -74,17 +73,7 @@ Future<String> _resolveInitialRoute() async {
   );
   final bool onBoardingIsDone =
       SharedPrefHelper.getData(key: SharedPrefKeys.onBoardingIsDone) ?? false;
-  final bool hasAgreed =
-      SharedPrefHelper.getData(key: SharedPrefKeys.termsAgreement) ?? false;
-
-  debugPrint('_resolveInitialRoute: onBoardingIsDone = $onBoardingIsDone');
-  debugPrint('_resolveInitialRoute: hasAgreed = $hasAgreed');
-  debugPrint(
-    '_resolveInitialRoute: token = ${token?.isNotEmpty == true ? "present" : "empty"}',
-  );
-
   if (!onBoardingIsDone) return RoutesName.onBoardingScreen;
-  if (!hasAgreed) return RoutesName.termsAgreementScreen;
   if (token?.isNotEmpty == true) return RoutesName.layoutScreen;
   return RoutesName.loginScreen;
 }

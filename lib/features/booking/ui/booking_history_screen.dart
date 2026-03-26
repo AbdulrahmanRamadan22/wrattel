@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -175,9 +176,11 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
                       (index) => BookingModel(
                         bookingId: index,
                         teacher: BookingTeacher(name: 'اسم المعلم يظهر هنا'),
-                        date: '2024-01-01',
-                        startTime: '10:00',
-                        endTime: '10:30',
+                        slotDetails: SlotDetails(
+                          date: '2024-01-01',
+                          startTime: '10:00',
+                          endTime: '10:30',
+                        ),
                       ),
                     ),
                   ),
@@ -187,9 +190,11 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
                       (index) => BookingModel(
                         bookingId: index,
                         teacher: BookingTeacher(name: 'اسم المعلم يظهر هنا'),
-                        date: '2024-01-01',
-                        startTime: '10:00',
-                        endTime: '10:30',
+                        slotDetails: SlotDetails(
+                          date: '2024-01-01',
+                          startTime: '10:00',
+                          endTime: '10:30',
+                        ),
                       ),
                     ),
                   ),
@@ -202,15 +207,8 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
               controller: _tabController,
               physics: const BouncingScrollPhysics(),
               children: [
-                _buildSessionsList(
-                    bookings: state.bookings
-                        .where((b) => b.status == 'scheduled' && b.isPast != true)
-                        .toList()),
-                _buildSessionsList(
-                    bookings: state.bookings
-                        .where((b) =>
-                            b.status != 'scheduled' || b.isPast == true)
-                        .toList()),
+                _buildSessionsList(bookings: state.upcoming),
+                _buildSessionsList(bookings: state.history),
               ],
             );
           }
@@ -288,7 +286,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
                   shape: BoxShape.circle,
                   image: session.teacher?.photo != null
                       ? DecorationImage(
-                          image: NetworkImage(session.teacher!.photo!),
+                          image: CachedNetworkImageProvider(session.teacher!.photo!),
                           fit: BoxFit.cover)
                       : null,
                 ),
@@ -357,7 +355,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
                         size: 16.sp, color: AppColors.primaryColor),
                     SizedBox(width: 6.w),
                     Text(
-                      session.date ?? '',
+                      session.slotDetails?.date ?? '',
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w600,
@@ -381,7 +379,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
                         size: 16.sp, color: Colors.orange),
                     SizedBox(width: 6.w),
                     Text(
-                      _formatTo12Hour(session.startTime),
+                      _formatTo12Hour(session.slotDetails?.startTime),
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w600,
@@ -440,7 +438,8 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
                       _showBookingDetails(
                         context,
                         session,
-                        _formatFullTimeRange(session.startTime, session.endTime),
+                        _formatFullTimeRange(
+                            session.slotDetails?.startTime, session.slotDetails?.endTime),
                       );
                     },
                     style: OutlinedButton.styleFrom(
@@ -514,12 +513,12 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
     String fullTimeRange,
   ) {
     bool canCancel = false;
-    if (session.date != null &&
-        session.startTime != null &&
+    if (session.slotDetails?.date != null &&
+        session.slotDetails?.startTime != null &&
         session.status == 'scheduled') {
       try {
-        final parts = session.startTime!.split(':');
-        final dateParts = session.date!.split('-');
+        final parts = session.slotDetails!.startTime!.split(':');
+        final dateParts = session.slotDetails!.date!.split('-');
         if (parts.length >= 2 && dateParts.length == 3) {
           final sessionDateTime = DateTime(
             int.parse(dateParts[0]),
@@ -625,7 +624,7 @@ class _BookingDetailsSheet extends StatelessWidget {
                                 width: 3),
                             image: session.teacher?.photo != null
                                 ? DecorationImage(
-                                    image: NetworkImage(session.teacher!.photo!),
+                                    image: CachedNetworkImageProvider(session.teacher!.photo!),
                                     fit: BoxFit.cover)
                                 : null,
                           ),
@@ -671,7 +670,7 @@ class _BookingDetailsSheet extends StatelessWidget {
                           child: _InfoTile(
                               icon: Icons.calendar_today_rounded,
                               label: 'التاريخ',
-                              value: session.date ?? '',
+                              value: session.slotDetails?.date ?? '',
                               color: const Color(0xFF6366F1))),
                       SizedBox(width: 16.w),
                       Expanded(

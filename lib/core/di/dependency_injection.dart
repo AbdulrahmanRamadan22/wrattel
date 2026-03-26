@@ -24,6 +24,12 @@ import '../../features/profile/data/repo/profile_repo.dart';
 import '../../features/profile/logic/profile_cubit.dart';
 import '../../features/mybalance/data/repo/my_balance_repo.dart';
 import '../../features/mybalance/logic/my_balance_cubit.dart';
+import '../../features/layout/data/repo/contact_repo.dart';
+import '../../features/layout/logic/contact_cubit.dart';
+import '../../features/my_sessions/data/repo/calls_repo.dart';
+import '../../features/my_sessions/logic/calls_cubit.dart';
+import '../../features/notifications/data/repo/notifications_repo.dart';
+import '../../features/notifications/logic/notifications_cubit.dart';
 
 final getIt = GetIt.instance;
 Future<void> setupGetIt() async {
@@ -67,4 +73,16 @@ Future<void> setupGetIt() async {
   // my balance
   getIt.registerLazySingleton<MyBalanceRepo>(() => MyBalanceRepo(getIt()));
   getIt.registerFactory<MyBalanceCubit>(() => MyBalanceCubit(getIt()));
+
+  // contact
+  getIt.registerLazySingleton<ContactRepo>(() => ContactRepo(getIt()));
+  getIt.registerFactory<ContactCubit>(() => ContactCubit(getIt()));
+
+  // calls
+  getIt.registerLazySingleton<CallsRepo>(() => CallsRepo(getIt()));
+  getIt.registerLazySingleton<CallsCubit>(() => CallsCubit(getIt(), getIt(), getIt()));
+
+  // notifications
+  getIt.registerLazySingleton<NotificationsRepo>(() => NotificationsRepo(getIt()));
+  getIt.registerLazySingleton<NotificationsCubit>(() => NotificationsCubit(getIt()));
 }

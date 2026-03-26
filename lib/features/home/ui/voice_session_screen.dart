@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -13,14 +14,12 @@ import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.d
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_state.dart';
 import 'package:wrattel/core/config/env_config.dart';
 import 'package:wrattel/features/teacher/logic/teacher_rating_cubit.dart';
+import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 
+import '../../../core/routing/routes_name.dart';
 import '../../teacher/ui/widgets/rating_dialog.dart';
 
 const String kAgoraAppId = EnvConfig.agoraAppId;
-
-// AGORA_APP_ID=6682980a1c8948ad945fcf00ee47a4c1
-// AGORA_APP_CERTIFICATE=f0d11baed76043039e182d7eb4b7f6ef
-// AGORA_TOKEN_EXPIRY=3600
 
 class VoiceSessionScreen extends StatefulWidget {
   final JoinSessionResponse joinResponse;
@@ -61,6 +60,9 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
   
+  // Flag to track if the call has technically ended (for UI/Timer)
+  bool _isCallEnded = false;
+
   // Timer for call duration
   Timer? _timer;
   int _duration = 0;
@@ -85,10 +87,6 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       if (appId.isEmpty) {
         appId = kAgoraAppId.trim();
       }
-      debugPrint("Initializing Agora with AppId: $appId");
-      debugPrint("Token: ${widget.joinResponse.data?.agoraToken}");
-      debugPrint("Channel: ${widget.joinResponse.data?.channelName}");
-      debugPrint("UID: ${widget.joinResponse.data?.uid}");
 
       // request permissions
       if (widget.isVideo) {
@@ -111,20 +109,21 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       _engine.registerEventHandler(
         RtcEngineEventHandler(
           onJoinChannelSuccess: (RtcConnection connection, int elapsed) {
-            debugPrint("local user ${connection.localUid} joined");
-            setState(() {
-              _localUserJoined = true;
-            });
+            if (mounted) {
+              setState(() {
+                _localUserJoined = true;
+              });
+            }
           },
           onUserJoined: (RtcConnection connection, int remoteUid, int elapsed) {
-            debugPrint("remote user $remoteUid joined");
-            setState(() {
-              _remoteUid = remoteUid;
-              _startTimer();
-            });
+            if (mounted) {
+              setState(() {
+                _remoteUid = remoteUid;
+                _startTimer();
+              });
+            }
           },
           onUserEnableVideo: (RtcConnection connection, int remoteUid, bool enabled) {
-            debugPrint("remote user $remoteUid video enabled: $enabled");
             if (mounted && _remoteUid == remoteUid) {
               setState(() {
                 _remoteVideoEnabled = enabled;
@@ -140,30 +139,22 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           },
           onUserOffline: (RtcConnection connection, int remoteUid,
               UserOfflineReasonType reason) {
-            debugPrint("remote user $remoteUid left channel");
             if (mounted && _remoteUid == remoteUid) {
               _handleEndCall();
             }
-          },
-          onTokenPrivilegeWillExpire: (RtcConnection connection, String token) {
-            debugPrint(
-                '[onTokenPrivilegeWillExpire] connection: ${connection.toJson()}, token: $token');
           },
         ),
       );
 
       await _engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
 
-      if (widget.isVideo) {
+      // Enable video module so we can at least receive remote video
+      if (widget.targetType != 'session' || widget.isVideo) {
         await _engine.enableVideo();
-        await _engine.startPreview();
       }
 
-      try {
-        // This sometimes throws ERR_NOT_READY (-3) if the audio module isn't completely initialized
-        await _engine.setEnableSpeakerphone(_speakerOn);
-      } catch (e) {
-        debugPrint("Warning: setEnableSpeakerphone failed during init: $e");
+      if (widget.isVideo) {
+        await _engine.startPreview();
       }
 
       await _engine.joinChannel(
@@ -175,21 +166,11 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           publishCameraTrack: widget.isVideo,
           publishMicrophoneTrack: true,
           autoSubscribeAudio: true,
-          autoSubscribeVideo: widget.isVideo,
+          autoSubscribeVideo: true,
         ),
       );
     } catch (e) {
-      debugPrint("Error initializing Agora: $e");
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              "خطأ في الاتصال: $e",
-              style: const TextStyle(color: Colors.white),
-            ),
-            backgroundColor: Colors.red,
-          ),
-        );
         Navigator.of(context).pop();
       }
     }
@@ -221,7 +202,6 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           _duration++;
         });
 
-        // Auto end call if duration exceeds limit
         if (maxSeconds != null && _duration >= maxSeconds) {
           _handleEndCall();
         }
@@ -235,17 +215,30 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   }
 
   void _handleEndCall() {
-    _stopTimer();
-    final currentContext = context;
-    if (!mounted) return;
+    if (!mounted || _isCallEnded) return;
 
+    setState(() {
+      _isCallEnded = true;
+    });
+
+    _stopTimer();
+    _disposeAgora();
+    
+    final currentContext = context;
     final teacherId = widget.teacherId;
     final teacherName = widget.teacherName;
     final teacherAvatar = widget.teacherAvatar;
     final sessionId = widget.sessionId;
     final isPrivateCall = widget.isPrivateCall;
 
-    // Show rating dialog before popping
+    if (widget.targetType == 'slot') {
+      context.read<BookingCubit>().leaveScheduledCall(sessionId);
+    } else if (isPrivateCall) {
+      context.read<HomeCubit>().endCall(sessionId);
+    } else {
+      context.read<QuranRecitationCubit>().leaveSession(sessionId);
+    }
+
     if (teacherId != null && teacherName != null) {
       final ratingCubit = currentContext.read<TeacherRatingCubit>();
       RatingDialog.show(
@@ -257,24 +250,12 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         targetType: widget.targetType ?? (isPrivateCall ? 'call' : 'session'),
         ratingCubit: ratingCubit,
       ).then((_) {
-        _cleanupAndPop(sessionId, isPrivateCall);
+        if (mounted) {
+          Navigator.of(context).pop();
+        }
       });
     } else {
-      _cleanupAndPop(sessionId, isPrivateCall);
-    }
-  }
-
-  void _cleanupAndPop(int sessionId, bool isPrivateCall) {
-    if (!mounted) return;
-    
-    // First, leave the UI
-    Navigator.of(context).pop();
-    
-    // Then trigger the cleanup in background
-    if (isPrivateCall) {
-      context.read<HomeCubit>().endCall(sessionId);
-    } else {
-      context.read<QuranRecitationCubit>().leaveSession(sessionId);
+      Navigator.of(context).pop();
     }
   }
 
@@ -329,8 +310,6 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       listeners: [
         BlocListener<HomeCubit, HomeState>(
           listener: (context, state) {
-            // Screen is already popped by _cleanupAndPop manually to avoid double-pop
-            // This listener now only handles failures if needed
             if (state is EndCallFailure) {
               debugPrint("EndCallFailure: ${state.error.getErrorMessage()}");
             }
@@ -356,7 +335,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
               color: Colors.black.withValues(alpha: 0.4),
             ),
 
-            // 3. Audio Avatar & Info (If Audio Call or Video hasn't started)
+            // 3. Audio Avatar & Info
             if (!_remoteVideoEnabled || _remoteUid == null)
               Align(
                 alignment: Alignment.center,
@@ -372,13 +351,6 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                         fontSize: 24.sp,
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Cairo',
-                        shadows: const [
-                          Shadow(
-                            color: Colors.black54,
-                            blurRadius: 10,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
                       ),
                     ),
                     if (_remoteUid == null) ...[
@@ -389,14 +361,6 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                           color: Colors.white70,
                           fontSize: 16.sp,
                           fontFamily: 'Cairo',
-                          letterSpacing: 1.2,
-                          shadows: const [
-                            Shadow(
-                              color: Colors.black54,
-                              blurRadius: 5,
-                              offset: Offset(0, 1),
-                            ),
-                          ],
                         ),
                       ),
                     ],
@@ -404,8 +368,8 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                 ),
               ),
               
-            // Duration Timer (Always visible during active call)
-            if (_remoteUid != null)
+            // Duration Timer
+            if (_remoteUid != null && !_isCallEnded)
               Positioned(
                 top: MediaQuery.paddingOf(context).top + 16.h,
                 left: 0,
@@ -424,15 +388,14 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                         fontSize: 20.sp,
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Cairo',
-                        letterSpacing: 1.2,
                       ),
                     ),
                   ),
                 ),
               ),
 
-            // 4. Local Video PIP (Top Right)
-            if (_isVideoEnabled && _localUserJoined)
+            // 4. Local Video PIP
+            if (_isVideoEnabled && _localUserJoined && !_isCallEnded)
               Positioned(
                 top: MediaQuery.paddingOf(context).top + 16.h,
                 right: 16.w,
@@ -441,13 +404,6 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                   height: 150.h,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16.r),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
                     border: Border.all(color: Colors.white30, width: 1.5),
                   ),
                   child: ClipRRect(
@@ -462,19 +418,25 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                 ),
               ),
 
-            // 5. Back Button (Top Left)
+            // 5. Back Button
             Positioned(
               top: MediaQuery.paddingOf(context).top + 16.h,
               left: 16.w,
               child: Row(
                 children: [
                   GestureDetector(
-                    onTap: () => Navigator.pop(context),
+                    onTap: () {
+                      if (_isCallEnded) {
+                        Navigator.pop(context);
+                      } else {
+                        _handleEndCall();
+                      }
+                    },
                     child: Container(
                       padding: EdgeInsets.all(10.w),
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.black.withValues(alpha: 0.3),
+                        color: Colors.black38,
                       ),
                       child: Icon(Icons.arrow_forward_ios_rounded,
                           color: Colors.white, size: 20.sp),
@@ -483,8 +445,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                   if (widget.joinResponse.data?.isRecording == true) ...[
                     SizedBox(width: 12.w),
                     Container(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
                       decoration: BoxDecoration(
                         color: Colors.red.withValues(alpha: 0.7),
                         borderRadius: BorderRadius.circular(20.r),
@@ -517,56 +478,54 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
               ),
             ),
 
-            // 6. Glassmorphic Control Panel (Bottom)
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: EdgeInsets.only(bottom: 40.h, left: 24.w, right: 24.w),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(30.r),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 20.h),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(30.r),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          width: 1.5,
+            // 6. Control Panel
+            if (!_isCallEnded)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: 40.h, left: 24.w, right: 24.w),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 20.h),
+                    decoration: BoxDecoration(
+                      color: Colors.white10,
+                      borderRadius: BorderRadius.circular(30.r),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _ControlBtn(
+                          icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                          isHighlighted: _muted,
+                          onTap: _onToggleMute,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
+                        _ControlBtn(
+                          icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_down_rounded,
+                          isHighlighted: _speakerOn,
+                          onTap: _onToggleSpeaker,
+                        ),
+                        if (widget.targetType != 'session')
                           _ControlBtn(
-                            icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                            isHighlighted: _muted,
-                            onTap: _onToggleMute,
+                            icon: _isVideoEnabled ? Icons.videocam_rounded : Icons.videocam_off_rounded,
+                            isHighlighted: !_isVideoEnabled,
+                            onTap: _onToggleVideo,
                           ),
-                          _ControlBtn(
-                            icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_down_rounded,
-                            isHighlighted: _speakerOn,
-                            onTap: _onToggleSpeaker,
+                        _ControlBtn(
+                          icon: Icons.menu_book_rounded,
+                          isHighlighted: false,
+                          backgroundColor: AppColors.primaryColor,
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            RoutesName.quranReaderScreen,
                           ),
-                          if (widget.targetType != 'session')
-                            _ControlBtn(
-                              icon: _isVideoEnabled ? Icons.videocam_rounded : Icons.videocam_off_rounded,
-                              isHighlighted: !_isVideoEnabled,
-                              onTap: _onToggleVideo,
-                            ),
-                          _EndCallBtn(
-                            onTap: () {
-                              _handleEndCall();
-                            },
-                          ),
-                        ],
-                      ),
+                        ),
+                        _EndCallBtn(
+                          onTap: _handleEndCall,
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -591,15 +550,15 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.network(
-              widget.teacherAvatar!,
+            CachedNetworkImage(
+              imageUrl: widget.teacherAvatar!,
               fit: BoxFit.cover,
+              placeholder: (context, url) => Container(color: Colors.black45),
+              errorWidget: (context, url, error) => Container(color: Colors.black45),
             ),
             BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
-              child: Container(
-                color: Colors.black.withValues(alpha: 0.4),
-              ),
+              child: Container(color: Colors.black45),
             ),
           ],
         ),
@@ -611,10 +570,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            AppColors.primaryColor.withValues(alpha: 0.8),
-            AppColors.textPrimaryColor,
-          ],
+          colors: [AppColors.primaryColor.withValues(alpha: 0.8), AppColors.textPrimaryColor],
         ),
       ),
     );
@@ -627,68 +583,37 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         return Stack(
           alignment: Alignment.center,
           children: [
-            // Outermost pulse ring
             if (_remoteUid == null) ...[
               Container(
                 width: (160 + 40 * _pulseAnimation.value).w,
                 height: (160 + 40 * _pulseAnimation.value).w,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.primaryColor.withValues(
-                      alpha: 0.08 * (1 - _pulseAnimation.value)),
-                ),
-              ),
-              Container(
-                width: (160 + 20 * _pulseAnimation.value).w,
-                height: (160 + 20 * _pulseAnimation.value).w,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.primaryColor.withValues(
-                      alpha: 0.12 * (1 - _pulseAnimation.value)),
+                  color: AppColors.primaryColor.withValues(alpha: 0.08 * (1 - _pulseAnimation.value)),
                 ),
               ),
             ],
-            // Main avatar container
             Container(
               width: 160.w,
               height: 160.w,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.1),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.3),
-                  width: 2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primaryColor.withValues(alpha: 0.3),
-                    blurRadius: 50,
-                    spreadRadius: 10,
-                  ),
-                ],
+                color: Colors.white10,
+                border: Border.all(color: Colors.white30, width: 2),
               ),
               padding: EdgeInsets.all(12.w),
               child: Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.primaryColor.withValues(alpha: 0.2),
-                  image: widget.teacherAvatar != null &&
-                          widget.teacherAvatar!.isNotEmpty
+                  image: widget.teacherAvatar != null && widget.teacherAvatar!.isNotEmpty
                       ? DecorationImage(
-                          image: NetworkImage(widget.teacherAvatar!),
+                          image: CachedNetworkImageProvider(widget.teacherAvatar!),
                           fit: BoxFit.cover,
                         )
                       : null,
                 ),
-                child: widget.teacherAvatar == null ||
-                        widget.teacherAvatar!.isEmpty
-                    ? Center(
-                        child: Icon(
-                          Icons.person_rounded,
-                          color: Colors.white,
-                          size: 60.sp,
-                        ),
-                      )
+                child: widget.teacherAvatar == null || widget.teacherAvatar!.isEmpty
+                    ? Center(child: Icon(Icons.person_rounded, color: Colors.white, size: 60.sp))
                     : null,
               ),
             ),
@@ -703,11 +628,13 @@ class _ControlBtn extends StatelessWidget {
   final IconData icon;
   final bool isHighlighted;
   final VoidCallback onTap;
+  final Color? backgroundColor;
 
   const _ControlBtn({
     required this.icon,
     required this.isHighlighted,
     required this.onTap,
+    this.backgroundColor,
   });
 
   @override
@@ -718,11 +645,13 @@ class _ControlBtn extends StatelessWidget {
         padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: isHighlighted ? Colors.white : Colors.white.withValues(alpha: 0.25),
+          color: backgroundColor ?? (isHighlighted ? Colors.white : Colors.white24),
         ),
         child: Icon(
           icon,
-          color: isHighlighted ? Colors.black87 : Colors.white,
+          color: backgroundColor != null
+              ? Colors.white
+              : (isHighlighted ? AppColors.primaryColor : Colors.white),
           size: 26.sp,
         ),
       ),
@@ -732,7 +661,6 @@ class _ControlBtn extends StatelessWidget {
 
 class _EndCallBtn extends StatelessWidget {
   final VoidCallback onTap;
-
   const _EndCallBtn({required this.onTap});
 
   @override
@@ -741,23 +669,11 @@ class _EndCallBtn extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.all(16.w),
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          color: const Color(0xFFE63946), // Premium vibrant red
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFFE63946).withValues(alpha: 0.4),
-              blurRadius: 15,
-              spreadRadius: 2,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          color: Color(0xFFE63946),
         ),
-        child: Icon(
-          Icons.call_end_rounded,
-          color: Colors.white,
-          size: 28.sp,
-        ),
+        child: Icon(Icons.call_end_rounded, color: Colors.white, size: 28.sp),
       ),
     );
   }

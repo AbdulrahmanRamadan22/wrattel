@@ -33,7 +33,7 @@ class GiftCardPreview extends StatelessWidget {
         borderRadius: BorderRadius.circular(20.r),
         boxShadow: [
           BoxShadow(
-            color: gradientColors.first.withOpacity(0.4),
+            color: gradientColors.first.withValues(alpha: 0.4),
             blurRadius: 20,
             offset: const Offset(0, 10),
             spreadRadius: 2,
@@ -56,7 +56,7 @@ class GiftCardPreview extends StatelessWidget {
               height: 100,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.1),
+                color: Colors.white.withValues(alpha: 0.1),
               ),
             ),
           ),
@@ -68,7 +68,7 @@ class GiftCardPreview extends StatelessWidget {
               child: Icon(
                 iconData,
                 size: 140,
-                color: Colors.white.withOpacity(0.08),
+                color: Colors.white.withValues(alpha: 0.08),
               ),
             ),
           ),
@@ -90,7 +90,7 @@ class GiftCardPreview extends StatelessWidget {
                         Text(
                           'بطاقة إهداء',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.8),
+                            color: Colors.white.withValues(alpha: 0.8),
                             fontSize: 10.sp,
                             fontFamily: 'Cairo',
                             fontWeight: FontWeight.w600,
@@ -112,7 +112,7 @@ class GiftCardPreview extends StatelessWidget {
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(20.r),
                       ),
                       child: Text(
@@ -137,7 +137,7 @@ class GiftCardPreview extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                       fontSize: 10.sp,
                       fontStyle: FontStyle.italic,
                       fontFamily: 'Cairo',
@@ -157,7 +157,7 @@ class GiftCardPreview extends StatelessWidget {
                         Text(
                           'إلى:',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.6),
+                            color: Colors.white.withValues(alpha: 0.6),
                             fontSize: 9.sp,
                             fontFamily: 'Cairo',
                           ),
@@ -180,7 +180,7 @@ class GiftCardPreview extends StatelessWidget {
                         Text(
                           'ورتّل',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.9),
+                            color: Colors.white.withValues(alpha: 0.9),
                             fontSize: 12.sp,
                             fontWeight: FontWeight.w900,
                             fontFamily: 'Cairo',

@@ -23,14 +23,6 @@ class PackagesRepo {
     }
   }
 
-  Future<ApiResult<AdsResponse>> getAds({int page = 1, int perPage = 5}) async {
-    try {
-      final response = await _apiServices.getAds(page, perPage);
-      return Success(response);
-    } catch (error) {
-      return Failure(ApiErrorHandler.handle(error));
-    }
-  }
 
   Future<ApiResult<CouponResponse>> applyCoupon(int packageId, String coupon) async {
     try {

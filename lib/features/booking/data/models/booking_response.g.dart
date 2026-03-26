@@ -39,16 +39,17 @@ Map<String, dynamic> _$BookingDataToJson(BookingData instance) =>
 
 BookingModel _$BookingModelFromJson(Map<String, dynamic> json) => BookingModel(
   bookingId: (json['booking_id'] as num?)?.toInt(),
-  slotId: (json['slot_id'] as num?)?.toInt(),
-  date: json['date'] as String?,
-  startTime: json['start_time'] as String?,
-  endTime: json['end_time'] as String?,
-  fullDateTime: json['full_date_time'] as String?,
   status: json['status'] as String?,
-  isPast: json['is_past'] as bool?,
+  slotDetails: json['slot_details'] == null
+      ? null
+      : SlotDetails.fromJson(json['slot_details'] as Map<String, dynamic>),
   teacher: json['teacher'] == null
       ? null
       : BookingTeacher.fromJson(json['teacher'] as Map<String, dynamic>),
+  sessionRecord: json['session_record'] == null
+      ? null
+      : SessionRecord.fromJson(json['session_record'] as Map<String, dynamic>),
+  isPast: json['is_past'] as bool?,
   callDetails: json['call_details'] == null
       ? null
       : CallDetails.fromJson(json['call_details'] as Map<String, dynamic>),
@@ -57,15 +58,39 @@ BookingModel _$BookingModelFromJson(Map<String, dynamic> json) => BookingModel(
 Map<String, dynamic> _$BookingModelToJson(BookingModel instance) =>
     <String, dynamic>{
       'booking_id': instance.bookingId,
-      'slot_id': instance.slotId,
+      'status': instance.status,
+      'slot_details': instance.slotDetails,
+      'teacher': instance.teacher,
+      'session_record': instance.sessionRecord,
+      'is_past': instance.isPast,
+      'call_details': instance.callDetails,
+    };
+
+SlotDetails _$SlotDetailsFromJson(Map<String, dynamic> json) => SlotDetails(
+  id: (json['id'] as num?)?.toInt(),
+  date: json['date'] as String?,
+  startTime: json['start_time'] as String?,
+  endTime: json['end_time'] as String?,
+);
+
+Map<String, dynamic> _$SlotDetailsToJson(SlotDetails instance) =>
+    <String, dynamic>{
+      'id': instance.id,
       'date': instance.date,
       'start_time': instance.startTime,
       'end_time': instance.endTime,
-      'full_date_time': instance.fullDateTime,
-      'status': instance.status,
-      'is_past': instance.isPast,
-      'teacher': instance.teacher,
-      'call_details': instance.callDetails,
+    };
+
+SessionRecord _$SessionRecordFromJson(Map<String, dynamic> json) =>
+    SessionRecord(
+      recordingUrl: json['recording_url'] as String?,
+      isAvailable: json['is_available'] as bool?,
+    );
+
+Map<String, dynamic> _$SessionRecordToJson(SessionRecord instance) =>
+    <String, dynamic>{
+      'recording_url': instance.recordingUrl,
+      'is_available': instance.isAvailable,
     };
 
 CallDetails _$CallDetailsFromJson(Map<String, dynamic> json) => CallDetails(

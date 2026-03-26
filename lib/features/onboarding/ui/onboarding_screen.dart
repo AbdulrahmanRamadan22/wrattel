@@ -34,7 +34,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       key: SharedPrefKeys.onBoardingIsDone,
       value: true,
     );
-    Navigator.pushReplacementNamed(context, RoutesName.termsAgreementScreen);
+    Navigator.pushReplacementNamed(context, RoutesName.loginScreen);
   }
 
   void _onNext() => _isLastPage

@@ -5,9 +5,13 @@ import 'package:wrattel/core/config/env_config.dart';
 import 'package:wrattel/core/networking/api_error_model.dart';
 import 'package:wrattel/core/networking/api_result.dart';
 import 'package:wrattel/core/networking/pusher_service.dart';
+import 'package:wrattel/features/notifications/logic/notifications_cubit.dart';
+import 'package:wrattel/features/notifications/data/models/notifications_response.dart';
 import 'package:wrattel/features/home/logic/home_cubit.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import 'package:wrattel/features/teacher/data/repo/teacher_repo.dart';
+
+import '../../../core/di/dependency_injection.dart';
 
 abstract class TeacherState {
   const TeacherState();
@@ -48,34 +52,46 @@ class TeacherCubit extends Cubit<TeacherState> {
 
   TeacherCubit(this._teacherRepo, this._pusherService, this._homeCubit) : super(TeacherInitial()) {
     _favoriteIds = _teacherRepo.getLocalFavoriteIds();
-    initPusher();
   }
 
   bool isLoaded = false;
 
-  void initPusher() {
+  void initPusher(int userId) {
     _pusherService.initPusher(
       apiKey: EnvConfig.pusherKey, 
       cluster: EnvConfig.pusherCluster,
       onEvent: (channel, event, data) {
         if (event == EnvConfig.pusherTeacherStatusEvent) {
            try {
-             // Matching Backend properties: $teacherId, $isOnline
              final teacherId = data['teacherId'] as int?;
              final isOnline = data['isOnline'] as bool?;
              if (teacherId != null && isOnline != null) {
                updateOnlineStatus(teacherId, isOnline);
              }
            } catch (e) {
-             debugPrint("Error parsing Pusher event data: $e");
+             debugPrint("Error parsing Pusher status event: $e");
            }
+        } else if (event == 'notification.received') {
+          try {
+            final notificationData = data['notification'];
+            if (notificationData != null) {
+              final notification = NotificationModel.fromJson(notificationData);
+              getIt<NotificationsCubit>().addNewNotification(notification);
+            }
+          } catch (e) {
+            debugPrint("Error parsing Pusher notification event: $e");
+          }
         }
       }
     );
     _pusherService.subscribeToChannel(EnvConfig.pusherTeacherStatusChannel);
+    if (userId != 0) {
+      _pusherService.subscribeToChannel('private-App.Models.User.$userId');
+    }
   }
 
   final List<TeacherModelPublic> _allTeachersMaster = [];
+  List<TeacherModelPublic> get allTeachers => _allTeachersMaster;
   List<int> _favoriteIds = [];
 
   // Filter values
@@ -110,6 +126,24 @@ class TeacherCubit extends Cubit<TeacherState> {
       }
     } else {
       _applyLocalFilters();
+    }
+  }
+
+  Future<void> getTrackTeachers(int trackId) async {
+    emit(TeacherLoading());
+    final result = await _teacherRepo.getTrackTeachers(trackId);
+
+    switch (result) {
+      case Success(data: final response):
+        isLoaded = true;
+        _allTeachersMaster.clear();
+        _allTeachersMaster.addAll(response.data?.teachers ?? []);
+        emit(TeacherSuccess(
+          teachers: _allTeachersMaster,
+          pagination: response.data?.pagination,
+        ));
+      case Failure(error: final error):
+        emit(TeacherError(errorHandler: error));
     }
   }
 
@@ -261,7 +295,8 @@ class TeacherCubit extends Cubit<TeacherState> {
 
   @override
   Future<void> close() {
-    _pusherService.disconnect();
+    // We don't disconnect pusher here as it might be used by other cubits
+    // unless we are sure it's the only one.
     return super.close();
   }
 }

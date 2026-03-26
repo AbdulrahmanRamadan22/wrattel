@@ -63,6 +63,8 @@ dependencies:
   table_calendar: ^3.2.0
   url_launcher: ^6.3.2
   video_player: ^2.10.1
+  google_generative_ai: ^0.4.5
+  flutter_markdown: ^0.7.3
 
 dev_dependencies:
   build_runner: ^2.11.1
@@ -126,3 +128,25 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/images/app_icon.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#0D5C4D"
+  adaptive_icon_foreground: "assets/images/app_icon.png"
+  web:
+    generate: true
+    image_path: "assets/images/app_icon.png"
+    background_color: "#0D5C4D"
+    theme_color: "#0D5C4D"
+  windows:
+    generate: true
+    image_path: "assets/images/app_icon.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "assets/images/app_icon.png"

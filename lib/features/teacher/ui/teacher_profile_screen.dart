@@ -1,13 +1,16 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_state.dart';
 import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
-import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
+import 'package:wrattel/features/teacher/ui/widgets/teacher_profile_shimmer.dart';
+import '../data/models/teachers_response.dart';
 import '../../home/logic/home_cubit.dart';
 
 class TeacherProfileScreen extends StatefulWidget {
@@ -31,8 +34,8 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
   DateTime? _selectedDay;
   DateTime _focusedDay = DateTime.now();
 
-  // Mock available time slots for selected date
-  final Map<DateTime, List<TimeSlot>> _availableSlots = {};
+  // Map of available slots with date string keys (yyyy-MM-dd)
+  final Map<String, List<TimeSlot>> _availableSlots = {};
 
   @override
   void initState() {
@@ -87,96 +90,87 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      body: NestedScrollView(
-        controller: _scrollController,
-        physics: const BouncingScrollPhysics(),
-        headerSliverBuilder: (context, innerBoxIsScrolled) {
-          return [
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _SliverAppBarDelegate(
-                minHeight: 400.h,
-                maxHeight: 400.h,
-                child: Container(
-                  color: AppColors.surfaceColor,
-                  child: BlocBuilder<TeacherCubit, TeacherState>(
-                    builder: (context, teacherState) {
-                      if (teacherState is GetTeacherProfileSuccess) {
-                        return Column(
+      body: BlocBuilder<TeacherCubit, TeacherState>(
+        builder: (context, teacherState) {
+          if (teacherState is GetTeacherProfileLoading) {
+            return const TeacherProfileShimmer();
+          } else if (teacherState is GetTeacherProfileFailure) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    size: 48,
+                    color: Colors.red,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    teacherState.errorHandler.getErrorMessage(),
+                    style: const TextStyle(fontFamily: 'Cairo', fontSize: 16),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => context
+                        .read<TeacherCubit>()
+                        .getTeacherProfile(widget.teacherId),
+                    child: const Text(
+                      'إعادة المحاولة',
+                      style: TextStyle(fontFamily: 'Cairo'),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          } else if (teacherState is GetTeacherProfileSuccess) {
+            final teacher = teacherState.teacher;
+            return NestedScrollView(
+              controller: _scrollController,
+              physics: const BouncingScrollPhysics(),
+              headerSliverBuilder: (context, innerBoxIsScrolled) {
+                return [
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _SliverAppBarDelegate(
+                      minHeight: 400.h,
+                      maxHeight: 400.h,
+                      child: Container(
+                        color: AppColors.surfaceColor,
+                        child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            _buildTeacherMinimalHeader(teacherState.teacher),
+                            _buildTeacherMinimalHeader(teacher),
                             _buildTabBar(),
                           ],
-                        );
-                      }
-                      return const SizedBox(height: 400); // Placeholder height
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ];
-        },
-        body: BlocBuilder<TeacherCubit, TeacherState>(
-          builder: (context, teacherState) {
-            if (teacherState is GetTeacherProfileLoading) {
-              return const Center(child: CircularProgressIndicator());
-            } else if (teacherState is GetTeacherProfileFailure) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: Colors.red,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      teacherState.errorHandler.getErrorMessage(),
-                      style: const TextStyle(fontFamily: 'Cairo', fontSize: 16),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () => context
-                          .read<TeacherCubit>()
-                          .getTeacherProfile(widget.teacherId),
-                      child: const Text(
-                        'إعادة المحاولة',
-                        style: TextStyle(fontFamily: 'Cairo'),
+                        ),
                       ),
                     ),
-                  ],
-                ),
-              );
-            } else if (teacherState is GetTeacherProfileSuccess) {
-              final teacher = teacherState.teacher;
-              return MultiBlocListener(
+                  ),
+                ];
+              },
+              body: MultiBlocListener(
                 listeners: [
                   BlocListener<BookingCubit, BookingState>(
                     listener: (context, state) {
                       if (state is TeacherSlotsSuccess) {
+                        debugPrint('--- TeacherSlotsSuccess Received ---');
                         _availableSlots.clear();
                         state.calendar.forEach((dateStr, slots) {
-                          final date = DateTime.parse(dateStr);
-                          final normalizedDate = DateTime(
-                            date.year,
-                            date.month,
-                            date.day,
-                          );
-                          _availableSlots[normalizedDate] = slots
+                          debugPrint('Processing slots for date: $dateStr, count: ${slots.length}');
+                          // Slots come with date keys already in yyyy-MM-dd format from API
+                          _availableSlots[dateStr] = slots
                               .map(
                                 (s) => TimeSlot(
                                   id: s.id ?? 0,
-                                  startTime: _formatTime(s.startTime ?? ''),
-                                  endTime: _formatTime(s.endTime ?? ''),
+                                  startTime: s.startTime ?? '',
+                                  endTime: s.endTime ?? '',
                                   isBooked: s.isBooked == 1,
                                 ),
                               )
                               .toList();
                         });
+                        debugPrint('Total unique dates in _availableSlots: ${_availableSlots.length}');
                         setState(() {});
                       } else if (state is BookSlotSuccess) {
                         _showBookingSuccessDialog(
@@ -207,11 +201,11 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                   controller: _tabController,
                   children: [_buildAboutTab(teacher), _buildBookingsTab()],
                 ),
-              );
-            }
-            return const SizedBox.shrink();
-          },
-        ),
+              ),
+            );
+          }
+          return const SizedBox.shrink();
+        },
       ),
     );
   }
@@ -270,7 +264,17 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 ),
                 child: ClipOval(
                   child: teacher.photoUrl != null
-                      ? Image.network(teacher.photoUrl!, fit: BoxFit.cover)
+                      ? CachedNetworkImage(
+                          imageUrl: teacher.photoUrl!,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => Container(
+                            color: Colors.white.withValues(alpha: 0.1),
+                          ),
+                          errorWidget: (context, url, error) => Image.asset(
+                            'assets/images/default_avatar.jpg',
+                            fit: BoxFit.cover,
+                          ),
+                        )
                       : Image.asset(
                           'assets/images/default_avatar.jpg',
                           fit: BoxFit.cover,
@@ -323,17 +327,17 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _buildCallButtonMinimal(
-                    icon: Icons.videocam_rounded,
-                    label: 'اتصال فيديو',
-                    onTap: () => _handleCall(true, teacher),
-                    isPrimary: true,
-                  ),
-                  SizedBox(width: 12.w),
-                  _buildCallButtonMinimal(
                     icon: Icons.call_rounded,
                     label: 'اتصال صوتي',
                     onTap: () => _handleCall(false, teacher),
                     isPrimary: false,
+                  ),
+                  SizedBox(width: 12.w),
+                  _buildCallButtonMinimal(
+                    icon: Icons.videocam_rounded,
+                    label: 'اتصال فيديو',
+                    onTap: () => _handleCall(true, teacher),
+                    isPrimary: true,
                   ),
                 ],
               ),
@@ -670,7 +674,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 borderRadius: BorderRadius.circular(20.r),
                 image: DecorationImage(
                   image: teacher.photoUrl != null
-                      ? NetworkImage(teacher.photoUrl!)
+                      ? CachedNetworkImageProvider(teacher.photoUrl!)
                       : const AssetImage('assets/images/default_avatar.jpg')
                             as ImageProvider,
                   fit: BoxFit.cover,
@@ -1356,7 +1360,6 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(height: 4.h),
-
           _buildCalendar(),
           SizedBox(height: 24.h),
           // Section below calendar reacts to state
@@ -1386,12 +1389,8 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 }
 
                 // Day selected — show slots or empty state
-                final normalizedDay = DateTime(
-                  _selectedDay!.year,
-                  _selectedDay!.month,
-                  _selectedDay!.day,
-                );
-                final slots = _availableSlots[normalizedDay] ?? [];
+                final dateKey = DateFormat('yyyy-MM-dd').format(_selectedDay!);
+                final slots = _availableSlots[dateKey] ?? [];
 
                 if (slots.isEmpty) {
                   return _buildNoSlotsState();
@@ -1859,16 +1858,12 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
 
   Widget _buildTimeSlots() {
     if (_selectedDay == null) return const SizedBox();
-    final normalizedSelectedDay = DateTime(
-      _selectedDay!.year,
-      _selectedDay!.month,
-      _selectedDay!.day,
-    );
-    final allSlots = _availableSlots[normalizedSelectedDay] ?? [];
+    final dateKey = DateFormat('yyyy-MM-dd').format(_selectedDay!);
+    final allSlots = _availableSlots[dateKey] ?? [];
     final slots = allSlots;
 
     return Container(
-      padding: EdgeInsets.all(24.w),
+      padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(28.r),
@@ -1921,7 +1916,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 ),
             ],
           ),
-          SizedBox(height: 20.h),
+          SizedBox(height: 12.h),
           if (slots.isEmpty &&
               context.read<BookingCubit>().state is! TeacherSlotsLoading)
             SizedBox(
@@ -2006,31 +2001,34 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  isBooked
-                      ? Icons.lock_outline_rounded
-                      : Icons.schedule_rounded,
-                  color: isBooked ? Colors.grey[400] : AppColors.primaryColor,
-                  size: 14.sp,
-                ),
-                SizedBox(width: 6.w),
-                Text(
-                  fullTimeRange,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w900,
-                    color: isBooked
-                        ? Colors.grey[400]
-                        : AppColors.textPrimaryColor,
-                    fontFamily: 'Cairo',
-                    height: 1.2,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    isBooked
+                        ? Icons.lock_outline_rounded
+                        : Icons.schedule_rounded,
+                    color: isBooked ? Colors.grey[400] : AppColors.primaryColor,
+                    size: 14.sp,
                   ),
-                ),
-              ],
+                  SizedBox(width: 6.w),
+                  Text(
+                    fullTimeRange,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w900,
+                      color: isBooked
+                          ? Colors.grey[400]
+                          : AppColors.textPrimaryColor,
+                      fontFamily: 'Cairo',
+                      height: 1.2,
+                    ),
+                  ),
+                ],
+              ),
             ),
             SizedBox(height: 10.h),
             Container(
