@@ -38,6 +38,27 @@ class AppTheme {
 
   // ─── Color Scheme ───────────────────────────────────────────────────────
 
+    /// AppBar theme
+    appBarTheme: AppBarTheme(
+      backgroundColor: Colors.white,
+      foregroundColor: AppColors.textOnPrimary,
+      elevation: 0,
+      toolbarHeight: AppDimensions.appBarHeight,
+      systemOverlayStyle: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+
+      titleTextStyle: AppTextStyles.titleLarge.copyWith(
+        color: AppColors.textOnPrimary,
+        fontFamily: "Cairo",
+      ),
+      iconTheme: IconThemeData(
+        color: AppColors.iconOnPrimary,
+        size: AppDimensions.iconM,
+      ),
+    ),
   static ColorScheme get _colorScheme => ColorScheme.fromSeed(
     seedColor: AppColors.primaryColor,
     brightness: Brightness.light,
