@@ -15,16 +15,85 @@ class AiChatScreen extends StatefulWidget {
   State<AiChatScreen> createState() => _AiChatScreenState();
 }
 
-class _AiChatScreenState extends State<AiChatScreen> {
+class _AiChatScreenState extends State<AiChatScreen>
+    with TickerProviderStateMixin {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  late AnimationController _pulseController;
+  bool _showSendButton = false;
+  int _selectedCategory = 0;
+
+  static const List<Map<String, dynamic>> _categories = [
+    {'label': 'التجويد', 'icon': Icons.menu_book_rounded},
+    {'label': 'التطبيق', 'icon': Icons.phone_android_rounded},
+    {'label': 'الجلسات', 'icon': Icons.people_alt_rounded},
+  ];
+
+  static const List<List<String>> _suggestions = [
+    // التجويد
+    [
+      'ما هي أحكام النون الساكنة؟',
+      'اشرح لي مخارج الحروف',
+      'ما الفرق بين الإخفاء والإدغام؟',
+      'ما أحكام الميم الساكنة؟',
+      'اشرح المد وأنواعه',
+      'ما هو الوقف الاضطراري؟',
+      'ما معنى الترتيل والتجويد؟',
+      'ما هي أحكام القلقلة؟',
+    ],
+    // التطبيق
+    [
+      'كيف أتابع تقدمي في التطبيق؟',
+      'كيف أسجل دخولي في ورتل؟',
+      'كيف أغيّر بياناتي الشخصية؟',
+      'كيف أبحث عن شيخ مناسب؟',
+      'كيف أشاهد المقارئ المتاحة؟',
+      'كيف أستمع لتسجيلاتي السابقة؟',
+      'كيف أشترك في خطة؟',
+      'كيف أشكو من مشكلة في التطبيق؟',
+    ],
+    // الجلسات
+    [
+      'أريد حجز جلسة مع الشيخ',
+      'كيف تتم جلسة التلاوة الجماعية؟',
+      'ما الفرق بين الجلسة الخاصة والعامة؟',
+      'كيف أراجع جلسة سابقة؟',
+      'ما مدة جلسة التلاوة العادية؟',
+      'كيف أقيّم الشيخ بعد الجلسة؟',
+      'كيف أشارك في مقرأة مباشرة؟',
+      'هل يمكنني إلغاء حجز جلسة؟',
+    ],
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat(reverse: true);
+    _controller.addListener(() {
+      final hasText = _controller.text.isNotEmpty;
+      if (hasText != _showSendButton) {
+        setState(() => _showSendButton = hasText);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    _controller.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
+          duration: const Duration(milliseconds: 350),
           curve: Curves.easeOut,
         );
       }
@@ -35,429 +104,738 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => AiChatCubit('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'),
-      child: BlocConsumer<AiChatCubit, AiChatState>(
-        listener: (context, state) {
-          if (state is AiChatUpdated || state is AiChatInitial) {
-            _scrollToBottom();
-          }
-          if (state is AiChatError) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  state.message,
-                  style: const TextStyle(fontFamily: 'Cairo'),
-                ),
-                backgroundColor: Colors.redAccent,
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          }
-        },
-        builder: (context, state) {
-          final cubit = context.read<AiChatCubit>();
-
-          return Scaffold(
-            backgroundColor: const Color(0xFFF0F4F8),
-            extendBodyBehindAppBar: true,
-            appBar: _buildTransparentAppBar(context, state, cubit),
-            body: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.primaryColor.withValues(alpha: 0.05),
-                    const Color(0xFFF0F4F8),
-                  ],
-                ),
-              ),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: Stack(
-                      children: [
-                        _buildDecorativeBackground(),
-                        state.messages.isEmpty
-                            ? _buildEnhancedEmptyState(context)
-                            : _buildMessageList(state),
-                      ],
-                    ),
+      child: Builder(
+        builder: (context) => BlocConsumer<AiChatCubit, AiChatState>(
+          listener: (context, state) {
+            if (state is AiChatUpdated || state is AiChatInitial) {
+              _scrollToBottom();
+            }
+            if (state is AiChatError) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(state.message,
+                      style: const TextStyle(fontFamily: 'Cairo')),
+                  backgroundColor: AppColors.errorColor,
+                  behavior: SnackBarBehavior.floating,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
                   ),
-                  _buildBottomArea(state, cubit),
+                  margin: EdgeInsets.all(16.w),
+                ),
+              );
+            }
+          },
+          builder: (context, state) {
+            final cubit = context.read<AiChatCubit>();
+            return Scaffold(
+              backgroundColor: const Color(0xFFF7FAFA),
+              body: Column(
+                children: [
+                  _buildAppBar(context, state, cubit),
+                  Expanded(
+                    child: state.messages.isEmpty
+                        ? _buildEmptyState(context)
+                        : _buildMessageList(state),
+                  ),
+                  _buildQuickSuggestions(cubit),
+                  _buildInputArea(state, cubit, context),
                 ],
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
 
-  PreferredSizeWidget _buildTransparentAppBar(
-    BuildContext context,
-    AiChatState state,
-    AiChatCubit cubit,
-  ) {
-    return AppBar(
-      elevation: 0,
-      backgroundColor: Colors.transparent,
-      flexibleSpace: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.primaryColor,
-              AppColors.primaryColor.withValues(alpha: 0.9),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(24.r),
-            bottomRight: Radius.circular(24.r),
-          ),
+  // ─── AppBar ───────────────────────────────────────────────────────────────
+
+  Widget _buildAppBar(
+      BuildContext context, AiChatState state, AiChatCubit cubit) {
+    return Container(
+      padding: EdgeInsets.only(
+        top: MediaQuery.of(context).padding.top + 8.h,
+        bottom: 16.h,
+        left: 16.w,
+        right: 16.w,
+      ),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppColors.primaryColorDark, AppColors.primaryColor],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-      ),
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-        onPressed: () => Navigator.pop(context),
-      ),
-      title: Row(
-        children: [
-          CircleAvatar(
-            backgroundColor: Colors.white.withValues(alpha: 0.2),
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              color: Colors.white,
-              size: 20.sp,
-            ),
-          ),
-          SizedBox(width: 12.w),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'ورتل الذكي',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  fontFamily: 'Cairo',
-                ),
-              ),
-              Text(
-                state.isTyping ? 'جاري الكتابة...' : 'نشط',
-                style: TextStyle(
-                  fontSize: 10.sp,
-                  color: Colors.white70,
-                  fontFamily: 'Cairo',
-                ),
-              ),
-            ],
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(28.r),
+          bottomRight: Radius.circular(28.r),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryColor.withValues(alpha: 0.35),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      actions: [
-        IconButton(
-          onPressed: () => cubit.clearChat(),
-          icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-        ),
-      ],
-    );
-  }
+      child: Row(
+        children: [
+          // Back button
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              padding: EdgeInsets.all(8.w),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Icon(Icons.arrow_back_ios_new_rounded,
+                  color: Colors.white, size: 18.sp),
+            ),
+          ),
+          SizedBox(width: 12.w),
 
-  Widget _buildDecorativeBackground() {
-    return Positioned(
-      bottom: 100.h,
-      right: -20.w,
-      child: Opacity(
-        opacity: 0.05,
-        child: Icon(
-          Icons.auto_awesome_rounded,
-          size: 200.sp,
-          color: AppColors.primaryColor,
-        ),
+          // AI Avatar with pulse
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              AnimatedBuilder(
+                animation: _pulseController,
+                builder: (_, __) => Container(
+                  width: 44.w,
+                  height: 44.w,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(
+                        alpha: 0.1 + _pulseController.value * 0.1),
+                  ),
+                ),
+              ),
+              Container(
+                width: 40.w,
+                height: 40.w,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.2),
+                  border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.4), width: 1.5),
+                ),
+                child: Icon(Icons.auto_awesome_rounded,
+                    color: Colors.white, size: 20.sp),
+              ),
+            ],
+          ),
+          SizedBox(width: 12.w),
+
+          // Name + status
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'ورتل الذكي',
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    fontFamily: 'Cairo',
+                    letterSpacing: 0.3,
+                  ),
+                ),
+                Row(
+                  children: [
+                    Container(
+                      width: 6.w,
+                      height: 6.w,
+                      margin: EdgeInsets.only(left: 4.w),
+                      decoration: BoxDecoration(
+                        color: state.isTyping
+                            ? AppColors.accentColor
+                            : AppColors.successColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    SizedBox(width: 4.w),
+                    Text(
+                      state.isTyping ? 'يفكر الآن...' : 'متصل',
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        color: Colors.white70,
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // Clear button
+          GestureDetector(
+            onTap: () => cubit.clearChat(),
+            child: Container(
+              padding: EdgeInsets.all(8.w),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Icon(Icons.refresh_rounded,
+                  color: Colors.white, size: 18.sp),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildEnhancedEmptyState(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 32.w),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: EdgeInsets.all(20.w),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primaryColor.withValues(alpha: 0.1),
-                    blurRadius: 30,
-                  ),
+  // ─── Empty State ──────────────────────────────────────────────────────────
+
+  Widget _buildEmptyState(BuildContext context) {
+    final suggestions = [
+      'ما هي أحكام النون الساكنة؟',
+      'اشرح لي مخارج الحروف',
+      'كيف أتابع تقدمي في التطبيق؟',
+      'أريد حجز جلسة مع الشيخ',
+    ];
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(horizontal: 20.w),
+      child: Column(
+        children: [
+          SizedBox(height: 40.h),
+
+          // Icon
+          Container(
+            width: 90.w,
+            height: 90.w,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.primaryColor.withValues(alpha: 0.12),
+                  AppColors.greenLight.withValues(alpha: 0.06),
                 ],
               ),
-              child: Icon(
-                Icons.auto_awesome_rounded,
-                size: 48.sp,
-                color: AppColors.primaryColor,
+              border: Border.all(
+                  color: AppColors.primaryColor.withValues(alpha: 0.15),
+                  width: 1.5),
+            ),
+            child: Icon(Icons.auto_awesome_rounded,
+                size: 40.sp, color: AppColors.primaryColor),
+          ),
+          SizedBox(height: 20.h),
+
+          Text(
+            'مساعد ورتل الذكي',
+            style: TextStyle(
+              fontSize: 22.sp,
+              fontWeight: FontWeight.w900,
+              color: AppColors.textPrimaryColor,
+              fontFamily: 'Cairo',
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Text(
+            'اسألني عن القرآن الكريم، التجويد، أو أي شيء في التطبيق',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppColors.textSecondaryColor,
+              fontSize: 13.sp,
+              fontFamily: 'Cairo',
+              height: 1.7,
+            ),
+          ),
+          SizedBox(height: 32.h),
+
+          // Divider
+          Row(
+            children: [
+              Expanded(
+                  child: Divider(color: AppColors.borderColor, thickness: 1)),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12.w),
+                child: Text(
+                  'اقتراحات',
+                  style: TextStyle(
+                    color: AppColors.textSecondaryColor,
+                    fontSize: 12.sp,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+              ),
+              Expanded(
+                  child: Divider(color: AppColors.borderColor, thickness: 1)),
+            ],
+          ),
+          SizedBox(height: 16.h),
+
+          ...suggestions
+              .map((s) => _buildSuggestionChip(context, s))
+              .toList(),
+
+          SizedBox(height: 40.h),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSuggestionChip(BuildContext context, String text) {
+    return GestureDetector(
+      onTap: () => context.read<AiChatCubit>().sendMessage(text),
+      child: Container(
+        width: double.infinity,
+        margin: EdgeInsets.only(bottom: 10.h),
+        padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 14.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(
+              color: AppColors.primaryColor.withValues(alpha: 0.15), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryColor.withValues(alpha: 0.04),
+              blurRadius: 12,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: EdgeInsets.all(6.w),
+              decoration: BoxDecoration(
+                color: AppColors.primaryColor.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+              child: Icon(Icons.auto_awesome_rounded,
+                  size: 14.sp, color: AppColors.primaryColor),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(
+                  color: AppColors.textPrimaryColor,
+                  fontSize: 13.sp,
+                  fontFamily: 'Cairo',
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-            SizedBox(height: 24.h),
-            Text(
-              'أهلاً بك في مساعد ورتل',
-              style: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.w900,
-                color: const Color(0xFF1E293B),
-                fontFamily: 'Cairo',
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              'أنا مساعدك الذكي لفهم القرآن الكريم وعلوم التجويد وكافة تفاصيل التطبيق.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 13.sp,
-                fontFamily: 'Cairo',
-                height: 1.6,
-              ),
-            ),
-            SizedBox(height: 32.h),
-            _buildActionChip(context, 'ما هي أحكام النون الساكنة؟'),
-            SizedBox(height: 12.h),
-            _buildActionChip(context, 'كيف أتابع تقدمي في التطبيق؟'),
-            SizedBox(height: 12.h),
-            _buildActionChip(context, 'أريد حجز جلسة مع الشيخ'),
+            Icon(Icons.arrow_forward_ios_rounded,
+                size: 12.sp, color: AppColors.textSecondaryColor),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildActionChip(BuildContext context, String text) {
-    return InkWell(
-      onTap: () => context.read<AiChatCubit>().sendMessage(text),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(15.r),
-          border: Border.all(
-            color: AppColors.primaryColor.withValues(alpha: 0.1),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 10,
-            ),
-          ],
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            color: AppColors.primaryColor,
-            fontSize: 12.sp,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'Cairo',
-          ),
-        ),
-      ),
-    );
-  }
+  // ─── Messages ─────────────────────────────────────────────────────────────
 
   Widget _buildMessageList(AiChatState state) {
     return ListView.builder(
       controller: _scrollController,
-      padding: EdgeInsets.fromLTRB(16.w, kToolbarHeight + 50.h, 16.w, 20.h),
-      itemCount: state.messages.length,
+      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 12.h),
+      itemCount: state.messages.length + (state.isTyping ? 1 : 0),
       itemBuilder: (context, index) {
-        final message = state.messages[index];
-        return _buildPremiumBubble(message);
+        if (index == state.messages.length && state.isTyping) {
+          return _buildTypingBubble();
+        }
+        return _buildMessageBubble(state.messages[index]);
       },
     );
   }
 
-  Widget _buildPremiumBubble(ChatMessage message) {
+  Widget _buildMessageBubble(ChatMessage message) {
     final isUser = message.sender == MessageSender.user;
-    return Align(
-      alignment: isUser ? Alignment.centerLeft : Alignment.centerRight,
-      child: Column(
-        crossAxisAlignment: isUser
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.end,
+    return Padding(
+      padding: EdgeInsets.only(bottom: 12.h),
+      child: Row(
+        mainAxisAlignment:
+            isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Container(
-            margin: EdgeInsets.only(
-              bottom: 4.h,
-              left: isUser ? 0 : 40.w,
-              right: isUser ? 40.w : 0,
-            ),
-            padding: EdgeInsets.all(16.w),
-            decoration: BoxDecoration(
-              color: isUser ? AppColors.primaryColor : Colors.white,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(20.r),
-                topRight: Radius.circular(20.r),
-                bottomLeft: isUser ? Radius.zero : Radius.circular(20.r),
-                bottomRight: isUser ? Radius.circular(20.r) : Radius.zero,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: isUser
-                      ? AppColors.primaryColor.withValues(alpha: 0.15)
-                      : Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 15,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: isUser
-                ? Text(
-                    message.text,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 13.sp,
-                      fontFamily: 'Cairo',
-                      height: 1.5,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  )
-                : MarkdownBody(
-                    data: message.text,
-                    styleSheet: MarkdownStyleSheet(
-                      p: TextStyle(
-                        color: const Color(0xFF1E293B),
-                        fontSize: 13.sp,
-                        fontFamily: 'Cairo',
-                        height: 1.6,
-                      ),
-                      h1: TextStyle(
-                        fontSize: 18.sp,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Cairo',
-                      ),
-                      strong: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primaryColor,
-                      ),
-                    ),
-                  ),
-          ),
-          Padding(
-            padding: EdgeInsets.only(bottom: 16.h, left: 4.w, right: 4.w),
-            child: Text(
-              intl.DateFormat('hh:mm a').format(message.timestamp),
-              style: TextStyle(
-                color: Colors.grey[400],
-                fontSize: 9.sp,
-                fontFamily: 'Cairo',
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBottomArea(AiChatState state, AiChatCubit cubit) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 30.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(30.r),
-          topRight: Radius.circular(30.r),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, -5),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          if (state.isTyping) _buildTypingIndicator(),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 20.w),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(25.r),
-                  ),
-                  child: TextField(
-                    controller: _controller,
-                    maxLines: null,
-                    decoration: InputDecoration(
-                      hintText: 'اكتب رسالتك هنا...',
-                      hintStyle: TextStyle(
-                        color: Colors.grey[400],
-                        fontSize: 13.sp,
-                        fontFamily: 'Cairo',
-                      ),
-                      border: InputBorder.none,
-                    ),
-                    style: TextStyle(fontSize: 14.sp, fontFamily: 'Cairo'),
-                  ),
+          if (!isUser) ...[
+            // AI avatar
+            Container(
+              width: 32.w,
+              height: 32.w,
+              margin: EdgeInsets.only(right: 8.w),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [AppColors.primaryColorDark, AppColors.primaryColor],
                 ),
               ),
-              SizedBox(width: 12.w),
-              GestureDetector(
-                onTap: () {
-                  if (_controller.text.isNotEmpty) {
-                    cubit.sendMessage(_controller.text);
-                    _controller.clear();
-                  }
-                },
-                child: Container(
-                  padding: EdgeInsets.all(12.w),
+              child: Icon(Icons.auto_awesome_rounded,
+                  color: Colors.white, size: 14.sp),
+            ),
+          ],
+          Flexible(
+            child: Column(
+              crossAxisAlignment: isUser
+                  ? CrossAxisAlignment.end
+                  : CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                  constraints:
+                      BoxConstraints(maxWidth: 0.75.sw),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryColor,
-                    shape: BoxShape.circle,
+                    color: isUser ? Colors.white : AppColors.primaryColor,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(18.r),
+                      topRight: Radius.circular(18.r),
+                      bottomLeft: isUser
+                          ? Radius.circular(18.r) // Fixed: User message has tail on bottom right
+                          : Radius.zero, // Fixed: AI message has tail on bottom left
+                      bottomRight: isUser
+                          ? Radius.zero // Fixed: User message has tail on bottom right
+                          : Radius.circular(18.r), // Fixed: AI message has tail on bottom left
+                    ),
+                    border: isUser
+                        ? Border.all(color: AppColors.borderColor, width: 1)
+                        : null,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primaryColor.withValues(alpha: 0.3),
-                        blurRadius: 10,
+                        color: isUser
+                            ? Colors.black.withValues(alpha: 0.04)
+                            : AppColors.primaryColor.withValues(alpha: 0.25),
+                        blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.send_rounded,
-                    color: Colors.white,
-                    size: 24,
+                  child: isUser
+                      ? Text(
+                          message.text,
+                          style: TextStyle(
+                            color: AppColors.textPrimaryColor,
+                            fontSize: 14.sp,
+                            fontFamily: 'Cairo',
+                            height: 1.6,
+                          ),
+                        )
+                      : MarkdownBody(
+                          data: message.text,
+                          styleSheet: MarkdownStyleSheet(
+                            p: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.sp,
+                              fontFamily: 'Cairo',
+                              height: 1.6,
+                            ),
+                            strong: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                            h1: TextStyle(
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              fontFamily: 'Cairo',
+                            ),
+                            code: TextStyle(
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: 0.15),
+                              color: Colors.white,
+                              fontFamily: 'Cairo',
+                            ),
+                          ),
+                        ),
+                ),
+                SizedBox(height: 4.h),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4.w),
+                  child: Text(
+                    intl.DateFormat('hh:mm a').format(message.timestamp),
+                    style: TextStyle(
+                      color: AppColors.textSecondaryColor,
+                      fontSize: 9.sp,
+                      fontFamily: 'Cairo',
+                    ),
                   ),
                 ),
+              ],
+            ),
+          ),
+          if (isUser) ...[
+            // User avatar
+            Container(
+              width: 32.w,
+              height: 32.w,
+              margin: EdgeInsets.only(left: 8.w),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.lightMint,
+                border: Border.all(color: AppColors.primaryColor.withValues(alpha: 0.2)),
               ),
-            ],
+              child: Icon(Icons.person_rounded,
+                  color: AppColors.primaryColor, size: 16.sp),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTypingBubble() {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 12.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Container(
+            width: 32.w,
+            height: 32.w,
+            margin: EdgeInsets.only(right: 8.w),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: [AppColors.primaryColorDark, AppColors.primaryColor],
+              ),
+            ),
+            child: Icon(Icons.auto_awesome_rounded,
+                color: Colors.white, size: 14.sp),
+          ),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+            decoration: BoxDecoration(
+              color: AppColors.primaryColor,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(18.r),
+                topRight: Radius.circular(18.r),
+                bottomRight: Radius.circular(18.r),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primaryColor.withValues(alpha: 0.25),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: AnimatedBuilder(
+              animation: _pulseController,
+              builder: (_, __) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List.generate(3, (i) {
+                  final delay = i / 3;
+                  final val = ((_pulseController.value + delay) % 1.0);
+                  final opacity = (val < 0.5
+                          ? val * 2
+                          : (1.0 - val) * 2)
+                      .clamp(0.3, 1.0);
+                  return Container(
+                    margin: EdgeInsets.symmetric(horizontal: 3.w),
+                    width: 7.w,
+                    height: 7.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: opacity),
+                      shape: BoxShape.circle,
+                    ),
+                  );
+                }),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildTypingIndicator() {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 8.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+  // ─── Quick Suggestions ────────────────────────────────────────────────────
+
+  Widget _buildQuickSuggestions(AiChatCubit cubit) {
+    return Container(
+      color: Colors.white,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'ورتل يفكر الآن...',
-            style: TextStyle(
-              fontSize: 11.sp,
-              color: AppColors.primaryColor.withValues(alpha: 0.7),
-              fontFamily: 'Cairo',
-              fontStyle: FontStyle.italic,
+          // Category tabs
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 0),
+            child: Row(
+              children: List.generate(_categories.length, (i) {
+                final selected = i == _selectedCategory;
+                return GestureDetector(
+                  onTap: () => setState(() => _selectedCategory = i),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: EdgeInsets.only(left: 8.w),
+                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
+                    decoration: BoxDecoration(
+                      color: selected ? AppColors.primaryColor : AppColors.lightMint,
+                      borderRadius: BorderRadius.circular(20.r),
+                      border: Border.all(
+                        color: selected
+                            ? AppColors.primaryColor
+                            : AppColors.primaryColor.withValues(alpha: 0.15),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _categories[i]['icon'] as IconData,
+                          size: 13.sp,
+                          color: selected ? Colors.white : AppColors.primaryColor,
+                        ),
+                        SizedBox(width: 5.w),
+                        Text(
+                          _categories[i]['label'] as String,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontFamily: 'Cairo',
+                            fontWeight: FontWeight.w700,
+                            color: selected ? Colors.white : AppColors.primaryColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
             ),
+          ),
+          SizedBox(height: 8.h),
+          // Question chips
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.fromLTRB(12.w, 0, 12.w, 10.h),
+            child: Row(
+              children: _suggestions[_selectedCategory].map((q) {
+                return GestureDetector(
+                  onTap: () => cubit.sendMessage(q),
+                  child: Container(
+                    margin: EdgeInsets.only(left: 8.w),
+                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryColor.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(20.r),
+                      border: Border.all(
+                        color: AppColors.primaryColor.withValues(alpha: 0.18),
+                      ),
+                    ),
+                    child: Text(
+                      q,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontFamily: 'Cairo',
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primaryColorDark,
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          Divider(height: 1, color: AppColors.borderColor),
+        ],
+      ),
+    );
+  }
+
+  // ─── Input Area ───────────────────────────────────────────────────────────
+
+  Widget _buildInputArea(
+      AiChatState state, AiChatCubit cubit, BuildContext context) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, MediaQuery.of(context).padding.bottom + 12.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppColors.borderColor, width: 1)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Container(
+              constraints: BoxConstraints(maxHeight: 120.h),
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF4F6F8),
+                borderRadius: BorderRadius.circular(20.r),
+                border: Border.all(color: AppColors.borderColor, width: 1),
+              ),
+              child: TextField(
+                controller: _controller,
+                maxLines: null,
+                textDirection: TextDirection.rtl,
+                decoration: InputDecoration(
+                  hintText: 'اكتب رسالتك هنا...',
+                  hintStyle: TextStyle(
+                    color: AppColors.textSecondaryColor,
+                    fontSize: 13.sp,
+                    fontFamily: 'Cairo',
+                  ),
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(vertical: 8.h),
+                ),
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontFamily: 'Cairo',
+                  color: AppColors.textPrimaryColor,
+                ),
+              ),
+            ),
+          ),
+          SizedBox(width: 10.w),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: _showSendButton
+                ? GestureDetector(
+                    key: const ValueKey('send'),
+                    onTap: () {
+                      if (_controller.text.isNotEmpty) {
+                        cubit.sendMessage(_controller.text);
+                        _controller.clear();
+                      }
+                    },
+                    child: Container(
+                      width: 46.w,
+                      height: 46.w,
+                      decoration: BoxDecoration(
+                        gradient: AppColors.primaryGradient,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.primaryColor.withValues(alpha: 0.35),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Icon(Icons.send_rounded,
+                          color: Colors.white, size: 20.sp),
+                    ),
+                  )
+                : Container(
+                    key: const ValueKey('mic'),
+                    width: 46.w,
+                    height: 46.w,
+                    decoration: BoxDecoration(
+                      color: AppColors.lightMint,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: AppColors.primaryColor.withValues(alpha: 0.2)),
+                    ),
+                    child: Icon(Icons.mic_none_rounded,
+                        color: AppColors.primaryColor, size: 20.sp),
+                  ),
           ),
         ],
       ),
