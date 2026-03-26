@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../core/config/app_secrets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -106,7 +105,7 @@ class _AiChatScreenState extends State<AiChatScreen>
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => AiChatCubit(AppSecrets.groqApiKey),
+      create: (context) => AiChatCubit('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'),
       child: Builder(
         builder: (context) => BlocConsumer<AiChatCubit, AiChatState>(
           listener: (context, state) {
