@@ -8,12 +8,14 @@ import 'package:wrattel/core/helpers/extensions.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/features/layout/logic/contact_cubit.dart';
 import 'package:wrattel/features/layout/logic/contact_state.dart';
-import '../data/models/contact_settings_response.dart';
+import '../../layout/data/models/contact_settings_response.dart';
 
 class ContactUsScreen extends StatelessWidget {
   const ContactUsScreen({super.key});
 
   static const String _twitter = '@wartil_app';
+  static const String _instagramUrl = 'https://www.instagram.com/wartil20?igsh=MWxidnk0cjl4YXpwNw%3D%3D';
+  static const String _facebookUrl = 'https://www.facebook.com/profile.php?id=61587242675052&mibextid=wwXIfr&rdid=Y7JqZLVEVXZXd5u9&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1AxkW1TqfE%2F%3Fmibextid%3DwwXIfr#';
 
   Future<void> _launchEmail(String email) async {
     final Uri emailLaunchUri = Uri(
@@ -31,6 +33,13 @@ class ContactUsScreen extends StatelessWidget {
     final Uri whatsappUri = Uri.parse(url);
     if (await canLaunchUrl(whatsappUri)) {
       await launchUrl(whatsappUri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  Future<void> _launchUrl(String url) async {
+    final Uri uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
 
@@ -383,37 +392,72 @@ class ContactUsScreen extends StatelessWidget {
             ],
           ),
           SizedBox(height: 16.h),
-          InkWell(
+          _buildSocialItem(
+            context: context,
+            icon: Icons.alternate_email_rounded,
+            color: Colors.indigo,
+            label: _twitter,
             onTap: () => _copyToClipboard(context, _twitter, 'تم نسخ حساب تويتر'),
-            borderRadius: BorderRadius.circular(12.r),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0F4FF),
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: Colors.indigo.withValues(alpha: 0.15)),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.alternate_email_rounded, color: Colors.indigo, size: 20.sp),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Text(
-                      _twitter,
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.indigo[700],
-                        fontFamily: 'Cairo',
-                      ),
-                    ),
-                  ),
-                  Icon(Icons.copy_rounded, size: 16.sp, color: Colors.indigo[300]),
-                ],
-              ),
-            ),
+            isCopy: true,
+          ),
+          SizedBox(height: 12.h),
+          _buildSocialItem(
+            context: context,
+            icon: Icons.camera_alt_rounded,
+            color: const Color(0xFFE1306C), // Instagram color
+            label: 'انستقرام',
+            onTap: () => _launchUrl(_instagramUrl),
+          ),
+          SizedBox(height: 12.h),
+          _buildSocialItem(
+            context: context,
+            icon: Icons.facebook_rounded,
+            color: const Color(0xFF1877F2), // Facebook color
+            label: 'فيسبوك',
+            onTap: () => _launchUrl(_facebookUrl),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSocialItem({
+    required BuildContext context,
+    required IconData icon,
+    required Color color,
+    required String label,
+    required VoidCallback onTap,
+    bool isCopy = false,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12.r),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(color: color.withValues(alpha: 0.15)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 20.sp),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w600,
+                  color: color.withValues(alpha: 0.9),
+                  fontFamily: 'Cairo',
+                ),
+              ),
+            ),
+            Icon(isCopy ? Icons.copy_rounded : Icons.open_in_new_rounded,
+                size: 16.sp, color: color.withValues(alpha: 0.5)),
+          ],
+        ),
       ),
     );
   }

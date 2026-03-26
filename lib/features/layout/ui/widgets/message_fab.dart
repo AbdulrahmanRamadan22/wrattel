@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../ai_chat/ui/ai_chat_screen.dart';
 
 class MessageFab extends StatelessWidget {
   const MessageFab({super.key});
@@ -12,7 +13,12 @@ class MessageFab extends StatelessWidget {
       mini: true,
       elevation: 0,
       backgroundColor: AppColors.primaryColor,
-      onPressed: () {},
+      onPressed: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const AiChatScreen()),
+        );
+      },
       child: const Icon(Icons.auto_awesome_rounded, color: Colors.white),
     );
   }
