@@ -1,10 +1,13 @@
+import 'dart:io';
+import 'package:dio/dio.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:intl/intl.dart' as intl;
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/routing/routes_name.dart';
@@ -34,19 +37,69 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
     super.dispose();
   }
 
-  Future<void> _downloadRecording(String? url) async {
+  final Set<String> _downloadingIds = {};
+
+  Future<void> _downloadRecording(String? url, String sessionId) async {
     if (url == null || url.isEmpty) return;
-    try {
-      final Uri uri = Uri.parse(url);
-      final bool launched = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
+
+    if (_downloadingIds.contains(sessionId)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('جارٍ التنزيل، يرجى الانتظار...', style: TextStyle(fontFamily: 'Cairo'))),
       );
-      if (!launched) {
-        await launchUrl(uri);
+      return;
+    }
+
+    if (Platform.isAndroid) {
+      var status = await Permission.storage.status;
+      if (!status.isGranted) {
+        status = await Permission.storage.request();
       }
+      if (!status.isGranted) {
+        await Permission.photos.request();
+        await Permission.videos.request();
+      }
+    }
+
+    setState(() => _downloadingIds.add(sessionId));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('بدأ تنزيل المقطع...', style: TextStyle(fontFamily: 'Cairo'))),
+    );
+
+    try {
+      Directory? directory;
+      if (Platform.isAndroid) {
+        directory = Directory('/storage/emulated/0/Download');
+        if (!await directory.exists()) {
+          directory = await getExternalStorageDirectory();
+        }
+      } else {
+        directory = await getApplicationDocumentsDirectory();
+      }
+
+      final String fileName = 'Wrattel_Session_$sessionId.mp4';
+      final String savePath = '${directory?.path}/$fileName';
+
+      await Dio().download(url, savePath);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('تم تنزيل المقطع بنجاح لملف التنزيلات', style: const TextStyle(fontFamily: 'Cairo')),
+          backgroundColor: AppColors.primaryColor,
+        ),
+      );
     } catch (e) {
-      debugPrint('Error launching URL: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('حدث خطأ أثناء التنزيل', style: TextStyle(fontFamily: 'Cairo')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _downloadingIds.remove(sessionId));
     }
   }
 
@@ -427,7 +480,7 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
                 Expanded(
                   flex: 2,
                   child: InkWell(
-                    onTap: () => _downloadRecording(session.recordingUrl),
+                    onTap: _downloadingIds.contains(session.id) ? null : () => _downloadRecording(session.recordingUrl, session.id!),
                     borderRadius: BorderRadius.circular(12.r),
                     child: Container(
                       padding: EdgeInsets.symmetric(vertical: 8.h),
@@ -439,9 +492,20 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.cloud_download_rounded, color: AppColors.primaryColor, size: 16.sp),
-                          SizedBox(width: 4.w),
-                          Text('تحميل', style: TextStyle(color: AppColors.primaryColor, fontSize: 11.sp, fontWeight: FontWeight.w600)),
+                          if (_downloadingIds.contains(session.id))
+                            SizedBox(
+                              width: 16.sp,
+                              height: 16.sp,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
+                              ),
+                            )
+                          else ...[
+                            Icon(Icons.cloud_download_rounded, color: AppColors.primaryColor, size: 16.sp),
+                            SizedBox(width: 4.w),
+                            Text('تحميل', style: TextStyle(color: AppColors.primaryColor, fontSize: 11.sp, fontWeight: FontWeight.w600)),
+                          ]
                         ],
                       ),
                     ),

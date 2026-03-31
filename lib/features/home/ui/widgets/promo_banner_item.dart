@@ -14,18 +14,47 @@ class PromoBannerItem extends StatelessWidget {
 
   final AdModel ad;
 
-  Future<void> _launchUrl() async {
+  Future<void> _launchUrl(BuildContext context) async {
     if (ad.link == null || ad.link!.isEmpty) return;
-    final Uri url = Uri.parse(ad.link!);
-    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
-      debugPrint('Could not launch ${ad.link}');
+    
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text(
+            'جاري فتح الرابط، يرجى الانتظار...',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: AppColors.primaryColor,
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+        ),
+      );
+
+    try {
+      final Uri url = Uri.parse(ad.link!);
+      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذر فتح الرابط حالياً')),
+          );
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('حدث خطأ أثناء فتح الرابط')),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: _launchUrl,
+      onTap: () => _launchUrl(context),
       child: Container(
         height: 160.h,
         margin: EdgeInsets.symmetric(horizontal: 16.0.w, vertical: 8.0.h),

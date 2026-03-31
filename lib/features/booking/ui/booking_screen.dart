@@ -855,6 +855,50 @@ class _SessionCard extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
+                          if (isActive) ...[
+                            ElevatedButton(
+                              onPressed: () {
+                                if (session.callDetails?.id != null) {
+                                  context.read<BookingCubit>().joinScheduledCall(
+                                        callSessionId: session.callDetails!.id!,
+                                        teacherId: session.teacher?.id,
+                                        teacherName: session.teacher?.name,
+                                        teacherAvatar: session.teacher?.photo,
+                                      );
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primaryColor,
+                                foregroundColor: Colors.white,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 16.w,
+                                  vertical: 8.h,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12.r),
+                                ),
+                                elevation: 0,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.videocam_rounded, size: 16.sp),
+                                  SizedBox(width: 6.w),
+                                  Text(
+                                    'دخول الجلسة',
+                                    style: TextStyle(
+                                      fontSize: 12.sp,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Cairo',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                          ],
                           GestureDetector(
                             onTap: () => _showBookingDetails(
                               context,

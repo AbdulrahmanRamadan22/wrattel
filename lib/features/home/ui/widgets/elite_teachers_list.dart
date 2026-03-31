@@ -16,14 +16,15 @@ class EliteTeachersList extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.0.w, vertical: 2.0.h),
       child: SizedBox(
-        height: 110.h,
-        child: ListView.builder(
+        height: 95.h,
+        child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
-          itemCount: teachers.length,
-          itemBuilder: (context, index) {
-            return TeacherItemCard(teacher: teachers[index]);
-          },
+          child: Row(
+            children: List.generate(teachers.length, (index) {
+              return TeacherItemCard(teacher: teachers[index]);
+            }),
+          ),
         ),
       ),
     );

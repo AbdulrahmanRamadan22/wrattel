@@ -104,7 +104,7 @@ class StudentProfile {
   @JsonKey(name: 'profile_photo_path')
   final String? profilePhotoPath;
   @JsonKey(name: 'age_group')
-  final String? ageGroup;
+  final String? age;
   @JsonKey(name: 'created_at')
   final String createdAt;
   @JsonKey(name: 'updated_at')
@@ -127,6 +127,54 @@ class StudentProfile {
   final String? profilePhotoUrl;
   final Country? country;
 
+  StudentProfile copyWith({
+    int? id,
+    int? userId,
+    int? countryId,
+    String? phone,
+    String? address,
+    String? qualification,
+    String? professionalStatus,
+    String? gender,
+    String? profilePhotoPath,
+    String? age,
+    String? createdAt,
+    String? updatedAt,
+    String? readingLevel,
+    String? preferredTeacherLanguage,
+    String? readingTrack,
+    String? memorizedAmount,
+    String? planName,
+    String? readingType,
+    String? teacherResponseSpeed,
+    String? profilePhotoUrl,
+    Country? country,
+  }) {
+    return StudentProfile(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      countryId: countryId ?? this.countryId,
+      phone: phone ?? this.phone,
+      address: address ?? this.address,
+      qualification: qualification ?? this.qualification,
+      professionalStatus: professionalStatus ?? this.professionalStatus,
+      gender: gender ?? this.gender,
+      profilePhotoPath: profilePhotoPath ?? this.profilePhotoPath,
+      age: age ?? this.age,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      readingLevel: readingLevel ?? this.readingLevel,
+      preferredTeacherLanguage: preferredTeacherLanguage ?? this.preferredTeacherLanguage,
+      readingTrack: readingTrack ?? this.readingTrack,
+      memorizedAmount: memorizedAmount ?? this.memorizedAmount,
+      planName: planName ?? this.planName,
+      readingType: readingType ?? this.readingType,
+      teacherResponseSpeed: teacherResponseSpeed ?? this.teacherResponseSpeed,
+      profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
+      country: country ?? this.country,
+    );
+  }
+
   const StudentProfile({
     required this.id,
     required this.userId,
@@ -137,7 +185,7 @@ class StudentProfile {
     this.professionalStatus,
     this.gender,
     this.profilePhotoPath,
-    this.ageGroup,
+    this.age,
     required this.createdAt,
     required this.updatedAt,
     this.readingLevel,
@@ -178,6 +226,26 @@ class Country {
     required this.currencySymbol,
     required this.phoneCode,
   });
+
+  Country copyWith({
+    int? id,
+    String? name,
+    String? code,
+    String? currencyCode,
+    String? currencyName,
+    String? currencySymbol,
+    String? phoneCode,
+  }) {
+    return Country(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      code: code ?? this.code,
+      currencyCode: currencyCode ?? this.currencyCode,
+      currencyName: currencyName ?? this.currencyName,
+      currencySymbol: currencySymbol ?? this.currencySymbol,
+      phoneCode: phoneCode ?? this.phoneCode,
+    );
+  }
 
   factory Country.fromJson(Map<String, dynamic> json) =>
       _$CountryFromJson(json);

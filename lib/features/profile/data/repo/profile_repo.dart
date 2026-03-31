@@ -3,6 +3,8 @@ import 'package:wrattel/core/networking/api_result.dart';
 import 'package:wrattel/core/networking/api_services.dart';
 import 'package:wrattel/core/networking/api_error_handler.dart';
 import 'package:wrattel/features/profile/data/models/profile_response.dart';
+import 'package:wrattel/features/profile/data/models/profile_update_response.dart';
+import 'package:wrattel/features/home/data/models/tracks_response.dart';
 import 'dart:io';
 
 class ProfileRepo {
@@ -19,14 +21,14 @@ class ProfileRepo {
     }
   }
 
-  Future<ApiResult<ProfileResponse>> updateProfile({
+  Future<ApiResult<ProfileUpdateResponse>> updateProfile({
     String? name,
     String? phone,
     String? gender,
     String? address,
     String? qualification,
     String? professionalStatus,
-    String? ageGroup,
+    String? age,
     String? readingLevel,
     String? preferredTeacherLanguage,
     String? readingTrack,
@@ -37,14 +39,24 @@ class ProfileRepo {
     File? profilePhoto,
   }) async {
     try {
+      String toEnglishNumbers(String str) {
+        const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+        const englishNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+        String result = str;
+        for (int i = 0; i < arabicNumbers.length; i++) {
+          result = result.replaceAll(arabicNumbers[i], englishNumbers[i]);
+        }
+        return result;
+      }
+
       final formData = FormData.fromMap({
         if (name != null) 'name': name,
-        if (phone != null) 'phone': phone,
+        if (phone != null) 'phone': toEnglishNumbers(phone),
         if (gender != null) 'gender': gender,
         if (address != null) 'address': address,
         if (qualification != null) 'qualification': qualification,
         if (professionalStatus != null) 'professional_status': professionalStatus,
-        if (ageGroup != null) 'age_group': ageGroup,
+        if (age != null) 'age_group': toEnglishNumbers(age),
         if (readingLevel != null) 'reading_level': readingLevel,
         if (preferredTeacherLanguage != null) 'preferred_teacher_language': preferredTeacherLanguage,
         if (readingTrack != null) 'reading_track': readingTrack,
@@ -60,6 +72,15 @@ class ProfileRepo {
       });
 
       final response = await _apiServices.updateProfile(formData);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<TracksResponse>> getTracks() async {
+    try {
+      final response = await _apiServices.getTracks(1, 100);
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

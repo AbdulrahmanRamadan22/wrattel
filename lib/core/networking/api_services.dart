@@ -32,6 +32,7 @@ import '../../features/booking/data/models/join_call_response.dart';
 import '../../features/teacher/data/models/start_call_response.dart';
 import '../../features/teacher/data/models/end_call_response.dart';
 import 'package:wrattel/features/profile/data/models/profile_response.dart';
+import 'package:wrattel/features/profile/data/models/profile_update_response.dart';
 import 'package:wrattel/features/mybalance/data/models/wallet_response.dart';
 import 'package:wrattel/features/mybalance/data/models/transactions_response.dart';
 import '../../features/packages/data/models/coupon_response.dart';
@@ -256,7 +257,7 @@ abstract class ApiServices {
   /// Update student profile
   @POST(ApiConstant.updateProfile)
   @MultiPart()
-  Future<ProfileResponse> updateProfile(@Body() FormData formData);
+  Future<ProfileUpdateResponse> updateProfile(@Body() FormData formData);
 
   /// Get wallet details
   @GET(ApiConstant.wallet)

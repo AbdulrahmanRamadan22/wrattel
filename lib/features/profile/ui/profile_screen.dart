@@ -26,7 +26,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => getIt<ProfileCubit>()..getProfile(),
+      create: (context) => getIt<ProfileCubit>()..getProfile()..getTracks(),
       child: Scaffold(
         backgroundColor: AppColors.backgroundColor,
         body: BlocConsumer<ProfileCubit, ProfileState>(
@@ -73,14 +73,18 @@ class ProfileScreen extends StatelessWidget {
             }
           },
           buildWhen: (previous, current) =>
+              current is ProfileInitial ||
               current is ProfileLoading ||
               current is ProfileSuccess ||
               current is ProfileFailure ||
-              current is UpdateProfileSuccess,
+              current is UpdateProfileSuccess ||
+              current is GetTracksLoading,
           builder: (context, state) {
-            if (state is ProfileLoading) {
+            final profile = context.read<ProfileCubit>().currentProfile;
+
+            if (state is ProfileLoading || (state is ProfileInitial && profile == null) || (state is GetTracksLoading && profile == null)) {
               return _buildLoadingSkeleton(context);
-            } else if (state is ProfileFailure) {
+            } else if (state is ProfileFailure && profile == null) {
               return Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -95,7 +99,6 @@ class ProfileScreen extends StatelessWidget {
               );
             } 
             
-            final profile = context.read<ProfileCubit>().currentProfile;
             if (profile != null) {
               return CustomScrollView(
                 physics: const BouncingScrollPhysics(),
@@ -132,6 +135,12 @@ class ProfileScreen extends StatelessWidget {
                               );
                             },
                             items: [
+                              _InfoItem(
+                                icon: Icons.flag_rounded,
+                                label: 'الدولة',
+                                value: profile.student.country?.name ?? 'غير محدد',
+                                isEditable: false,
+                              ),
                               _InfoItem(
                                 icon: Icons.person_rounded,
                                 label: 'الاسم',
@@ -256,16 +265,16 @@ class ProfileScreen extends StatelessWidget {
                               _InfoItem(
                                 icon: Icons.cake_rounded,
                                 label: 'العمر',
-                                value: profile.student.ageGroup ?? 'غير محدد',
+                                value: profile.student.age ?? 'غير محدد',
                                 onTap: () => _showEditField(
                                   context,
                                   title: 'العمر',
-                                  currentValue: profile.student.ageGroup ?? '',
+                                  currentValue: profile.student.age ?? '',
                                   icon: Icons.cake_rounded,
                                   keyboardType: TextInputType.number,
                                   onSave: (val) => context
                                       .read<ProfileCubit>()
-                                      .updateProfile(ageGroup: val),
+                                      .updateProfile(age: val),
                                 ),
                               ),
                               _InfoItem(
@@ -310,7 +319,7 @@ class ProfileScreen extends StatelessWidget {
                                   title:"المسار التعليمي",
                                   currentValue: profile.student.readingTrack ?? '',
                                   icon: Icons.route_rounded,
-                                  options: ProfileConstants.readingTracks,
+                                  options: context.read<ProfileCubit>().tracks.map((e) => e.name ?? '').where((n) => n.isNotEmpty).toList().isNotEmpty ? context.read<ProfileCubit>().tracks.map((e) => e.name ?? '').where((n) => n.isNotEmpty).toList() : ProfileConstants.readingTracks,
                                   onSave: (val) => context
                                       .read<ProfileCubit>()
                                       .updateProfile(readingTrack: val),
@@ -425,7 +434,7 @@ class ProfileScreen extends StatelessWidget {
                 ],
               );
             }
-            return const SizedBox();
+            return _buildLoadingSkeleton(context);
           },
         ),
       ),
@@ -831,9 +840,7 @@ class ProfileScreen extends StatelessWidget {
           title: 'سجل الحجوزات',
           subtitle: 'عرض جميع حجوزاتك السابقة والقادمة',
           color: AppColors.greenLight,
-          onTap: () {
-            // TODO: Navigate to Booking History Screen
-          },
+          onTap: () => Navigator.pushNamed(context, RoutesName.bookingHistoryScreen),
         ),
         SizedBox(height: 12.h),
         _buildSettingCard(
@@ -872,6 +879,7 @@ class ProfileScreen extends StatelessWidget {
           icon: Icons.support_agent_rounded,
           title: 'تواصل معنا',
           color: AppColors.primaryColor,
+          onTap: () => Navigator.pushNamed(context, RoutesName.contactUsScreen),
         ),
         SizedBox(height: 12.h),
         _buildSettingCard(

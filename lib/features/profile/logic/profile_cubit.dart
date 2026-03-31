@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/core/networking/api_result.dart';
 import 'package:wrattel/features/profile/data/models/profile_response.dart';
+import 'package:wrattel/features/home/data/models/tracks_response.dart';
 import 'package:wrattel/features/profile/data/repo/profile_repo.dart';
 import 'package:wrattel/core/cache/shared_pref.dart';
 import 'package:wrattel/core/cache/shared_pref_keys.dart';
@@ -13,6 +14,7 @@ import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
 class ProfileCubit extends Cubit<ProfileState> {
   final ProfileRepo _profileRepo;
   ProfileData? currentProfile;
+  List<TrackModel> tracks = [];
 
   ProfileCubit(this._profileRepo) : super(const ProfileInitial());
 
@@ -49,7 +51,7 @@ class ProfileCubit extends Cubit<ProfileState> {
     String? address,
     String? qualification,
     String? professionalStatus,
-    String? ageGroup,
+    String? age,
     String? readingLevel,
     String? preferredTeacherLanguage,
     String? readingTrack,
@@ -67,7 +69,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       address: address,
       qualification: qualification,
       professionalStatus: professionalStatus,
-      ageGroup: ageGroup,
+      age: age,
       readingLevel: readingLevel,
       preferredTeacherLanguage: preferredTeacherLanguage,
       readingTrack: readingTrack,
@@ -80,11 +82,52 @@ class ProfileCubit extends Cubit<ProfileState> {
 
     switch (result) {
       case Success(data: final response):
-        currentProfile = response.data;
-        await _saveProfileToCache(response.data);
-        emit(UpdateProfileSuccess(response.data));
+        final updateData = response.data;
+        if (currentProfile != null) {
+          // Determine the best photo URL: Prefer the explicit root photo_url, 
+          // then the one inside the profile object, then fall back to current.
+          final newPhotoUrl = updateData.photoUrl ?? 
+                            updateData.profile.profilePhotoUrl ?? 
+                            currentProfile!.student.profilePhotoUrl;
+
+          currentProfile = ProfileData(
+            id: updateData.user.id,
+            name: updateData.user.name,
+            email: updateData.user.email,
+            emailVerifiedAt: currentProfile!.emailVerifiedAt,
+            role: updateData.user.role,
+            createdAt: currentProfile!.createdAt,
+            updatedAt: currentProfile!.updatedAt,
+            statistics: currentProfile!.statistics,
+            student: updateData.profile.copyWith(
+              profilePhotoUrl: newPhotoUrl,
+              // Keep country if update response doesn't provide it
+              country: updateData.profile.country ?? currentProfile!.student.country,
+            ),
+          );
+        }
+        await _saveProfileToCache(currentProfile!);
+        emit(UpdateProfileSuccess(currentProfile!));
       case Failure(error: final error):
         emit(UpdateProfileFailure(error));
+    }
+  }
+
+  Future<void> getTracks() async {
+    if (tracks.isNotEmpty) {
+      emit(GetTracksSuccess(tracks));
+      return;
+    }
+
+    emit(const GetTracksLoading());
+    final result = await _profileRepo.getTracks();
+
+    switch (result) {
+      case Success(data: final response):
+        tracks = response.data?.data ?? [];
+        emit(GetTracksSuccess(tracks));
+      case Failure(error: final error):
+        emit(GetTracksFailure(error));
     }
   }
 }

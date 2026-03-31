@@ -17,6 +17,7 @@ import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/teacher/logic/teacher_rating_cubit.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
 import 'package:wrattel/features/teacher/ui/teacher_profile_screen.dart';
+import 'package:wrattel/features/teacher/ui/teacher_cv_screen.dart';
 import 'package:wrattel/features/teacher/ui/track_teachers_screen.dart';
 import '../../features/auth/ui/screens/change_password_screen.dart';
 import '../../features/auth/ui/screens/register_otp_screen.dart';
@@ -148,6 +149,13 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
             initialTabIndex: initialTabIndex,
           ),
         ),
+      );
+    case RoutesName.teacherCvScreen:
+      final args = settings.arguments as Map<String, dynamic>;
+      final pdfUrl = args['pdfUrl'] as String;
+      final teacherName = args['teacherName'] as String;
+      return MaterialPageRoute(
+        builder: (_) => TeacherCvScreen(pdfUrl: pdfUrl, teacherName: teacherName),
       );
     case RoutesName.onBoardingScreen:
       return MaterialPageRoute(builder: (_) => OnboardingScreen());

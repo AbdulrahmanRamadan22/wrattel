@@ -11,6 +11,7 @@ import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
 import 'package:wrattel/features/teacher/ui/widgets/teacher_profile_shimmer.dart';
 import '../data/models/teachers_response.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../home/logic/home_cubit.dart';
 
 class TeacherProfileScreen extends StatefulWidget {
@@ -40,6 +41,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
   @override
   void initState() {
     super.initState();
+    _selectedDay = DateTime.now();
     // Fetch profile completely from network logic
     context.read<TeacherCubit>().getTeacherProfile(widget.teacherId);
 
@@ -91,6 +93,10 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       body: BlocBuilder<TeacherCubit, TeacherState>(
+        buildWhen: (previous, current) =>
+            current is GetTeacherProfileLoading ||
+            current is GetTeacherProfileFailure ||
+            current is GetTeacherProfileSuccess,
         builder: (context, teacherState) {
           if (teacherState is GetTeacherProfileLoading) {
             return const TeacherProfileShimmer();
@@ -173,6 +179,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                         debugPrint('Total unique dates in _availableSlots: ${_availableSlots.length}');
                         setState(() {});
                       } else if (state is BookSlotSuccess) {
+                        Navigator.of(context).pop(); // Close confirmation sheet if open
                         _showBookingSuccessDialog(
                           context,
                           state.response.message ?? 'تم الحجز بنجاح',
@@ -181,6 +188,11 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                           teacherId: widget.teacherId,
                         );
                       } else if (state is BookingError) {
+                        // If it's a booking error (like not enough minutes), close the sheet
+                        // so the user can see the error snackbar clearly on the main screen
+                        if (Navigator.of(context).canPop()) {
+                          Navigator.of(context).pop();
+                        }
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
@@ -484,6 +496,9 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
   }
 
   Widget _buildAboutTab(TeacherModelPublic teacher) {
+    final bool hasIjazas = (teacher.ijazasText != null && teacher.ijazasText!.isNotEmpty) ||
+                           (teacher.applicationData?.ijazasText != null && teacher.applicationData!.ijazasText!.isNotEmpty);
+
     return SingleChildScrollView(
       key: const PageStorageKey('about_tab'),
       physics: const BouncingScrollPhysics(),
@@ -502,8 +517,10 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
           _buildBioSection(teacher),
           SizedBox(height: 24.h),
           _buildSpecialtiesSection(teacher),
-          SizedBox(height: 24.h),
-          _buildCertificationsSection(teacher),
+          if (hasIjazas) ...[
+            SizedBox(height: 24.h),
+            _buildCertificationsSection(teacher),
+          ],
           SizedBox(height: 24.h),
           _buildReviewsSection(teacher),
           SizedBox(height: 20.h),
@@ -798,6 +815,16 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 Icons.flag_rounded,
                 teacher.country ?? 'غير محدد',
               ),
+              if (teacher.residenceLocation != null)
+                _buildModernInfoChip(
+                  Icons.location_city_rounded,
+                  teacher.residenceLocation!,
+                ),
+              if (teacher.gender != null)
+                _buildModernInfoChip(
+                  teacher.gender == 'male' ? Icons.male_rounded : Icons.female_rounded,
+                  teacher.gender == 'male' ? 'ذكر' : 'أنثى',
+                ),
               _buildModernInfoChip(
                 Icons.language_rounded,
                 teacher.languages?.join('، ') ?? 'العربية',
@@ -807,24 +834,97 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 _buildModernInfoChip(
                   Icons.school_rounded,
                   teacher.qualification ??
-                      teacher.applicationData!.qualification!,
+                      (teacher.applicationData?.qualification ?? ''),
                 ),
               if (teacher.profileData?.salary != null)
                 _buildModernInfoChip(
                   Icons.payments_rounded,
                   '${teacher.profileData!.salary} / ساعة',
                 ),
-              if (teacher.applicationData?.ijazasText != null &&
-                  teacher.applicationData!.ijazasText!.isNotEmpty)
+              if (teacher.workHours != null)
                 _buildModernInfoChip(
-                  Icons.menu_book_rounded,
-                  teacher.applicationData!.ijazasText!,
+                  Icons.access_time_rounded,
+                  '${teacher.workHours} ساعات عمل/يوم',
                 ),
-              if (teacher.applicationData?.onlineExperience != null &&
-                  teacher.applicationData!.onlineExperience!.isNotEmpty)
+              if (teacher.email != null)
+                GestureDetector(
+                  onTap: () async {
+                    final Uri url = Uri.parse('mailto:${teacher.email}');
+                    if (await canLaunchUrl(url)) {
+                      await launchUrl(url);
+                    }
+                  },
+                  child: _buildModernInfoChip(
+                    Icons.email_rounded,
+                    teacher.email!,
+                  ),
+                ),
+              if (teacher.phone != null)
+                GestureDetector(
+                  onTap: () async {
+                    final Uri url = Uri.parse('tel:${teacher.phone}');
+                    if (await canLaunchUrl(url)) {
+                      await launchUrl(url);
+                    }
+                  },
+                  child: _buildModernInfoChip(
+                    Icons.phone_rounded,
+                    teacher.phone!,
+                  ),
+                ),
+              if (teacher.onlineExperience != null || teacher.applicationData?.onlineExperience != null)
                 _buildModernInfoChip(
                   Icons.laptop_chromebook_rounded,
-                  teacher.applicationData!.onlineExperience!,
+                  teacher.onlineExperience ?? teacher.applicationData?.onlineExperience ?? '',
+                ),
+              if (teacher.internetQuality != null)
+                _buildModernInfoChip(
+                  Icons.wifi_rounded,
+                  'جودة الإنترنت: ${teacher.internetQuality}',
+                ),
+              if (teacher.techSkills != null)
+                _buildModernInfoChip(
+                  Icons.computer_rounded,
+                  'مهارات تقنية: ${teacher.techSkills}',
+                ),
+              if (teacher.cvPdfUrl != null)
+                GestureDetector(
+                  onTap: () {
+                    Navigator.pushNamed(
+                      context,
+                      RoutesName.teacherCvScreen,
+                      arguments: {
+                        'pdfUrl': teacher.cvPdfUrl!,
+                        'teacherName': teacher.name ?? 'المعلم',
+                      },
+                    );
+                  },
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(16.r),
+                      border: Border.all(
+                        color: AppColors.primaryColor.withValues(alpha: 0.2),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.picture_as_pdf_rounded, color: AppColors.primaryColor, size: 16.sp),
+                        SizedBox(width: 8.w),
+                        Text(
+                          'عرض السيرة الذاتية',
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: AppColors.primaryColor,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -976,6 +1076,8 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
   }
 
   Widget _buildCertificationsSection(TeacherModelPublic teacher) {
+    final String ijazasText = teacher.ijazasText ?? teacher.applicationData?.ijazasText ?? '';
+    
     return Container(
       padding: EdgeInsets.all(24.w),
       decoration: BoxDecoration(
@@ -1019,17 +1121,15 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
             ],
           ),
           SizedBox(height: 20.h),
-          _buildCertificationItem(
-            'إجازة في رواية حفص عن عاصم',
-            'الأزهر الشريف - 2016',
-          ),
-          _buildCertificationItem(
-            'دبلوم التجويد والقراءات',
-            'معهد القراءات - 2018',
-          ),
-          _buildCertificationItem(
-            'شهادة في طرق التدريس الحديثة',
-            'جامعة الملك سعود - 2020',
+          Text(
+            ijazasText,
+            style: TextStyle(
+              fontSize: 14.sp,
+              color: AppColors.textSecondaryColor,
+              height: 1.8,
+              fontFamily: 'Cairo',
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
@@ -1506,6 +1606,11 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
             firstDay: DateTime(2024, 1, 1),
             lastDay: DateTime.now().add(const Duration(days: 365 * 5)),
             focusedDay: _focusedDay,
+            eventLoader: (day) {
+              final dateKey = DateFormat('yyyy-MM-dd').format(day);
+              // Only return slots if they are not all booked
+              return (_availableSlots[dateKey] ?? []).where((s) => !s.isBooked).toList();
+            },
             selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
             onDaySelected: (selectedDay, focusedDay) {
               setState(() {
@@ -1550,6 +1655,13 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 ),
                 shape: BoxShape.circle,
               ),
+              markerDecoration: const BoxDecoration(
+                color: Color(0xFFFF9800), // Distinct orange color for appointments
+                shape: BoxShape.circle,
+              ),
+              markersMaxCount: 1,
+              markersAlignment: Alignment.bottomCenter,
+              markersOffset: const PositionedOffset(bottom: 4),
               defaultTextStyle: TextStyle(
                 color: AppColors.textPrimaryColor,
                 fontFamily: 'Cairo',
@@ -2203,37 +2315,43 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                     SizedBox(width: 16.w),
                     Expanded(
                       flex: 2,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pop(context); // Close sheet
-                          bookingCubit.bookSlot(slot.id);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryColor,
-                          foregroundColor: Colors.white,
-                          minimumSize: Size(double.infinity, 54.h),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16.r),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: BlocBuilder<BookingCubit, BookingState>(
-                          builder: (context, state) {
-                            if (state is BookSlotLoading) {
-                              return const CircularProgressIndicator(
-                                color: Colors.white,
-                              );
-                            }
-                            return Text(
-                              'تأكيد الحجز الآن',
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: 'Cairo',
+                      child: BlocBuilder<BookingCubit, BookingState>(
+                        builder: (context, state) {
+                          final isLoading = state is BookSlotLoading;
+                          return ElevatedButton(
+                            onPressed: isLoading
+                                ? null
+                                : () => bookingCubit.bookSlot(slot.id),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryColor,
+                              foregroundColor: Colors.white,
+                              minimumSize: Size(double.infinity, 54.h),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16.r),
                               ),
-                            );
-                          },
-                        ),
+                              elevation: 0,
+                              disabledBackgroundColor:
+                                  AppColors.primaryColor.withValues(alpha: 0.6),
+                            ),
+                            child: isLoading
+                                ? SizedBox(
+                                    width: 24.w,
+                                    height: 24.w,
+                                    child: const CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(
+                                    'تأكيد الحجز الآن',
+                                    style: TextStyle(
+                                      fontSize: 16.sp,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Cairo',
+                                    ),
+                                  ),
+                          );
+                        },
                       ),
                     ),
                   ],

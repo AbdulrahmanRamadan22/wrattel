@@ -26,8 +26,10 @@ class _EditLearningPreferencesScreenState
   @override
   void initState() {
     super.initState();
-    final profile = context.read<ProfileCubit>().currentProfile;
-    _ageController = TextEditingController(text: profile?.student.ageGroup ?? '');
+    final profileCubit = context.read<ProfileCubit>();
+    profileCubit.getTracks();
+    final profile = profileCubit.currentProfile;
+    _ageController = TextEditingController(text: profile?.student.age ?? '');
     _selectedReadingLevel = profile?.student.readingLevel ?? ProfileConstants.readingLevels[1];
     _selectedTeacherLanguage = profile?.student.preferredTeacherLanguage ?? ProfileConstants.teacherLanguages[0];
     _selectedReadingTrack = profile?.student.readingTrack ?? ProfileConstants.readingTracks[0];
@@ -109,13 +111,26 @@ class _EditLearningPreferencesScreenState
                   },
                 ),
                 SizedBox(height: 16.h),
-                _buildDropdown(
-                  label: "المسار التعليمي",
-                  value: _selectedReadingTrack,
-                  icon: Icons.route_rounded,
-                  items: ProfileConstants.readingTracks,
-                  onChanged: (val) {
-                    if (val != null) setState(() => _selectedReadingTrack = val);
+                BlocBuilder<ProfileCubit, ProfileState>(
+                  buildWhen: (previous, current) => current is GetTracksSuccess,
+                  builder: (context, state) {
+                    final tracksList = context.read<ProfileCubit>().tracks.map((e) => e.name ?? '').where((name) => name.isNotEmpty).toList();
+                    final items = tracksList.isNotEmpty ? tracksList : ProfileConstants.readingTracks;
+                    
+                    // If the selected track is not in the new list, reset it to the first item
+                    if (!items.contains(_selectedReadingTrack) && items.isNotEmpty) {
+                      _selectedReadingTrack = items[0];
+                    }
+
+                    return _buildDropdown(
+                      label: "المسار التعليمي",
+                      value: _selectedReadingTrack,
+                      icon: Icons.route_rounded,
+                      items: items,
+                      onChanged: (val) {
+                        if (val != null) setState(() => _selectedReadingTrack = val);
+                      },
+                    );
                   },
                 ),
                 SizedBox(height: 16.h),
@@ -278,7 +293,7 @@ class _EditLearningPreferencesScreenState
         child: InkWell(
           onTap: () {
             context.read<ProfileCubit>().updateProfile(
-                  ageGroup: _ageController.text,
+                  age: _ageController.text,
                   readingLevel: _selectedReadingLevel,
                   preferredTeacherLanguage: _selectedTeacherLanguage,
                   readingTrack: _selectedReadingTrack,

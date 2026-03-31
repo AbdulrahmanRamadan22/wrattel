@@ -63,6 +63,7 @@ dependencies:
   video_player: ^2.10.1
   google_generative_ai: ^0.4.5
   flutter_markdown: ^0.7.3
+  syncfusion_flutter_pdfviewer: ^33.1.45
 
 dev_dependencies:
   build_runner: ^2.11.1
