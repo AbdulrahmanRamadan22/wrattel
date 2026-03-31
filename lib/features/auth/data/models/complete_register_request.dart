@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:json_annotation/json_annotation.dart';
 
 class CompleteRegisterRequest {
   final String name;
@@ -14,8 +15,11 @@ class CompleteRegisterRequest {
   final String password;
   final String passwordConfirmation;
   final File? profilePhoto;
+  @JsonKey(name: 'privacy_agree')
+  final bool privacyAgree;
 
-  CompleteRegisterRequest({
+  CompleteRegisterRequest(
+    {
     required this.name,
     required this.email,
     required this.phone,
@@ -27,6 +31,7 @@ class CompleteRegisterRequest {
     required this.password,
     required this.passwordConfirmation,
     this.profilePhoto, // ✅ optional مش required
+    required this.privacyAgree,
   });
 
   Future<FormData> toFormData() async {
@@ -39,6 +44,7 @@ class CompleteRegisterRequest {
       'country_id': countryId.toString(),
       'password': password,
       'password_confirmation': passwordConfirmation,
+      'privacy_agree': privacyAgree ? 1 : 0,
     };
 
     if (qualification != null) {

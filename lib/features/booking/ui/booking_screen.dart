@@ -196,7 +196,7 @@ class _BookingScreenState extends State<BookingScreen>
                     RoutesName.voiceSessionScreen,
                     arguments: {
                       'joinResponse': state.response.toJoinSessionResponse(),
-                      'sessionId': state.response.data?.callSessionId ?? 0,
+                      'sessionId': state.bookingId ?? 0,
                       'teacherId': state.teacherId,
                       'teacherName': state.teacherName,
                       'teacherAvatar': state.teacherAvatar,
@@ -225,6 +225,10 @@ class _BookingScreenState extends State<BookingScreen>
                       backgroundColor: AppColors.successColor,
                     ),
                   );
+                  // Dismiss the Confirmation sheet
+                  if (Navigator.canPop(context)) Navigator.pop(context);
+                  // Dismiss the Booking Details sheet
+                  if (Navigator.canPop(context)) Navigator.pop(context);
                 } else if (state is BookingError) {
                   _isFirstLoad = false;
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -273,7 +277,8 @@ class _BookingScreenState extends State<BookingScreen>
                             itemCount: bookings
                                 .where(
                                   (b) =>
-                                      b.status == 'scheduled' &&
+                                      (b.status == 'scheduled' ||
+                                          b.status == 'ongoing') &&
                                       b.isPast != true,
                                 )
                                 .length,
@@ -281,7 +286,8 @@ class _BookingScreenState extends State<BookingScreen>
                               final filtered = bookings
                                   .where(
                                     (b) =>
-                                        b.status == 'scheduled' &&
+                                        (b.status == 'scheduled' ||
+                                            b.status == 'ongoing') &&
                                         b.isPast != true,
                                   )
                                   .toList();
@@ -627,7 +633,33 @@ class _SessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isActive = session.callDetails?.canJoin == true;
+    // Initial isActive comes from API, but we enhance it with local time logic
+    bool isActive = session.callDetails?.canJoin == true ||
+        session.status == 'ongoing';
+
+    final now = DateTime.now();
+    if (!isActive &&
+        session.slotDetails?.startTime != null &&
+        session.slotDetails?.date != null &&
+        session.status != 'finished' &&
+        session.status != 'missed') {
+      try {
+        final startTime = DateTime.parse(
+          "${session.slotDetails!.date} ${session.slotDetails!.startTime}",
+        );
+        final endTime = DateTime.parse(
+          "${session.slotDetails!.date} ${session.slotDetails!.endTime}",
+        );
+        // Allow joining 5 minutes before start
+        final joinStartTime = startTime.subtract(const Duration(minutes: 5));
+
+        if (now.isAfter(joinStartTime) && now.isBefore(endTime)) {
+          isActive = true;
+        }
+      } catch (e) {
+        debugPrint('Error calculating local isActive: $e');
+      }
+    }
 
     return Padding(
       padding: EdgeInsets.only(bottom: 24.h),
@@ -858,9 +890,9 @@ class _SessionCard extends StatelessWidget {
                           if (isActive) ...[
                             ElevatedButton(
                               onPressed: () {
-                                if (session.callDetails?.id != null) {
+                                if (session.bookingId != null) {
                                   context.read<BookingCubit>().joinScheduledCall(
-                                        callSessionId: session.callDetails!.id!,
+                                        callSessionId: session.bookingId!,
                                         teacherId: session.teacher?.id,
                                         teacherName: session.teacher?.name,
                                         teacherAvatar: session.teacher?.photo,
@@ -982,6 +1014,35 @@ void _showBookingDetails(
   }
 
   final bookingCubit = context.read<BookingCubit>();
+
+  // Initial isActive comes from API, but we enhance it with local time logic
+  bool isActive = session.callDetails?.canJoin == true ||
+      session.status == 'ongoing';
+
+  final now = DateTime.now();
+  if (!isActive &&
+      session.slotDetails?.startTime != null &&
+      session.slotDetails?.date != null &&
+      session.status != 'finished' &&
+      session.status != 'missed') {
+    try {
+      final startTime = DateTime.parse(
+        "${session.slotDetails!.date} ${session.slotDetails!.startTime}",
+      );
+      final endTime = DateTime.parse(
+        "${session.slotDetails!.date} ${session.slotDetails!.endTime}",
+      );
+      // Allow joining 5 minutes before start
+      final joinStartTime = startTime.subtract(const Duration(minutes: 5));
+
+      if (now.isAfter(joinStartTime) && now.isBefore(endTime)) {
+        isActive = true;
+      }
+    } catch (e) {
+      debugPrint('Error calculating local isActive: $e');
+    }
+  }
+
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -1239,13 +1300,13 @@ void _showBookingDetails(
 
                     SizedBox(height: 40.h),
 
-                    if (session.callDetails?.canJoin == true)
+                    if (isActive)
                       _JoinButtonLarge(
                         onPressed: () {
-                          if (session.callDetails?.id != null) {
+                          if (session.bookingId != null) {
                             Navigator.pop(sheetContext); // Close details
                             bookingCubit.joinScheduledCall(
-                              callSessionId: session.callDetails!.id!,
+                              callSessionId: session.bookingId!,
                               teacherId: session.teacher?.id,
                               teacherName: session.teacher?.name,
                               teacherAvatar: session.teacher?.photo,
@@ -1388,8 +1449,7 @@ void _showCancelConfirmation(
                 onPressed: state is CancelBookingLoading
                     ? null
                     : () {
-                        final idToCancel =
-                            session.slotDetails?.id ?? session.bookingId;
+                        final idToCancel = session.bookingId;
                         if (idToCancel != null) {
                           bookingCubit.cancelBooking(idToCancel);
                         } else {

@@ -367,22 +367,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ),
                       ),
                       SizedBox(height: 16.h),
-                      Row(
-                        children: [
-                          _buildTimeTag(Icons.calendar_today_rounded, notification.date ?? ''),
-                          SizedBox(width: 10.w),
-                          _buildTimeTag(Icons.access_time_filled_rounded, notification.time ?? ''),
-                          const Spacer(),
-                          Text(
-                            notification.createdAt ?? '',
-                            style: TextStyle(
-                              fontSize: 10.sp,
-                              color: color.withValues(alpha: 0.7),
-                              fontWeight: FontWeight.w900,
-                              fontFamily: 'Cairo',
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          children: [
+                            _buildTimeTag(Icons.calendar_today_rounded, notification.date ?? ''),
+                            SizedBox(width: 10.w),
+                            _buildTimeTag(Icons.access_time_filled_rounded, notification.time ?? ''),
+                            SizedBox(width: 20.w),
+                            Text(
+                              notification.createdAt ?? '',
+                              style: TextStyle(
+                                fontSize: 10.sp,
+                                color: color.withValues(alpha: 0.7),
+                                fontWeight: FontWeight.w900,
+                                fontFamily: 'Cairo',
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),

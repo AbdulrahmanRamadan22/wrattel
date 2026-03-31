@@ -85,6 +85,7 @@ void _onCompletePressed() {
             password: _passwordController.text,
             passwordConfirmation: _confirmPasswordController.text,
             profilePhoto: _profilePhoto,
+            privacyAgree: true,
           ),
         );
   }
@@ -116,6 +117,7 @@ void _onCompletePressed() {
                 isConfirmPasswordVisible: _isConfirmPasswordVisible,
                 passwordValue: _passwordValue,
                 profilePhoto: _profilePhoto,
+
                 onCountryChanged: (v) => setState(() => _selectedCountryId = v),
                 onGenderChanged: (v) => setState(() => _selectedGender = v),
                 onQualificationChanged: (v) =>

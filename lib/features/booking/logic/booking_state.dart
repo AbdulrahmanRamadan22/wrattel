@@ -57,11 +57,13 @@ class JoinCallLoading extends BookingState {}
 
 class JoinCallSuccess extends BookingState {
   final JoinCallResponse response;
+  final int? bookingId;
   final int? teacherId;
   final String? teacherName;
   final String? teacherAvatar;
   JoinCallSuccess({
     required this.response,
+    this.bookingId,
     this.teacherId,
     this.teacherName,
     this.teacherAvatar,

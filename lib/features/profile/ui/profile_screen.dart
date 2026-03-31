@@ -484,7 +484,7 @@ class ProfileScreen extends StatelessWidget {
               _buildStatDivider(),
               _buildCompactStat(
                 icon: Icons.timer_rounded,
-                value: stats.learningStats.formatted,
+                value: _formatLearningTime(stats.learningStats),
                 label: 'وقت التعلم',
               ),
             ],
@@ -492,6 +492,16 @@ class ProfileScreen extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  String _formatLearningTime(LearningStats stats) {
+    if (stats.hours == 0) {
+      return '${stats.minutes} دق';
+    } else if (stats.minutes == 0) {
+      return '${stats.hours} س';
+    } else {
+      return '${stats.hours} س و ${stats.minutes} دق';
+    }
   }
 
   Widget _buildCompactStat({

@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/core/networking/api_result.dart';
+import 'package:wrattel/features/booking/data/models/booking_response.dart';
 import '../data/repo/booking_repo.dart';
 import 'booking_state.dart';
 
@@ -22,6 +23,24 @@ class BookingCubit extends Cubit<BookingState> {
         final upcoming = data.data?.upcoming ?? [];
         final history = data.data?.history ?? [];
 
+        // Sort upcoming: Closest first (Ascending)
+        upcoming.sort((a, b) {
+          final timeA = _parseDateTime(a);
+          final timeB = _parseDateTime(b);
+          if (timeA == null) return 1;
+          if (timeB == null) return -1;
+          return timeA.compareTo(timeB);
+        });
+
+        // Sort history: Most recent first (Descending)
+        history.sort((a, b) {
+          final timeA = _parseDateTime(a);
+          final timeB = _parseDateTime(b);
+          if (timeA == null) return 1;
+          if (timeB == null) return -1;
+          return timeB.compareTo(timeA);
+        });
+
         isLoaded = true;
         emit(BookingSuccess(
           upcoming: upcoming,
@@ -29,6 +48,19 @@ class BookingCubit extends Cubit<BookingState> {
         ));
       case Failure(:final error):
         emit(BookingError(error));
+    }
+  }
+
+  DateTime? _parseDateTime(BookingModel session) {
+    if (session.slotDetails?.date == null ||
+        session.slotDetails?.startTime == null) {
+      return null;
+    }
+    try {
+      return DateTime.parse(
+          "${session.slotDetails!.date} ${session.slotDetails!.startTime}");
+    } catch (e) {
+      return null;
     }
   }
 
@@ -83,6 +115,7 @@ class BookingCubit extends Cubit<BookingState> {
       case Success(:final data):
         emit(JoinCallSuccess(
           response: data,
+          bookingId: callSessionId,
           teacherId: teacherId,
           teacherName: teacherName,
           teacherAvatar: teacherAvatar,
