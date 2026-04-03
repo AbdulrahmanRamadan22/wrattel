@@ -35,9 +35,8 @@ class TrackItemCard extends StatelessWidget {
         );
       },
       child: Container(
-        width: 85.w,
-        height: 80.w,
-      padding: EdgeInsets.all(8.w),
+        width: 95.w,
+        padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 12.h),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [bg, bg.withValues(alpha: 0.8)],
@@ -47,6 +46,7 @@ class TrackItemCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(14.r),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
@@ -66,13 +66,19 @@ class TrackItemCard extends StatelessWidget {
                 : Icon(icon, color: iconColor, size: 18.sp),
           ),
           SizedBox(height: 8.h),
-          Text(
-            track.name ?? '',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 9.sp,
-              fontWeight: FontWeight.bold,
-              height: 1.1,
+          Expanded(
+            child: Center(
+              child: Text(
+                track.name ?? '',
+                textAlign: TextAlign.center,
+                maxLines: 4,
+                overflow: TextOverflow.visible, // let it be responsive
+                style: TextStyle(
+                  fontSize: 10.sp,
+                  fontWeight: FontWeight.bold,
+                  height: 1.2,
+                ),
+              ),
             ),
           ),
         ],

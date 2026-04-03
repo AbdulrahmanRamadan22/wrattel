@@ -35,7 +35,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const int _bannerCount = 3;
   static const Duration _autoScrollInterval = Duration(seconds: 10);
   static const Duration _pageAnimationDuration = Duration(milliseconds: 400);
 
@@ -44,6 +43,8 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentPromoPage = 0;
   late final HomeCubit _homeCubit;
   bool _isRefreshing = false;
+
+  int get _bannerCount => _homeCubit.ads.isEmpty ? 3 : _homeCubit.ads.length;
 
   @override
   void initState() {
@@ -255,7 +256,12 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: EdgeInsets.symmetric(vertical: AppDimensions.paddingS.h),
           sliver: SliverList.list(
             children: [
-              Center(child: PageIndicator(currentPromoPage: _currentPromoPage)),
+              Center(
+                child: PageIndicator(
+                  count: _bannerCount,
+                  currentPromoPage: _currentPromoPage,
+                ),
+              ),
               // SizedBox(height: 16.h),
               const LiveMaqraCard(),
               SizedBox(height: 8.h),

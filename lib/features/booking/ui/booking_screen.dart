@@ -196,7 +196,7 @@ class _BookingScreenState extends State<BookingScreen>
                     RoutesName.voiceSessionScreen,
                     arguments: {
                       'joinResponse': state.response.toJoinSessionResponse(),
-                      'sessionId': state.response.data?.callSessionId ?? 0,
+                      'sessionId': state.bookingId ?? 0,
                       'teacherId': state.teacherId,
                       'teacherName': state.teacherName,
                       'teacherAvatar': state.teacherAvatar,
@@ -225,6 +225,13 @@ class _BookingScreenState extends State<BookingScreen>
                       backgroundColor: AppColors.successColor,
                     ),
                   );
+                  // The Dialog is closed by its own listener.
+                  // We pop the Bottom Sheet here.
+                  if (Navigator.canPop(context)) {
+                    Navigator.pop(context);
+                  }
+                  // Refresh the bookings list to reflect the cancellation
+                  context.read<BookingCubit>().getBookings(isRefresh: true);
                 } else if (state is BookingError) {
                   _isFirstLoad = false;
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -273,7 +280,8 @@ class _BookingScreenState extends State<BookingScreen>
                             itemCount: bookings
                                 .where(
                                   (b) =>
-                                      b.status == 'scheduled' &&
+                                      (b.status == 'scheduled' ||
+                                          b.status == 'ongoing') &&
                                       b.isPast != true,
                                 )
                                 .length,
@@ -281,7 +289,8 @@ class _BookingScreenState extends State<BookingScreen>
                               final filtered = bookings
                                   .where(
                                     (b) =>
-                                        b.status == 'scheduled' &&
+                                        (b.status == 'scheduled' ||
+                                            b.status == 'ongoing') &&
                                         b.isPast != true,
                                   )
                                   .toList();
@@ -627,7 +636,33 @@ class _SessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isActive = session.callDetails?.canJoin == true;
+    // Initial isActive comes from API, but we enhance it with local time logic
+    bool isActive = session.callDetails?.canJoin == true ||
+        session.status == 'ongoing';
+
+    final now = DateTime.now();
+    if (!isActive &&
+        session.slotDetails?.startTime != null &&
+        session.slotDetails?.date != null &&
+        session.status != 'finished' &&
+        session.status != 'missed') {
+      try {
+        final startTime = DateTime.parse(
+          "${session.slotDetails!.date} ${session.slotDetails!.startTime}",
+        );
+        final endTime = DateTime.parse(
+          "${session.slotDetails!.date} ${session.slotDetails!.endTime}",
+        );
+        // Allow joining 5 minutes before start
+        final joinStartTime = startTime.subtract(const Duration(minutes: 5));
+
+        if (now.isAfter(joinStartTime) && now.isBefore(endTime)) {
+          isActive = true;
+        }
+      } catch (e) {
+        debugPrint('Error calculating local isActive: $e');
+      }
+    }
 
     return Padding(
       padding: EdgeInsets.only(bottom: 24.h),
@@ -855,6 +890,50 @@ class _SessionCard extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
+                          if (isActive) ...[
+                            ElevatedButton(
+                              onPressed: () {
+                                if (session.bookingId != null) {
+                                  context.read<BookingCubit>().joinScheduledCall(
+                                        callSessionId: session.bookingId!,
+                                        teacherId: session.teacher?.id,
+                                        teacherName: session.teacher?.name,
+                                        teacherAvatar: session.teacher?.photo,
+                                      );
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primaryColor,
+                                foregroundColor: Colors.white,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 16.w,
+                                  vertical: 8.h,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12.r),
+                                ),
+                                elevation: 0,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.videocam_rounded, size: 16.sp),
+                                  SizedBox(width: 6.w),
+                                  Text(
+                                    'دخول الجلسة',
+                                    style: TextStyle(
+                                      fontSize: 12.sp,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Cairo',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                          ],
                           GestureDetector(
                             onTap: () => _showBookingDetails(
                               context,
@@ -938,6 +1017,35 @@ void _showBookingDetails(
   }
 
   final bookingCubit = context.read<BookingCubit>();
+
+  // Initial isActive comes from API, but we enhance it with local time logic
+  bool isActive = session.callDetails?.canJoin == true ||
+      session.status == 'ongoing';
+
+  final now = DateTime.now();
+  if (!isActive &&
+      session.slotDetails?.startTime != null &&
+      session.slotDetails?.date != null &&
+      session.status != 'finished' &&
+      session.status != 'missed') {
+    try {
+      final startTime = DateTime.parse(
+        "${session.slotDetails!.date} ${session.slotDetails!.startTime}",
+      );
+      final endTime = DateTime.parse(
+        "${session.slotDetails!.date} ${session.slotDetails!.endTime}",
+      );
+      // Allow joining 5 minutes before start
+      final joinStartTime = startTime.subtract(const Duration(minutes: 5));
+
+      if (now.isAfter(joinStartTime) && now.isBefore(endTime)) {
+        isActive = true;
+      }
+    } catch (e) {
+      debugPrint('Error calculating local isActive: $e');
+    }
+  }
+
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -1195,13 +1303,13 @@ void _showBookingDetails(
 
                     SizedBox(height: 40.h),
 
-                    if (session.callDetails?.canJoin == true)
+                    if (isActive)
                       _JoinButtonLarge(
                         onPressed: () {
-                          if (session.callDetails?.id != null) {
+                          if (session.bookingId != null) {
                             Navigator.pop(sheetContext); // Close details
                             bookingCubit.joinScheduledCall(
-                              callSessionId: session.callDetails!.id!,
+                              callSessionId: session.bookingId!,
                               teacherId: session.teacher?.id,
                               teacherName: session.teacher?.name,
                               teacherAvatar: session.teacher?.photo,
@@ -1295,98 +1403,138 @@ void _showCancelConfirmation(
     context: context,
     builder: (_) => BlocProvider.value(
       value: bookingCubit,
-      child: AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20.r),
-        ),
-        title: Text(
-          'تأكيد إلغاء الحجز',
-          style: AppTextStyles.titleMedium.copyWith(
-            fontWeight: FontWeight.bold,
-            fontFamily: 'Cairo',
-            color: AppColors.textPrimaryColor,
-          ),
-        ),
-        content: Text(
-          'هل أنت متأكد من رغبتك في إلغاء الحجز مع المعلم ${session.teacher?.name ?? 'المعلم'}؟',
-          style: AppTextStyles.bodyMedium.copyWith(fontFamily: 'Cairo'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              'تراجع',
-              style: TextStyle(
-                color: AppColors.textSecondaryColor,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Cairo',
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          padding: EdgeInsets.all(24.w),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(28.r),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.1),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
               ),
-            ),
+            ],
           ),
-          BlocConsumer<BookingCubit, BookingState>(
-            listener: (context, state) {
-              if (state is CancelBookingSuccess) {
-                Navigator.pop(context); // Close dialog
-              } else if (state is BookingError) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      state.errorModel.getErrorMessage(),
-                      style: const TextStyle(fontFamily: 'Cairo'),
-                    ),
-                    backgroundColor: Colors.red,
-                  ),
-                );
-              }
-            },
-            builder: (context, state) {
-              return ElevatedButton(
-                onPressed: state is CancelBookingLoading
-                    ? null
-                    : () {
-                        final idToCancel =
-                            session.slotDetails?.id ?? session.bookingId;
-                        if (idToCancel != null) {
-                          bookingCubit.cancelBooking(idToCancel);
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'عذراً لا يوجد معرف لهذا الحجز لإلغائه',
-                                style: TextStyle(fontFamily: 'Cairo'),
-                              ),
-                              backgroundColor: Colors.orange,
-                            ),
-                          );
-                        }
-                      },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.errorColor,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: EdgeInsets.all(16.w),
+                decoration: BoxDecoration(
+                  color: AppColors.errorColor.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
                 ),
-                child: state is CancelBookingLoading
-                    ? SizedBox(
-                        width: 20.w,
-                        height: 20.w,
-                        child: const CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : const Text(
-                        'تأكيد الإلغاء',
+                child: Icon(
+                  Icons.warning_amber_rounded,
+                  color: AppColors.errorColor,
+                  size: 32.sp,
+                ),
+              ),
+              SizedBox(height: 20.h),
+              Text(
+                'تأكيد إلغاء الحجز',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontWeight: FontWeight.w900,
+                  fontSize: 18.sp,
+                  color: AppColors.textPrimaryColor,
+                ),
+              ),
+              SizedBox(height: 12.h),
+              Text(
+                'هل أنت متأكد من رغبتك في إلغاء الحجز مع ${session.teacher?.name ?? 'المعلم'}؟\nسيتم إعادة الدقائق لرصيدك.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 14.sp,
+                  color: AppColors.textSecondaryColor,
+                  height: 1.5,
+                ),
+              ),
+              SizedBox(height: 32.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                      ),
+                      child: Text(
+                        'تراجع',
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
                           fontFamily: 'Cairo',
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textSecondaryColor,
                         ),
                       ),
-              );
-            },
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    flex: 2,
+                    child: BlocConsumer<BookingCubit, BookingState>(
+                      listener: (context, state) {
+                        if (state is CancelBookingSuccess) {
+                          Navigator.pop(context); // Close dialog
+                        }
+                      },
+                      builder: (context, state) {
+                        final isLoading = state is CancelBookingLoading;
+                        return ElevatedButton(
+                          onPressed: isLoading
+                              ? null
+                              : () {
+                                  final idToCancel = session.slotDetails?.id ?? session.bookingId;
+                                  if (idToCancel != null) {
+                                    bookingCubit.cancelBooking(idToCancel);
+                                  } else {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('عذراً لا يوجد معرف لهذا الحجز لإلغائه'),
+                                      ),
+                                    );
+                                  }
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.errorColor,
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(vertical: 14.h),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16.r),
+                            ),
+                          ),
+                          child: isLoading
+                              ? SizedBox(
+                                  height: 18.h,
+                                  width: 18.h,
+                                  child: const CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(
+                                  'تأكيد الإلغاء',
+                                  style: TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14.sp,
+                                  ),
+                                ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     ),
   );

@@ -15,12 +15,6 @@ class TeacherItemCard extends StatelessWidget {
   final VoidCallback? onBookTap;
 
   bool get _isAvailable => teacher.isOnline ?? false;
-  String get _displayStatus {
-    if (teacher.specialties != null && teacher.specialties!.isNotEmpty) {
-      return teacher.specialties!.first.name ?? '';
-    }
-    return teacher.qualification ?? '';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -122,30 +116,8 @@ class TeacherItemCard extends StatelessWidget {
                             letterSpacing: -0.1,
                           ),
                         ),
-                        SizedBox(height: 2.h),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.stars_rounded,
-                              size: 12.sp,
-                              color: const Color(0xFFFFB300),
-                            ),
-                            SizedBox(width: 4.w),
-                            Expanded(
-                              child: Text(
-                                _displayStatus,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10.sp,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondaryColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 6.h),
+                       
+                        SizedBox(height: 10.h),
                         // Rating & Action Row
                         Row(
                           spacing: 0,

@@ -5,12 +5,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_state.dart';
-import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../data/models/booking_response.dart';
-import '../../../../core/routing/routes_name.dart';
 
 class BookingHistoryScreen extends StatefulWidget {
   const BookingHistoryScreen({super.key});

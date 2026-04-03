@@ -70,12 +70,16 @@ class NextSessionCard extends StatelessWidget {
                             color: Colors.white.withValues(alpha: 0.6),
                           ),
                           SizedBox(width: 4.w),
-                          Text(
-                            _formatDateTime(
-                                session?.slotDetails?.date, session?.slotDetails?.startTime),
-                            style: AppTextStyles.labelSmall.copyWith(
-                              color: Colors.white.withValues(alpha: 0.8),
-                              fontSize: 10.sp,
+                          Flexible(
+                            child: Text(
+                              _formatDateTime(
+                                  session?.slotDetails?.date, session?.slotDetails?.startTime),
+                              style: AppTextStyles.labelSmall.copyWith(
+                                color: Colors.white.withValues(alpha: 0.8),
+                                fontSize: 10.sp,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
                             ),
                           ),
                         ],

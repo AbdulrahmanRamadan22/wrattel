@@ -163,7 +163,23 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
   Widget build(BuildContext context) {
     return BlocListener<CheckoutCubit, CheckoutState>(
       listener: (context, state) {
-        if (state is ApplyCouponSuccess) {
+        if (state is BuyPackageLoading) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: const Text(
+                  'جاري تجهيز بوابة الدفع بأمان، يرجى الانتظار...',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.bold),
+                ),
+                backgroundColor: AppColors.primaryColor,
+                duration: const Duration(seconds: 4),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+        } else if (state is ApplyCouponSuccess) {
           setState(() {
             _isCouponApplied = true;
             _appliedCouponData = state.couponResponse.data;

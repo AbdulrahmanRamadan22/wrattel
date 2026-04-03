@@ -151,8 +151,10 @@ class EducationalTracksList extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 16.0.w, vertical: 8.0.h),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        child: Row(
-          children: List.generate(displayTracks.length, (index) {
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: List.generate(displayTracks.length, (index) {
             final track = displayTracks[index];
             final asset = designAssets[index % designAssets.length];
             
@@ -166,6 +168,7 @@ class EducationalTracksList extends StatelessWidget {
               ),
             );
           }),
+          ),
         ),
       ),
     );

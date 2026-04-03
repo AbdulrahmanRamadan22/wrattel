@@ -98,7 +98,22 @@ class _CreateGiftCardScreenState extends State<CreateGiftCardScreen> {
       ],
       child: BlocListener<GiftingCubit, GiftingState>(
         listener: (context, state) {
-          if (state is BuyGiftSuccess) {
+          if (state is BuyGiftLoading) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: const Text(
+                    'جاري تجهيز بوابة الدفع الآمنة، استعد لتقديم هديتك...',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.bold),
+                  ),
+                  backgroundColor: AppColors.primaryColor,
+                  duration: const Duration(seconds: 4),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+          } else if (state is BuyGiftSuccess) {
             final url = state.response.paymentUrl;
             if (url != null && url.isNotEmpty) {
               _launchPaymentUrl(url);

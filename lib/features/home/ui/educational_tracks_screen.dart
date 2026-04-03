@@ -4,7 +4,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/core/widgets/back_app_bar.dart';
 import '../logic/home_cubit.dart';
-import '../logic/home_state.dart';
 import 'widgets/track_details_bottom_sheet.dart';
 import 'widgets/detailed_track_card.dart';
 

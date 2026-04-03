@@ -1,4 +1,5 @@
 import 'package:wrattel/features/profile/data/models/profile_response.dart';
+import '../../home/data/models/tracks_response.dart';
 import '../../../../core/networking/api_error_model.dart';
 
 sealed class ProfileState {
@@ -35,4 +36,18 @@ final class UpdateProfileSuccess extends ProfileState {
 final class UpdateProfileFailure extends ProfileState {
   final ApiErrorModel error;
   const UpdateProfileFailure(this.error);
+}
+
+final class GetTracksLoading extends ProfileState {
+  const GetTracksLoading();
+}
+
+final class GetTracksSuccess extends ProfileState {
+  final List<TrackModel> tracks;
+  const GetTracksSuccess(this.tracks);
+}
+
+final class GetTracksFailure extends ProfileState {
+  final ApiErrorModel error;
+  const GetTracksFailure(this.error);
 }

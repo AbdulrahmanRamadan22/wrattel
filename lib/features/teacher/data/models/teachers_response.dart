@@ -53,6 +53,25 @@ class TeacherModelPublic {
   @JsonKey(name: 'experience_years')
   final int? experienceYears;
   final String? about;
+  final String? gender;
+  final String? email;
+  final String? phone;
+  @JsonKey(name: 'residence_location')
+  final String? residenceLocation;
+  @JsonKey(name: 'work_hours')
+  final int? workHours;
+  @JsonKey(name: 'online_experience')
+  final String? onlineExperience;
+  @JsonKey(name: 'internet_quality')
+  final String? internetQuality;
+  @JsonKey(name: 'tech_skills')
+  final String? techSkills;
+  @JsonKey(name: 'cv_pdf_url')
+  final String? cvPdfUrl;
+  @JsonKey(name: 'application_status')
+  final String? applicationStatus;
+  @JsonKey(name: 'ijazas_text')
+  final String? ijazasText;
   @JsonKey(name: 'user_data')
   final UserData? userData;
   @JsonKey(name: 'profile_data')
@@ -80,6 +99,17 @@ class TeacherModelPublic {
     this.specialties,
     this.experienceYears,
     this.about,
+    this.gender,
+    this.email,
+    this.phone,
+    this.residenceLocation,
+    this.workHours,
+    this.onlineExperience,
+    this.internetQuality,
+    this.techSkills,
+    this.cvPdfUrl,
+    this.applicationStatus,
+    this.ijazasText,
     this.userData,
     this.profileData,
     this.applicationData,

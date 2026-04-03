@@ -213,13 +213,7 @@ class TeacherInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String specialty =
-        teacher.specialties != null && teacher.specialties!.isNotEmpty
-        ? teacher.specialties!.first.name ?? ''
-        : (teacher.applicationData?.tracks != null &&
-                  teacher.applicationData!.tracks!.isNotEmpty
-              ? teacher.applicationData!.tracks!.first.name ?? ''
-              : '');
+   
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -243,18 +237,7 @@ class TeacherInfo extends StatelessWidget {
             NationalityBadge(nationality: teacher.country ?? ''),
           ],
         ),
-        SizedBox(height: 4.h),
-        Text(
-          specialty,
-          style: AppTextStyles.bodySmall.copyWith(
-            fontSize: 11.sp,
-            color: AppColors.primaryColor,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Cairo',
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+      
         SizedBox(height: 6.h),
         OnlineBadge(isOnline: teacher.isOnline ?? false),
       ],

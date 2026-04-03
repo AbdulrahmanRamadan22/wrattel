@@ -992,12 +992,12 @@ class _ApiServices implements ApiServices {
   }
 
   @override
-  Future<ProfileResponse> updateProfile(FormData formData) async {
+  Future<ProfileUpdateResponse> updateProfile(FormData formData) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     final _data = formData;
-    final _options = _setStreamType<ProfileResponse>(
+    final _options = _setStreamType<ProfileUpdateResponse>(
       Options(
             method: 'POST',
             headers: _headers,
@@ -1013,9 +1013,9 @@ class _ApiServices implements ApiServices {
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late ProfileResponse _value;
+    late ProfileUpdateResponse _value;
     try {
-      _value = ProfileResponse.fromJson(_result.data!);
+      _value = ProfileUpdateResponse.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;
