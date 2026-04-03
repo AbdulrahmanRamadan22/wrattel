@@ -173,27 +173,39 @@ class EliteTeacherGridCard extends StatelessWidget {
                       SizedBox(height: 12.h),
                       
                       // Action Button
-                      Container(
-                        width: double.infinity,
-                        padding: EdgeInsets.symmetric(vertical: 8.h),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryColor,
-                          borderRadius: BorderRadius.circular(12.r),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primaryColor.withValues(alpha: 0.2),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.pushNamed(
+                            context,
+                            RoutesName.teacherProfileScreen,
+                            arguments: {
+                              'teacherId': teacher.id,
+                              'initialTabIndex': 1,
+                            },
+                          );
+                        },
+                        child: Container(
+                          width: double.infinity,
+                          padding: EdgeInsets.symmetric(vertical: 8.h),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryColor,
+                            borderRadius: BorderRadius.circular(12.r),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primaryColor.withValues(alpha: 0.2),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            'حجز الآن',
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.buttonSmall.copyWith(
+                              fontSize: 11.sp,
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
                             ),
-                          ],
-                        ),
-                        child: Text(
-                          'حجز الآن',
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.buttonSmall.copyWith(
-                            fontSize: 11.sp,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       ),

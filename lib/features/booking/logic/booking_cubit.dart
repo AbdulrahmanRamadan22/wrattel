@@ -78,6 +78,7 @@ class BookingCubit extends Cubit<BookingState> {
     switch (result) {
       case Success(:final data):
         emit(TeacherSlotsSuccess(
+          teacherId: teacherId,
           calendar: data.data?.calendar ?? {},
           pagination: data.data?.pagination,
         ));

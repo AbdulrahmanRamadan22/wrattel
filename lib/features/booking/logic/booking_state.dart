@@ -25,10 +25,15 @@ class BookingSuccess extends BookingState {
 class TeacherSlotsLoading extends BookingState {}
 
 class TeacherSlotsSuccess extends BookingState {
+  final int teacherId;
   final Map<String, List<Slot>> calendar;
   final AvailabilityPagination? pagination;
 
-  TeacherSlotsSuccess({required this.calendar, this.pagination});
+  TeacherSlotsSuccess({
+    required this.teacherId,
+    required this.calendar,
+    this.pagination,
+  });
 }
 
 class TeacherSlotsError extends BookingState {
