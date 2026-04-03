@@ -9,7 +9,7 @@ import 'package:wrattel/features/teacher/ui/widgets/teacher_profile_shimmer.dart
 import '../data/models/teachers_response.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../home/logic/home_cubit.dart';
-import 'widgets/teacher_bookings_tab.dart';
+import 'teacher_bookings_tab.dart';
 
 class TeacherProfileScreen extends StatefulWidget {
   final int teacherId;
@@ -135,7 +135,11 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 controller: _tabController,
                 children: [
                   _buildAboutTab(teacher),
-                  TeacherBookingsTab(teacherId: widget.teacherId),
+                  TeacherBookingsTab(
+                    teacherId: widget.teacherId,
+                    teacherName: teacher.name ?? 'معلم',
+                    teacherAvatar: teacher.photoUrl ?? '',
+                  ),
                 ],
               ),
             );

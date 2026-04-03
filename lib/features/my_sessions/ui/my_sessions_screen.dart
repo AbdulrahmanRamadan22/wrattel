@@ -1,11 +1,13 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:gal/gal.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:intl/intl.dart' as intl;
 
@@ -50,51 +52,129 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
       return;
     }
 
-    if (Platform.isAndroid) {
-      var status = await Permission.storage.status;
-      if (!status.isGranted) {
-        status = await Permission.storage.request();
-      }
-      if (!status.isGranted) {
-        await Permission.photos.request();
-        await Permission.videos.request();
-      }
-    }
-
     setState(() => _downloadingIds.add(sessionId));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('بدأ تنزيل المقطع...', style: TextStyle(fontFamily: 'Cairo'))),
+      const SnackBar(content: Text('جاري فحص الملف والبدء بالتحميل...', style: TextStyle(fontFamily: 'Cairo'))),
     );
 
     try {
-      Directory? directory;
-      if (Platform.isAndroid) {
-        directory = Directory('/storage/emulated/0/Download');
-        if (!await directory.exists()) {
-          directory = await getExternalStorageDirectory();
+      final dio = Dio();
+      
+      // 1. Detect Content-Type and Extension
+      String extension = p.extension(Uri.parse(url).path).toLowerCase();
+      String? contentType;
+      
+      // Handle HLS (.m3u8) specifically
+      if (extension == '.m3u8') {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('جلسات البث المباشر (HLS) متوفرة للمشاهدة فقط ولا يمكن تحميلها للاستوديو حالياً', 
+                      style: TextStyle(fontFamily: 'Cairo')),
+              backgroundColor: Colors.orange,
+            ),
+          );
         }
-      } else {
-        directory = await getApplicationDocumentsDirectory();
+        setState(() => _downloadingIds.remove(sessionId));
+        return;
       }
 
-      final String fileName = 'Wrattel_Session_$sessionId.mp4';
-      final String savePath = '${directory?.path}/$fileName';
+      try {
+        final headRes = await dio.head(url);
+        contentType = headRes.headers.value('content-type');
+      } catch (e) {
+        debugPrint('Head request failed: $e');
+      }
 
-      await Dio().download(url, savePath);
+      bool isVideo = contentType?.contains('video') == true || 
+                     ['.mp4', '.mov', '.avi', '.mkv'].contains(extension);
+      
+      if (extension.isEmpty) {
+        if (contentType?.contains('video') == true) extension = '.mp4';
+        else if (contentType?.contains('audio/mpeg') == true) extension = '.mp3';
+        else if (contentType?.contains('audio') == true) extension = '.m4a';
+        else extension = '.mp4'; // Default to mp4
+      }
+      
+      // 2. Download to temporary path
+      final tempDir = await getTemporaryDirectory();
+      final String fileName = 'Wrattel_Session_$sessionId$extension';
+      final String tempPath = p.join(tempDir.path, fileName);
 
+      await dio.download(url, tempPath);
+
+      final downloadedFile = File(tempPath);
+      if (!await downloadedFile.exists() || await downloadedFile.length() == 0) {
+        throw Exception('File download failed or empty');
+      }
+
+      // 3. Save based on type
+      if (isVideo) {
+        // Videos go to Gallery/Studio
+        bool hasPermission = await Gal.hasAccess();
+        if (!hasPermission) hasPermission = await Gal.requestAccess();
+        
+        if (hasPermission) {
+          await Gal.putVideo(tempPath);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: const Text('تم حفظ الفيديو في الاستوديو بنجاح', style: TextStyle(fontFamily: 'Cairo')),
+                backgroundColor: AppColors.primaryColor,
+              ),
+            );
+          }
+        } else {
+          throw Exception('Permission denied for Gallery');
+        }
+      } else {
+        // Audio/Others go to Downloads for better compatibility
+        if (Platform.isAndroid) {
+          var status = await Permission.storage.request();
+          if (!status.isGranted) {
+             // Try media permissions for Android 13+
+             await Permission.audio.request();
+          }
+        }
+
+        Directory? downloadDir;
+        if (Platform.isAndroid) {
+          downloadDir = Directory('/storage/emulated/0/Download');
+          if (!await downloadDir.exists()) {
+            downloadDir = await getExternalStorageDirectory();
+          }
+        } else {
+          downloadDir = await getApplicationDocumentsDirectory();
+        }
+
+        if (downloadDir != null) {
+          final String finalPath = p.join(downloadDir.path, fileName);
+          await downloadedFile.copy(finalPath);
+          
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('تم حفظ الملف الصوتي في المجلد: ${p.basename(downloadDir.path)}', 
+                        style: const TextStyle(fontFamily: 'Cairo')),
+                backgroundColor: AppColors.primaryColor,
+              ),
+            );
+          }
+        }
+      }
+
+      // Clean up temp
+      if (await downloadedFile.exists()) {
+        await downloadedFile.delete();
+      }
+    } catch (e) {
+      debugPrint('Download error: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('تم تنزيل المقطع بنجاح لملف التنزيلات', style: const TextStyle(fontFamily: 'Cairo')),
-          backgroundColor: AppColors.primaryColor,
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('حدث خطأ أثناء التنزيل', style: TextStyle(fontFamily: 'Cairo')),
+          content: Text('حدث خطأ: ${e.toString().contains('Permission') ? 'يرجى منح صلاحيات التخزين' : 'تعذر تحميل الملف'}', 
+                  style: const TextStyle(fontFamily: 'Cairo')),
           backgroundColor: Colors.red,
         ),
       );
