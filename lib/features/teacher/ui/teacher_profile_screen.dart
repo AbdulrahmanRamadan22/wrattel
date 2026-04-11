@@ -120,8 +120,10 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                     maxHeight: 400.h,
                     child: Container(
                       color: AppColors.surfaceColor,
+                    padding: EdgeInsets.zero,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
+                        
                         children: [
                           _buildTeacherMinimalHeader(teacher),
                           _buildTabBar(),
@@ -132,6 +134,8 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 ),
               ],
               body: TabBarView(
+                physics: BouncingScrollPhysics(),
+                 
                 controller: _tabController,
                 children: [
                   _buildAboutTab(teacher),
@@ -371,7 +375,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
 
   Widget _buildTabBar() {
     return Container(
-      margin: EdgeInsets.only(left: 20.w, right: 20.w, top: 10.h),
+      margin: EdgeInsets.only(left: 20.w, right: 20.w, top: 20.h, bottom: 10.h),
       padding: EdgeInsets.all(6.w),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -434,7 +438,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
     return SingleChildScrollView(
       key: const PageStorageKey('about_tab'),
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 60.h),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

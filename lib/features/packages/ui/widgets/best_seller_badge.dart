@@ -9,7 +9,7 @@ class BestSellerBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Positioned(
-      top: 0,
+      top: 60.h,
       right: 0,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
@@ -23,7 +23,7 @@ class BestSellerBadge extends StatelessWidget {
             end: Alignment.bottomLeft,
           ),
           borderRadius: BorderRadius.only(
-            topRight: Radius.circular(16.r),
+            // topRight: Radius.circular(14.5.r),
             bottomLeft: Radius.circular(16.r),
           ),
           boxShadow: [

@@ -51,29 +51,32 @@ class _QuranNavigationSheetState extends State<QuranNavigationSheet>
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
       ),
-      child: Column(
-        children: [
-          _buildHeader(),
-          _buildTabBar(),
-          _buildSearchField(),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildSurahList(context),
-                _buildJuzList(context),
-                _buildHizbList(),
-              ],
+      child: Padding(
+        padding:  EdgeInsets.only(bottom: 60.h),
+        child: Column(
+          children: [
+            _buildHeader(),
+            _buildTabBar(),
+            _buildSearchField(),
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildSurahList(context),
+                  _buildJuzList(context),
+                  _buildHizbList(),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildHeader() {
     return Padding(
-      padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 0),
+      padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 10.h),
       child: Column(
         children: [
           // Handle
@@ -150,7 +153,7 @@ class _QuranNavigationSheetState extends State<QuranNavigationSheet>
   Widget _buildSearchField() {
     final hints = ['ابحث في السور...', 'ابحث في الأجزاء...', 'ابحث في الأحزاب...'];
     return Padding(
-      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 8.h),
+      padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 8.h),
       child: TextField(
         controller: _searchController,
         onChanged: (v) => setState(() => _searchQuery = v.trim()),

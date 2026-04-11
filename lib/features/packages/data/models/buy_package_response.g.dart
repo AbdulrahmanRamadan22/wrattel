@@ -33,6 +33,10 @@ BuyPackageData _$BuyPackageDataFromJson(Map<String, dynamic> json) =>
       callback: json['callback'] as String?,
       returnUrl: json['return'] as String?,
       redirectUrl: json['redirect_url'] as String?,
+      customerDetails: json['customer_details'] == null
+          ? null
+          : CustomerDetails.fromJson(
+              json['customer_details'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$BuyPackageDataToJson(BuyPackageData instance) =>
@@ -46,4 +50,29 @@ Map<String, dynamic> _$BuyPackageDataToJson(BuyPackageData instance) =>
       'callback': instance.callback,
       'return': instance.returnUrl,
       'redirect_url': instance.redirectUrl,
+      'customer_details': instance.customerDetails?.toJson(),
+    };
+
+CustomerDetails _$CustomerDetailsFromJson(Map<String, dynamic> json) =>
+    CustomerDetails(
+      name: json['name'] as String?,
+      email: json['email'] as String?,
+      phone: json['phone'] as String?,
+      street1: json['street1'] as String?,
+      city: json['city'] as String?,
+      state: json['state'] as String?,
+      country: json['country'] as String?,
+      ip: json['ip'] as String?,
+    );
+
+Map<String, dynamic> _$CustomerDetailsToJson(CustomerDetails instance) =>
+    <String, dynamic>{
+      'name': instance.name,
+      'email': instance.email,
+      'phone': instance.phone,
+      'street1': instance.street1,
+      'city': instance.city,
+      'state': instance.state,
+      'country': instance.country,
+      'ip': instance.ip,
     };

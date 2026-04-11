@@ -15,6 +15,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   final ProfileRepo _profileRepo;
   ProfileData? currentProfile;
   List<TrackModel> tracks = [];
+  bool isNotificationsEnabled = true;
 
   ProfileCubit(this._profileRepo) : super(const ProfileInitial());
 
@@ -129,5 +130,16 @@ class ProfileCubit extends Cubit<ProfileState> {
       case Failure(error: final error):
         emit(GetTracksFailure(error));
     }
+  }
+  
+  void initNotifications() {
+    isNotificationsEnabled = SharedPrefHelper.getData(key: SharedPrefKeys.notificationsEnabled) ?? true;
+    emit(NotificationsState(isNotificationsEnabled));
+  }
+
+  Future<void> toggleNotifications(bool value) async {
+    isNotificationsEnabled = value;
+    await SharedPrefHelper.saveData(key: SharedPrefKeys.notificationsEnabled, value: value);
+    emit(NotificationsState(isNotificationsEnabled));
   }
 }

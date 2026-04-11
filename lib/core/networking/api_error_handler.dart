@@ -35,7 +35,7 @@ class ApiErrorHandler {
 
     return ApiErrorModel(
       status: data['status']?.toString(),
-      message: data['message'] ?? 'حدث خطأ غير متوقع',
+      message: data['message'] ?? data['error'] ?? 'حدث خطأ غير متوقع',
       errors: data['errors'] is Map
           ? Map<String, dynamic>.from(data['errors'])
           : null,

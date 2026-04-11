@@ -117,6 +117,7 @@ class QuranFloatingBottomBar extends StatelessWidget {
 
     return Container(
       height: 72.h,
+      margin: EdgeInsets.only( bottom: 60.h),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [

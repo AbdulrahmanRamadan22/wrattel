@@ -49,7 +49,8 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
   Widget build(BuildContext context) {
     return BlocConsumer<BookingCubit, BookingState>(
       listener: (context, state) {
-        if (state is TeacherSlotsSuccess && state.teacherId == widget.teacherId) {
+        if (state is TeacherSlotsSuccess &&
+            state.teacherId == widget.teacherId) {
           setState(() {
             slots.clear();
             state.calendar.forEach((key, value) {
@@ -71,7 +72,9 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
           Navigator.pop(context); // Close the confirmation bottom sheet
           _showBookingSuccessDialog(context, state.response);
           // Refresh slots to reflect the booked status
-          context.read<BookingCubit>().getTeacherAvailableSlots(teacherId: widget.teacherId);
+          context.read<BookingCubit>().getTeacherAvailableSlots(
+            teacherId: widget.teacherId,
+          );
         }
       },
       builder: (context, state) {
@@ -206,7 +209,9 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
                               child: ElevatedButton(
                                 onPressed: isLoading
                                     ? null
-                                    : () => context.read<BookingCubit>().bookSlot(slot.id),
+                                    : () => context
+                                          .read<BookingCubit>()
+                                          .bookSlot(slot.id),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.primaryColor,
                                   padding: EdgeInsets.symmetric(vertical: 14.h),
@@ -263,7 +268,7 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
                     ],
                   ),
                 ),
-                SizedBox(height: 32.h),
+                SizedBox(height: 70.h),
               ],
             ),
           ),
@@ -272,7 +277,13 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
     );
   }
 
-  Widget _buildInfoRow(BuildContext context, IconData icon, String label, String value, {String? avatar}) {
+  Widget _buildInfoRow(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value, {
+    String? avatar,
+  }) {
     return Row(
       children: [
         Container(
@@ -317,7 +328,10 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
     );
   }
 
-  void _showBookingSuccessDialog(BuildContext context, BookSlotResponse response) {
+  void _showBookingSuccessDialog(
+    BuildContext context,
+    BookSlotResponse response,
+  ) {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -439,7 +453,17 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
   }
 
   final List<String> monthsArabic = [
-    'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
   ];
 }

@@ -34,8 +34,10 @@ class BalanceScreen extends StatelessWidget {
           backgroundColor: Colors.white,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                color: AppColors.primaryColor),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: AppColors.primaryColor,
+            ),
             onPressed: () => Navigator.pop(context),
           ),
         ),
@@ -51,7 +53,8 @@ class BalanceScreen extends StatelessWidget {
                     Text(state.message),
                     SizedBox(height: 16.h),
                     ElevatedButton(
-                      onPressed: () => context.read<MyBalanceCubit>().getBalanceData(),
+                      onPressed: () =>
+                          context.read<MyBalanceCubit>().getBalanceData(),
                       child: const Text('إعادة المحاولة'),
                     ),
                   ],
@@ -59,18 +62,30 @@ class BalanceScreen extends StatelessWidget {
               );
             } else if (state is MyBalanceSuccess) {
               return RefreshIndicator(
-                onRefresh: () => context.read<MyBalanceCubit>().getBalanceData(),
+                onRefresh: () =>
+                    context.read<MyBalanceCubit>().getBalanceData(),
                 color: AppColors.primaryColor,
                 child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                  padding: EdgeInsets.only(left: 20.w, right: 20.w, top: 10.h, bottom: 40.h),
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  padding: EdgeInsets.only(
+                    left: 20.w,
+                    right: 20.w,
+                    top: 10.h,
+                    bottom: 60.h,
+                  ),
                   child: Column(
                     children: [
-                      _buildBalanceIndicator(state.walletResponse.data?.summary),
+                      _buildBalanceIndicator(
+                        state.walletResponse.data?.summary,
+                      ),
                       SizedBox(height: 30.h),
                       _buildRechargeButton(context),
                       SizedBox(height: 30.h),
-                      _buildActivePackages(state.walletResponse.data?.packagesDetails),
+                      _buildActivePackages(
+                        state.walletResponse.data?.packagesDetails,
+                      ),
                       SizedBox(height: 30.h),
                       BalanceChart(transactions: state.allTransactions),
                       SizedBox(height: 30.h),
@@ -90,11 +105,18 @@ class BalanceScreen extends StatelessWidget {
   }
 
   Widget _buildFilterSection(BuildContext context, MyBalanceSuccess state) {
-    final hasAnyFilter = (state.filterType != null && state.filterType != 'all') || (state.startDate != null);
-    
+    final hasAnyFilter =
+        (state.filterType != null && state.filterType != 'all') ||
+        (state.startDate != null);
+
     return Row(
       children: [
-        _buildFilterChip(context, 'الكل', 'all', state.filterType == 'all' || state.filterType == null),
+        _buildFilterChip(
+          context,
+          'الكل',
+          'all',
+          state.filterType == 'all' || state.filterType == null,
+        ),
         SizedBox(width: 8.w),
         _buildFilterChip(context, 'شحن', 'in', state.filterType == 'in'),
         SizedBox(width: 8.w),
@@ -116,7 +138,12 @@ class BalanceScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildFilterChip(BuildContext context, String label, String type, bool isSelected) {
+  Widget _buildFilterChip(
+    BuildContext context,
+    String label,
+    String type,
+    bool isSelected,
+  ) {
     return InkWell(
       onTap: () => context.read<MyBalanceCubit>().filterTransactions(type),
       child: Container(
@@ -139,8 +166,10 @@ class BalanceScreen extends StatelessWidget {
 
   Widget _buildBalanceIndicator(WalletSummary? summary) {
     double progress = 0;
-    if (summary?.totalOriginalMinutes != null && summary!.totalOriginalMinutes! > 0) {
-      progress = (summary.availableMinutes ?? 0) / summary.totalOriginalMinutes!;
+    if (summary?.totalOriginalMinutes != null &&
+        summary!.totalOriginalMinutes! > 0) {
+      progress =
+          (summary.availableMinutes ?? 0) / summary.totalOriginalMinutes!;
     }
 
     return Container(
@@ -166,7 +195,9 @@ class BalanceScreen extends StatelessWidget {
               value: progress,
               strokeWidth: 12.w,
               backgroundColor: Colors.grey[100],
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                AppColors.primaryColor,
+              ),
               strokeCap: StrokeCap.round,
             ),
           ),
@@ -229,10 +260,7 @@ class BalanceScreen extends StatelessWidget {
       height: 54.h,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            AppColors.primaryColor,
-            AppColors.primaryColor,
-          ],
+          colors: [AppColors.primaryColor, AppColors.primaryColor],
           begin: Alignment.centerRight,
           end: Alignment.centerLeft,
         ),
@@ -255,7 +283,11 @@ class BalanceScreen extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.add_circle_outline_rounded, color: Colors.white, size: 24.sp),
+              Icon(
+                Icons.add_circle_outline_rounded,
+                color: Colors.white,
+                size: 24.sp,
+              ),
               SizedBox(width: 8.w),
               Text(
                 'شحن الرصيد',
@@ -274,7 +306,7 @@ class BalanceScreen extends StatelessWidget {
 
   Widget _buildActivePackages(List<PackageDetail>? packages) {
     if (packages == null || packages.isEmpty) return const SizedBox();
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -342,7 +374,11 @@ class BalanceScreen extends StatelessWidget {
                     const Spacer(),
                     Row(
                       children: [
-                        Icon(Icons.timer_outlined, color: Colors.white, size: 12.sp),
+                        Icon(
+                          Icons.timer_outlined,
+                          color: Colors.white,
+                          size: 12.sp,
+                        ),
                         SizedBox(width: 4.w),
                         Text(
                           'ينتهي: ${package.expiryDate?.split(' ').first ?? ''}',
@@ -388,8 +424,12 @@ class BalanceScreen extends StatelessWidget {
                   context: context,
                   firstDate: DateTime(2020),
                   lastDate: DateTime.now(),
-                  initialDateRange: state.startDate != null && state.endDate != null
-                      ? DateTimeRange(start: state.startDate!, end: state.endDate!)
+                  initialDateRange:
+                      state.startDate != null && state.endDate != null
+                      ? DateTimeRange(
+                          start: state.startDate!,
+                          end: state.endDate!,
+                        )
                       : null,
                   builder: (context, child) {
                     return Theme(
@@ -410,7 +450,9 @@ class BalanceScreen extends StatelessWidget {
               },
               icon: Icon(
                 Icons.date_range_rounded,
-                color: hasDateFilter ? AppColors.primaryColor : AppColors.textSecondaryColor,
+                color: hasDateFilter
+                    ? AppColors.primaryColor
+                    : AppColors.textSecondaryColor,
               ),
             ),
           ],
@@ -421,15 +463,24 @@ class BalanceScreen extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 8.h,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(color: AppColors.primaryColor.withValues(alpha: 0.2)),
+                    border: Border.all(
+                      color: AppColors.primaryColor.withValues(alpha: 0.2),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.calendar_today_rounded, size: 14.sp, color: AppColors.primaryColor),
+                      Icon(
+                        Icons.calendar_today_rounded,
+                        size: 14.sp,
+                        color: AppColors.primaryColor,
+                      ),
                       SizedBox(width: 8.w),
                       Text(
                         '${state.startDate!.year}-${state.startDate!.month}-${state.startDate!.day}  ←  ${state.endDate!.year}-${state.endDate!.month}-${state.endDate!.day}',
@@ -441,14 +492,19 @@ class BalanceScreen extends StatelessWidget {
                       ),
                       SizedBox(width: 12.w),
                       InkWell(
-                        onTap: () => context.read<MyBalanceCubit>().clearDateFilter(),
+                        onTap: () =>
+                            context.read<MyBalanceCubit>().clearDateFilter(),
                         child: Container(
                           padding: EdgeInsets.all(2.w),
                           decoration: const BoxDecoration(
                             color: Colors.white,
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(Icons.close, size: 14.sp, color: AppColors.primaryColor),
+                          child: Icon(
+                            Icons.close,
+                            size: 14.sp,
+                            color: AppColors.primaryColor,
+                          ),
                         ),
                       ),
                     ],
@@ -473,17 +529,28 @@ class BalanceScreen extends StatelessWidget {
                 onTap: () => _showTransactionDetails(context, transaction),
                 borderRadius: BorderRadius.circular(16.r),
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 12.h,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(14.r),
                     border: Border.all(
-                      color: (isCredit ? AppColors.primaryColor : AppColors.errorColor).withValues(alpha: 0.1),
+                      color:
+                          (isCredit
+                                  ? AppColors.primaryColor
+                                  : AppColors.errorColor)
+                              .withValues(alpha: 0.1),
                       width: 1,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: (isCredit ? AppColors.primaryColor : AppColors.errorColor).withValues(alpha: 0.03),
+                        color:
+                            (isCredit
+                                    ? AppColors.primaryColor
+                                    : AppColors.errorColor)
+                                .withValues(alpha: 0.03),
                         blurRadius: 8,
                         offset: const Offset(0, 4),
                       ),
@@ -501,7 +568,9 @@ class BalanceScreen extends StatelessWidget {
                         ),
                         child: Icon(
                           _getTransactionIcon(transaction.iconType, isCredit),
-                          color: isCredit ? AppColors.primaryColor : AppColors.errorColor,
+                          color: isCredit
+                              ? AppColors.primaryColor
+                              : AppColors.errorColor,
                           size: 18.sp,
                         ),
                       ),
@@ -532,13 +601,20 @@ class BalanceScreen extends StatelessWidget {
                             SizedBox(height: 4.h),
                             Row(
                               children: [
-                                Icon(Icons.calendar_today_outlined, size: 10.sp, color: AppColors.primaryColor.withValues(alpha: 0.5)),
+                                Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 10.sp,
+                                  color: AppColors.primaryColor.withValues(
+                                    alpha: 0.5,
+                                  ),
+                                ),
                                 SizedBox(width: 4.w),
                                 Text(
                                   transaction.datetime ?? '',
                                   style: TextStyle(
                                     fontSize: 10.sp,
-                                    color: AppColors.textPrimaryColor.withValues(alpha: 0.7),
+                                    color: AppColors.textPrimaryColor
+                                        .withValues(alpha: 0.7),
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -555,7 +631,9 @@ class BalanceScreen extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w800,
-                              color: isCredit ? AppColors.primaryColor : AppColors.errorColor,
+                              color: isCredit
+                                  ? AppColors.primaryColor
+                                  : AppColors.errorColor,
                             ),
                             textAlign: TextAlign.left,
                           ),
@@ -576,36 +654,60 @@ class BalanceScreen extends StatelessWidget {
       isLoading: true,
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.only(left: 20.w, right: 20.w, top: 10.h, bottom: 40.h),
+        padding: EdgeInsets.only(
+          left: 20.w,
+          right: 20.w,
+          top: 10.h,
+          bottom: 40.h,
+        ),
         child: Column(
           children: [
             _buildBalanceIndicator(null),
             SizedBox(height: 30.h),
             _buildRechargeButton(context),
             SizedBox(height: 30.h),
-            _buildActivePackages(List.generate(2, (index) => PackageDetail(packageName: 'باقة تجريبية', textFormat: '0 من 0', expiryDate: '2026-03-08'))),
+            _buildActivePackages(
+              List.generate(
+                2,
+                (index) => PackageDetail(
+                  packageName: 'باقة تجريبية',
+                  textFormat: '0 من 0',
+                  expiryDate: '2026-03-08',
+                ),
+              ),
+            ),
             SizedBox(height: 30.h),
-            BalanceChart(transactions: List.generate(7, (index) => TransactionModel(datetime: '', type: 'out', minutes: '0'))),
+            BalanceChart(
+              transactions: List.generate(
+                7,
+                (index) =>
+                    TransactionModel(datetime: '', type: 'out', minutes: '0'),
+              ),
+            ),
             SizedBox(height: 30.h),
-            _buildFilterSection(context, MyBalanceSuccess(
-              walletResponse: WalletResponse(),
-              allTransactions: [],
-              filteredTransactions: [],
-            )),
+            _buildFilterSection(
+              context,
+              MyBalanceSuccess(
+                walletResponse: WalletResponse(),
+                allTransactions: [],
+                filteredTransactions: [],
+              ),
+            ),
             SizedBox(height: 16.h),
             _buildTransactionsList(
               MyBalanceSuccess(
                 walletResponse: WalletResponse(),
                 allTransactions: [],
                 filteredTransactions: List.generate(
-                    5,
-                    (index) => TransactionModel(
-                          title: 'اسم العملية',
-                          subtitle: 'تفاصيل العملية',
-                          datetime: '2026-03-08 12:00 PM',
-                          minutes: '30',
-                          type: 'out',
-                        )),
+                  5,
+                  (index) => TransactionModel(
+                    title: 'اسم العملية',
+                    subtitle: 'تفاصيل العملية',
+                    datetime: '2026-03-08 12:00 PM',
+                    minutes: '30',
+                    type: 'out',
+                  ),
+                ),
               ),
               context,
             ),
@@ -615,7 +717,10 @@ class BalanceScreen extends StatelessWidget {
     );
   }
 
-  void _showTransactionDetails(BuildContext context, TransactionModel transaction) {
+  void _showTransactionDetails(
+    BuildContext context,
+    TransactionModel transaction,
+  ) {
     final isCredit = transaction.type == 'in';
     showModalBottomSheet(
       context: context,
@@ -664,7 +769,9 @@ class BalanceScreen extends StatelessWidget {
                   _buildDetailRow(
                     'الكمية',
                     '${transaction.minutes} دقيقة',
-                    valueColor: isCredit ? AppColors.primaryColor : AppColors.errorColor,
+                    valueColor: isCredit
+                        ? AppColors.primaryColor
+                        : AppColors.errorColor,
                   ),
                 ],
               ),
@@ -699,6 +806,7 @@ class BalanceScreen extends StatelessWidget {
       ],
     );
   }
+
   IconData _getTransactionIcon(String? iconType, bool isCredit) {
     if (isCredit) {
       if (iconType == 'purchase') return Icons.account_balance_wallet_rounded;

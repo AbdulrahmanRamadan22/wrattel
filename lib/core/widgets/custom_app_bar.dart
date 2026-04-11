@@ -47,30 +47,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         padding: EdgeInsets.only(top: 16.h),
         child: isHome ? const HomeTitle() : PageTitle(title: title),
       ),
-    );
-  }
-
-  /// Build user information (greeting and name)
-  Widget _buildUserInfo() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          'مرحباً بك،',
-          style: AppTextStyles.labelSmall.copyWith(
-            color: AppColors.textSecondaryColor,
-            height: 1.2,
-            // fontFamily: "Cairo",
-          ),
-        ),
-        Text(
-          'أحمد محمد',
-          style: AppTextStyles.labelLarge.copyWith(
-            color: AppColors.textPrimaryColor,
-            fontWeight: FontWeight.bold,
-            height: 1.2,
-            fontFamily: "Cairo",
       centerTitle: false,
       actions: [
         Padding(

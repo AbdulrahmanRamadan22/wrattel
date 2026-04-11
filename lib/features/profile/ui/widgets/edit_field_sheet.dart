@@ -60,9 +60,7 @@ class _EditFieldSheetState extends State<EditFieldSheet> {
         ),
       ),
       child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
+        padding: EdgeInsets.only(bottom: 60.h),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -143,10 +141,7 @@ class _EditFieldSheetState extends State<EditFieldSheet> {
                 height: 52.h,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [
-                      AppColors.primaryColor,
-                      AppColors.greenLight,
-                    ],
+                    colors: [AppColors.primaryColor, AppColors.greenLight],
                   ),
                   borderRadius: BorderRadius.circular(14.r),
                   boxShadow: [
@@ -216,7 +211,10 @@ class _EditFieldSheetState extends State<EditFieldSheet> {
           color: AppColors.textPrimaryColor,
         ),
         decoration: InputDecoration(
-          contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 16.w,
+            vertical: 16.h,
+          ),
           border: InputBorder.none,
           hintText: 'أدخل ${widget.title}',
           hintStyle: TextStyle(

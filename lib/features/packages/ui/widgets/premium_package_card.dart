@@ -32,7 +32,7 @@ class PremiumPackageCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(_kRadius.r),
         border: Border.all(
           color: isBestSeller ? AppColors.primaryColor : AppColors.borderColor,
-          width: isBestSeller ? 2.2 : 1.5,
+          width: 1.5,
         ),
         boxShadow: [
           if (isBestSeller)

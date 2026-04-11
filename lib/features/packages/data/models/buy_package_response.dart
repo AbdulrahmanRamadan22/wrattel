@@ -12,10 +12,11 @@ class BuyPackageResponse {
 
   BuyPackageResponse({this.paymentUrl, this.orderId, this.data});
 
-  factory BuyPackageResponse.fromJson(Map<String, dynamic> json) => _$BuyPackageResponseFromJson(json);
+  factory BuyPackageResponse.fromJson(Map<String, dynamic> json) =>
+      _$BuyPackageResponseFromJson(json);
 }
 
-@JsonSerializable()
+@JsonSerializable(explicitToJson: true)
 class BuyPackageData {
   @JsonKey(name: 'tran_ref')
   final String? tranRef;
@@ -35,6 +36,8 @@ class BuyPackageData {
   final String? returnUrl;
   @JsonKey(name: 'redirect_url')
   final String? redirectUrl;
+  @JsonKey(name: 'customer_details')
+  final CustomerDetails? customerDetails;
 
   BuyPackageData({
     this.tranRef,
@@ -46,7 +49,37 @@ class BuyPackageData {
     this.callback,
     this.returnUrl,
     this.redirectUrl,
+    this.customerDetails,
   });
 
-  factory BuyPackageData.fromJson(Map<String, dynamic> json) => _$BuyPackageDataFromJson(json);
+  factory BuyPackageData.fromJson(Map<String, dynamic> json) =>
+      _$BuyPackageDataFromJson(json);
+}
+
+@JsonSerializable()
+class CustomerDetails {
+  final String? name;
+  final String? email;
+  final String? phone;
+  final String? street1;
+  final String? city;
+  final String? state;
+  final String? country;
+  final String? ip;
+
+  CustomerDetails({
+    this.name,
+    this.email,
+    this.phone,
+    this.street1,
+    this.city,
+    this.state,
+    this.country,
+    this.ip,
+  });
+
+  factory CustomerDetails.fromJson(Map<String, dynamic> json) =>
+      _$CustomerDetailsFromJson(json);
+
+  Map<String, dynamic> toJson() => _$CustomerDetailsToJson(this);
 }

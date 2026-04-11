@@ -43,11 +43,11 @@ Map<String, dynamic> _$WalletDataToJson(WalletData instance) =>
 
 WalletSummary _$WalletSummaryFromJson(Map<String, dynamic> json) =>
     WalletSummary(
-      availableMinutes: (json['available_minutes'] as num?)?.toInt(),
-      totalOriginalMinutes: (json['total_original_minutes'] as num?)?.toInt(),
+      availableMinutes: _$toInt(json['available_minutes']),
+      totalOriginalMinutes: _$toInt(json['total_original_minutes']),
       balanceText: json['balance_text'] as String?,
-      usedMinutes: (json['used_minutes'] as num?)?.toInt(),
-      expiredMinutes: (json['expired_minutes'] as num?)?.toInt(),
+      usedMinutes: _$toInt(json['used_minutes']),
+      expiredMinutes: _$toInt(json['expired_minutes']),
     );
 
 Map<String, dynamic> _$WalletSummaryToJson(WalletSummary instance) =>
@@ -61,8 +61,8 @@ Map<String, dynamic> _$WalletSummaryToJson(WalletSummary instance) =>
 
 LearningStats _$LearningStatsFromJson(Map<String, dynamic> json) =>
     LearningStats(
-      totalHours: (json['total_hours'] as num?)?.toInt(),
-      totalMinutes: (json['total_minutes'] as num?)?.toInt(),
+      totalHours: _$toInt(json['total_hours']),
+      totalMinutes: _$toInt(json['total_minutes']),
       formatted: json['formatted'] as String?,
     );
 
@@ -77,7 +77,7 @@ PackageDetail _$PackageDetailFromJson(Map<String, dynamic> json) =>
     PackageDetail(
       packageName: json['package_name'] as String?,
       remaining: json['remaining'] as String?,
-      totalOriginal: (json['total_original'] as num?)?.toInt(),
+      totalOriginal: _$toInt(json['total_original']),
       textFormat: json['text_format'] as String?,
       isExpired: json['is_expired'] as bool?,
       expiryDate: json['expiry_date'] as String?,

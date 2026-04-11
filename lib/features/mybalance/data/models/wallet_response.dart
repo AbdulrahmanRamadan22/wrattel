@@ -2,6 +2,16 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'wallet_response.g.dart';
 
+int? _$toInt(dynamic value) {
+  if (value == null) return null;
+  if (value is int) return value;
+  if (value is double) return value.toInt();
+  if (value is String) {
+    return double.tryParse(value)?.toInt();
+  }
+  return null;
+}
+
 @JsonSerializable()
 class WalletResponse {
   final bool? status;
@@ -30,15 +40,15 @@ class WalletData {
 
 @JsonSerializable()
 class WalletSummary {
-  @JsonKey(name: 'available_minutes')
+  @JsonKey(name: 'available_minutes', fromJson: _$toInt)
   final int? availableMinutes;
-  @JsonKey(name: 'total_original_minutes')
+  @JsonKey(name: 'total_original_minutes', fromJson: _$toInt)
   final int? totalOriginalMinutes;
   @JsonKey(name: 'balance_text')
   final String? balanceText;
-  @JsonKey(name: 'used_minutes')
+  @JsonKey(name: 'used_minutes', fromJson: _$toInt)
   final int? usedMinutes;
-  @JsonKey(name: 'expired_minutes')
+  @JsonKey(name: 'expired_minutes', fromJson: _$toInt)
   final int? expiredMinutes;
 
   WalletSummary({
@@ -55,9 +65,9 @@ class WalletSummary {
 
 @JsonSerializable()
 class LearningStats {
-  @JsonKey(name: 'total_hours')
+  @JsonKey(name: 'total_hours', fromJson: _$toInt)
   final int? totalHours;
-  @JsonKey(name: 'total_minutes')
+  @JsonKey(name: 'total_minutes', fromJson: _$toInt)
   final int? totalMinutes;
   final String? formatted;
 
@@ -72,7 +82,7 @@ class PackageDetail {
   @JsonKey(name: 'package_name')
   final String? packageName;
   final String? remaining;
-  @JsonKey(name: 'total_original')
+  @JsonKey(name: 'total_original', fromJson: _$toInt)
   final int? totalOriginal;
   @JsonKey(name: 'text_format')
   final String? textFormat;

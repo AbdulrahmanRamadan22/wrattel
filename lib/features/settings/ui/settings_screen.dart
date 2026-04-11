@@ -95,7 +95,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // ── Settings Content ──────────────────────────────────────────────
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 30.h),
+                padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 60.h),
                 child: Column(
                   children: [
                     _buildSection([

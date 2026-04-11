@@ -32,12 +32,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent * 0.8) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent * 0.8) {
       context.read<NotificationsCubit>().loadMore();
     }
   }
 
-  Map<String, List<NotificationModel>> _groupNotifications(List<NotificationModel> notifications) {
+  Map<String, List<NotificationModel>> _groupNotifications(
+    List<NotificationModel> notifications,
+  ) {
     Map<String, List<NotificationModel>> groups = {
       'اليوم': [],
       'أمس': [],
@@ -57,11 +60,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       }
 
       if (notificationDate == null) {
-         groups['سابقاً']!.add(notification);
-         continue;
+        groups['سابقاً']!.add(notification);
+        continue;
       }
 
-      final compareDate = DateTime(notificationDate.year, notificationDate.month, notificationDate.day);
+      final compareDate = DateTime(
+        notificationDate.year,
+        notificationDate.month,
+        notificationDate.day,
+      );
 
       if (compareDate == today) {
         groups['اليوم']!.add(notification);
@@ -108,7 +115,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14.r),
-                  border: Border.all(color: AppColors.borderColor.withValues(alpha: 0.5)),
+                  border: Border.all(
+                    color: AppColors.borderColor.withValues(alpha: 0.5),
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.03),
@@ -117,40 +126,57 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                   ],
                 ),
-                child: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimaryColor, size: 18.sp),
+                child: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: AppColors.textPrimaryColor,
+                  size: 18.sp,
+                ),
               ),
             ),
           ),
         ),
         actions: [
           BlocBuilder<NotificationsCubit, NotificationsState>(
-            builder: context.read<NotificationsCubit>().state is NotificationsSuccess ? (context, state) {
-              final unreadCount = (state as NotificationsSuccess).unreadCount;
-              if (unreadCount == 0) return const SizedBox.shrink();
-              
-              return Center(
-                child: Padding(
-                  padding: EdgeInsets.only(left: 16.w),
-                  child: TextButton(
-                    onPressed: () => context.read<NotificationsCubit>().markAllAsRead(),
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-                      backgroundColor: AppColors.primaryColor.withValues(alpha: 0.08),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-                    ),
-                    child: Text(
-                      'تحديد كـل المقروء',
-                      style: TextStyle(
-                        color: AppColors.primaryColor,
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w900,
-                        fontFamily: 'Cairo',
+            builder:
+                context.read<NotificationsCubit>().state is NotificationsSuccess
+                ? (context, state) {
+                    final unreadCount =
+                        (state as NotificationsSuccess).unreadCount;
+                    if (unreadCount == 0) return const SizedBox.shrink();
+
+                    return Center(
+                      child: Padding(
+                        padding: EdgeInsets.only(left: 16.w),
+                        child: TextButton(
+                          onPressed: () => context
+                              .read<NotificationsCubit>()
+                              .markAllAsRead(),
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 14.w,
+                              vertical: 8.h,
+                            ),
+                            backgroundColor: AppColors.primaryColor.withValues(
+                              alpha: 0.08,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                          ),
+                          child: Text(
+                            'تحديد كـل المقروء',
+                            style: TextStyle(
+                              color: AppColors.primaryColor,
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w900,
+                              fontFamily: 'Cairo',
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
-              );
-            } : (context, state) => const SizedBox.shrink(),
+                    );
+                  }
+                : (context, state) => const SizedBox.shrink(),
           ),
         ],
       ),
@@ -158,7 +184,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         builder: (context, state) {
           final bool isLoading = state is NotificationsLoading;
           List<NotificationModel> notifications = [];
-          
+
           if (state is NotificationsSuccess) {
             notifications = state.notifications;
           } else if (isLoading) {
@@ -177,7 +203,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           }
 
           if (state is NotificationsError) {
-             return _buildErrorState(state.error.message ?? 'حدث خطأ ما');
+            return _buildErrorState(state.error.message ?? 'حدث خطأ ما');
           }
 
           if (notifications.isEmpty && !isLoading) {
@@ -190,12 +216,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           return Skeletonizer(
             enabled: isLoading,
             child: RefreshIndicator(
-              onRefresh: () => context.read<NotificationsCubit>().getNotifications(isRefresh: true),
+              onRefresh: () => context
+                  .read<NotificationsCubit>()
+                  .getNotifications(isRefresh: true),
               color: AppColors.primaryColor,
               child: ListView.builder(
                 controller: _scrollController,
-                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
-                itemCount: groupKeys.length + (state is NotificationsSuccess && state.hasMore ? 1 : 0),
+                padding: EdgeInsets.only(
+                  top: 10.h,
+                  left: 16.w,
+                  right: 16.w,
+                  bottom: 60.h,
+                ),
+                itemCount:
+                    groupKeys.length +
+                    (state is NotificationsSuccess && state.hasMore ? 1 : 0),
                 itemBuilder: (context, groupIndex) {
                   if (groupIndex >= groupKeys.length) {
                     return Padding(
@@ -205,13 +240,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   }
 
                   final String groupName = groupKeys[groupIndex];
-                  final List<NotificationModel> groupItems = groupedNotifications[groupName]!;
+                  final List<NotificationModel> groupItems =
+                      groupedNotifications[groupName]!;
 
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
-                        padding: EdgeInsets.only(top: 25.h, bottom: 15.h, right: 4.w),
+                        padding: EdgeInsets.only(
+                          top: 25.h,
+                          bottom: 15.h,
+                          right: 4.w,
+                        ),
                         child: Row(
                           children: [
                             Container(
@@ -219,7 +259,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               height: 16.h,
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
-                                  colors: [AppColors.primaryColor, AppColors.primaryColor.withValues(alpha: 0.3)],
+                                  colors: [
+                                    AppColors.primaryColor,
+                                    AppColors.primaryColor.withValues(
+                                      alpha: 0.3,
+                                    ),
+                                  ],
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                 ),
@@ -239,7 +284,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ],
                         ),
                       ),
-                      ...groupItems.map((notification) => _buildNotificationCard(notification)),
+                      ...groupItems.map(
+                        (notification) => _buildNotificationCard(notification),
+                      ),
                     ],
                   );
                 },
@@ -254,7 +301,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget _buildNotificationCard(NotificationModel notification) {
     final bool isRead = notification.isRead ?? false;
     final color = _getNotificationColor(notification.type);
-    
+
     return Container(
       margin: EdgeInsets.only(bottom: 18.h),
       decoration: BoxDecoration(
@@ -274,7 +321,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
         ],
         border: Border.all(
-          color: isRead ? AppColors.borderColor.withValues(alpha: 0.5) : color.withValues(alpha: 0.2),
+          color: isRead
+              ? AppColors.borderColor.withValues(alpha: 0.5)
+              : color.withValues(alpha: 0.2),
           width: 1.5,
         ),
       ),
@@ -297,7 +346,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   height: 56.w,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [color.withValues(alpha: 0.2), color.withValues(alpha: 0.05)],
+                      colors: [
+                        color.withValues(alpha: 0.2),
+                        color.withValues(alpha: 0.05),
+                      ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -360,10 +412,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         notification.message ?? '',
                         style: TextStyle(
                           fontSize: 12.5.sp,
-                          color: isRead ? AppColors.textSecondaryColor : AppColors.textPrimaryColor,
+                          color: isRead
+                              ? AppColors.textSecondaryColor
+                              : AppColors.textPrimaryColor,
                           height: 1.5,
                           fontFamily: 'Cairo',
-                          fontWeight: isRead ? FontWeight.w500 : FontWeight.w600,
+                          fontWeight: isRead
+                              ? FontWeight.w500
+                              : FontWeight.w600,
                         ),
                       ),
                       SizedBox(height: 16.h),
@@ -372,9 +428,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         alignment: Alignment.centerRight,
                         child: Row(
                           children: [
-                            _buildTimeTag(Icons.calendar_today_rounded, notification.date ?? ''),
+                            _buildTimeTag(
+                              Icons.calendar_today_rounded,
+                              notification.date ?? '',
+                            ),
                             SizedBox(width: 10.w),
-                            _buildTimeTag(Icons.access_time_filled_rounded, notification.time ?? ''),
+                            _buildTimeTag(
+                              Icons.access_time_filled_rounded,
+                              notification.time ?? '',
+                            ),
                             SizedBox(width: 20.w),
                             Text(
                               notification.createdAt ?? '',
@@ -492,7 +554,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 color: Colors.red.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.wifi_off_rounded, size: 55.sp, color: Colors.red.shade400),
+              child: Icon(
+                Icons.wifi_off_rounded,
+                size: 55.sp,
+                color: Colors.red.shade400,
+              ),
             ),
             SizedBox(height: 25.h),
             Text(
@@ -517,7 +583,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
             SizedBox(height: 35.h),
             InkWell(
-              onTap: () => context.read<NotificationsCubit>().getNotifications(isRefresh: true),
+              onTap: () => context.read<NotificationsCubit>().getNotifications(
+                isRefresh: true,
+              ),
               borderRadius: BorderRadius.circular(18.r),
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 15.h),
