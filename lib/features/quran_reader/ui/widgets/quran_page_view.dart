@@ -60,7 +60,7 @@ class QuranPageView extends StatelessWidget {
                   width: MediaQuery.of(context).size.width,
                   height: MediaQuery.of(context).size.height,
                   padding: EdgeInsets.only(
-                    top: MediaQuery.paddingOf(context).top + 20.h,
+                    // top: MediaQuery.paddingOf(context).top + 20.h,
                     bottom: MediaQuery.paddingOf(context).bottom + 20.h,
                     left: 8.w,
                     right: 8.w,

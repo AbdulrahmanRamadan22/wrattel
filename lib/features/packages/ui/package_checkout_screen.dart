@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/helpers/extensions.dart';
+import '../../../../core/routing/routes_name.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/show_loading_dialog.dart';
 import '../data/models/coupon_response.dart';
 import '../data/models/package_plan.dart';
 import '../logic/checkout_cubit.dart';
@@ -114,11 +115,14 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
 
   // ─── Actions ────────────────────────────────────────────────────────────────
 
-  Future<void> _launchPaymentUrl(String urlString) async {
-    final Uri url = Uri.parse(urlString);
-    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
-      _showSnackBar('تعذر فتح رابط الدفع', isSuccess: false);
-    }
+  void _openPaymentWebView(String paymentUrl, String returnUrl) {
+    Navigator.of(context).pushNamed(
+      RoutesName.paymentWebViewScreen,
+      arguments: {
+        'paymentUrl': paymentUrl,
+        'returnUrl': returnUrl,
+      },
+    );
   }
 
   void _applyCoupon() {
@@ -164,22 +168,11 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
     return BlocListener<CheckoutCubit, CheckoutState>(
       listener: (context, state) {
         if (state is BuyPackageLoading) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: const Text(
-                  'جاري تجهيز بوابة الدفع بأمان، يرجى الانتظار...',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.bold),
-                ),
-                backgroundColor: AppColors.primaryColor,
-                duration: const Duration(seconds: 4),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
+          showLoadingDialog(context);
+        } else if (state is ApplyCouponLoading) {
+          showLoadingDialog(context);
         } else if (state is ApplyCouponSuccess) {
+          Navigator.pop(context); // Pop loading dialog
           setState(() {
             _isCouponApplied = true;
             _appliedCouponData = state.couponResponse.data;
@@ -189,15 +182,21 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
             isSuccess: true,
           );
         } else if (state is ApplyCouponError) {
+          Navigator.pop(context); // Pop loading dialog
           _showSnackBar(state.message, isSuccess: false);
         } else if (state is BuyPackageSuccess) {
+          Navigator.pop(context); // Pop loading dialog
           final url = state.buyPackageResponse.paymentUrl;
+          final returnUrl =
+              state.buyPackageResponse.data?.returnUrl ??
+              'https://wartil.com/api/student/paytabs/response';
           if (url != null && url.isNotEmpty) {
-            _launchPaymentUrl(url);
+            _openPaymentWebView(url, returnUrl);
           } else {
             _showSnackBar('رابط الدفع غير متوفر حالياً', isSuccess: false);
           }
         } else if (state is BuyPackageError) {
+          Navigator.pop(context); // Pop loading dialog
           _showSnackBar(state.message, isSuccess: false);
         }
       },

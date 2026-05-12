@@ -26,7 +26,10 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => getIt<ProfileCubit>()..getProfile()..getTracks(),
+      create: (context) => getIt<ProfileCubit>()
+        ..getProfile()
+        ..getTracks()
+        ..initNotifications(),
       child: Scaffold(
         backgroundColor: AppColors.backgroundColor,
         body: BlocConsumer<ProfileCubit, ProfileState>(
@@ -44,10 +47,16 @@ class ProfileScreen extends StatelessWidget {
                       SizedBox(
                         width: 20.w,
                         height: 20.w,
-                        child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        child: const CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
                       ),
                       SizedBox(width: 12.w),
-                      Text('جاري تحديث البيانات...', style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp)),
+                      Text(
+                        'جاري تحديث البيانات...',
+                        style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp),
+                      ),
                     ],
                   ),
                   duration: const Duration(seconds: 2),
@@ -57,7 +66,10 @@ class ProfileScreen extends StatelessWidget {
               ScaffoldMessenger.of(context).hideCurrentSnackBar();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('تم تحديث البيانات بنجاح', style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp)),
+                  content: Text(
+                    'تم تحديث البيانات بنجاح',
+                    style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp),
+                  ),
                   backgroundColor: AppColors.primaryColor,
                   duration: const Duration(seconds: 2),
                 ),
@@ -66,7 +78,10 @@ class ProfileScreen extends StatelessWidget {
               ScaffoldMessenger.of(context).hideCurrentSnackBar();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(state.error.message ?? 'حدث خطأ', style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp)),
+                  content: Text(
+                    state.error.message ?? 'حدث خطأ',
+                    style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp),
+                  ),
                   backgroundColor: Colors.red,
                 ),
               );
@@ -82,7 +97,9 @@ class ProfileScreen extends StatelessWidget {
           builder: (context, state) {
             final profile = context.read<ProfileCubit>().currentProfile;
 
-            if (state is ProfileLoading || (state is ProfileInitial && profile == null) || (state is GetTracksLoading && profile == null)) {
+            if (state is ProfileLoading ||
+                (state is ProfileInitial && profile == null) ||
+                (state is GetTracksLoading && profile == null)) {
               return _buildLoadingSkeleton(context);
             } else if (state is ProfileFailure && profile == null) {
               return Center(
@@ -91,14 +108,15 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     Text(state.error.message ?? 'حدث خطأ ما'),
                     ElevatedButton(
-                      onPressed: () => context.read<ProfileCubit>().getProfile(),
+                      onPressed: () =>
+                          context.read<ProfileCubit>().getProfile(),
                       child: const Text('إعادة المحاولة'),
                     ),
                   ],
                 ),
               );
-            } 
-            
+            }
+
             if (profile != null) {
               return CustomScrollView(
                 physics: const BouncingScrollPhysics(),
@@ -138,7 +156,8 @@ class ProfileScreen extends StatelessWidget {
                               _InfoItem(
                                 icon: Icons.flag_rounded,
                                 label: 'الدولة',
-                                value: profile.student.country?.name ?? 'غير محدد',
+                                value:
+                                    profile.student.country?.name ?? 'غير محدد',
                                 isEditable: false,
                               ),
                               _InfoItem(
@@ -192,11 +211,13 @@ class ProfileScreen extends StatelessWidget {
                               _InfoItem(
                                 icon: Icons.school_rounded,
                                 label: 'المؤهل',
-                                value: profile.student.qualification ?? 'غير محدد',
+                                value:
+                                    profile.student.qualification ?? 'غير محدد',
                                 onTap: () => _showEditField(
                                   context,
                                   title: 'المؤهل',
-                                  currentValue: profile.student.qualification ?? '',
+                                  currentValue:
+                                      profile.student.qualification ?? '',
                                   icon: Icons.school_rounded,
                                   options: ProfileConstants.qualifications,
                                   onSave: (val) => context
@@ -207,7 +228,8 @@ class ProfileScreen extends StatelessWidget {
                               _InfoItem(
                                 icon: Icons.work_rounded,
                                 label: 'الحالة المهنية',
-                                value: profile.student.professionalStatus ??
+                                value:
+                                    profile.student.professionalStatus ??
                                     'غير محدد',
                                 onTap: () => _showEditField(
                                   context,
@@ -238,7 +260,9 @@ class ProfileScreen extends StatelessWidget {
                                   onSave: (val) => context
                                       .read<ProfileCubit>()
                                       .updateProfile(
-                                          gender: ProfileConstants.genderApiMap[val]),
+                                        gender:
+                                            ProfileConstants.genderApiMap[val],
+                                      ),
                                 ),
                               ),
                             ],
@@ -256,7 +280,8 @@ class ProfileScreen extends StatelessWidget {
                                 MaterialPageRoute(
                                   builder: (_) => BlocProvider.value(
                                     value: profileCubit,
-                                    child: const EditLearningPreferencesScreen(),
+                                    child:
+                                        const EditLearningPreferencesScreen(),
                                   ),
                                 ),
                               );
@@ -280,11 +305,13 @@ class ProfileScreen extends StatelessWidget {
                               _InfoItem(
                                 icon: Icons.menu_book_rounded,
                                 label: 'مستوى القراءة',
-                                value: profile.student.readingLevel ?? 'غير محدد',
+                                value:
+                                    profile.student.readingLevel ?? 'غير محدد',
                                 onTap: () => _showEditField(
                                   context,
                                   title: 'مستوى القراءة',
-                                  currentValue: profile.student.readingLevel ?? '',
+                                  currentValue:
+                                      profile.student.readingLevel ?? '',
                                   icon: Icons.menu_book_rounded,
                                   options: ProfileConstants.readingLevels,
                                   onSave: (val) => context
@@ -295,31 +322,52 @@ class ProfileScreen extends StatelessWidget {
                               _InfoItem(
                                 icon: Icons.language_rounded,
                                 label: 'لغة المعلم المفضلة',
-                                value: profile.student.preferredTeacherLanguage ??
+                                value:
+                                    profile.student.preferredTeacherLanguage ??
                                     'غير محدد',
                                 onTap: () => _showEditField(
                                   context,
                                   title: 'لغة المعلم المفضلة',
                                   currentValue:
-                                      profile.student.preferredTeacherLanguage ??
-                                          '',
+                                      profile
+                                          .student
+                                          .preferredTeacherLanguage ??
+                                      '',
                                   icon: Icons.language_rounded,
                                   options: ProfileConstants.teacherLanguages,
                                   onSave: (val) => context
                                       .read<ProfileCubit>()
-                                      .updateProfile(preferredTeacherLanguage: val),
+                                      .updateProfile(
+                                        preferredTeacherLanguage: val,
+                                      ),
                                 ),
                               ),
                               _InfoItem(
                                 icon: Icons.route_rounded,
                                 label: 'المسار التعليمي',
-                                value: profile.student.readingTrack ?? 'غير محدد',
+                                value:
+                                    profile.student.readingTrack ?? 'غير محدد',
                                 onTap: () => _showEditField(
                                   context,
-                                  title:"المسار التعليمي",
-                                  currentValue: profile.student.readingTrack ?? '',
+                                  title: "المسار التعليمي",
+                                  currentValue:
+                                      profile.student.readingTrack ?? '',
                                   icon: Icons.route_rounded,
-                                  options: context.read<ProfileCubit>().tracks.map((e) => e.name ?? '').where((n) => n.isNotEmpty).toList().isNotEmpty ? context.read<ProfileCubit>().tracks.map((e) => e.name ?? '').where((n) => n.isNotEmpty).toList() : ProfileConstants.readingTracks,
+                                  options:
+                                      context
+                                          .read<ProfileCubit>()
+                                          .tracks
+                                          .map((e) => e.name ?? '')
+                                          .where((n) => n.isNotEmpty)
+                                          .toList()
+                                          .isNotEmpty
+                                      ? context
+                                            .read<ProfileCubit>()
+                                            .tracks
+                                            .map((e) => e.name ?? '')
+                                            .where((n) => n.isNotEmpty)
+                                            .toList()
+                                      : ProfileConstants.readingTracks,
                                   onSave: (val) => context
                                       .read<ProfileCubit>()
                                       .updateProfile(readingTrack: val),
@@ -328,7 +376,9 @@ class ProfileScreen extends StatelessWidget {
                               _InfoItem(
                                 icon: Icons.bookmark_rounded,
                                 label: 'مقدار المحفوظ',
-                                value: profile.student.memorizedAmount ?? 'غير محدد',
+                                value:
+                                    profile.student.memorizedAmount ??
+                                    'غير محدد',
                                 onTap: () => _showEditField(
                                   context,
                                   title: 'مقدار المحفوظ',
@@ -379,11 +429,13 @@ class ProfileScreen extends StatelessWidget {
                               _InfoItem(
                                 icon: Icons.mic_rounded,
                                 label: 'نوع القراءة',
-                                value: profile.student.readingType ?? 'غير محدد',
+                                value:
+                                    profile.student.readingType ?? 'غير محدد',
                                 onTap: () => _showEditField(
                                   context,
                                   title: 'نوع القراءة',
-                                  currentValue: profile.student.readingType ?? '',
+                                  currentValue:
+                                      profile.student.readingType ?? '',
                                   icon: Icons.mic_rounded,
                                   options: ProfileConstants.readingTypes,
                                   onSave: (val) => context
@@ -394,13 +446,15 @@ class ProfileScreen extends StatelessWidget {
                               _InfoItem(
                                 icon: Icons.speed_rounded,
                                 label: 'سرعة الرد من المعلم',
-                                value: profile.student.teacherResponseSpeed ??
+                                value:
+                                    profile.student.teacherResponseSpeed ??
                                     'غير محدد',
                                 onTap: () => _showEditField(
                                   context,
                                   title: 'سرعة الرد من المعلم',
                                   currentValue:
-                                      profile.student.teacherResponseSpeed ?? '',
+                                      profile.student.teacherResponseSpeed ??
+                                      '',
                                   icon: Icons.speed_rounded,
                                   options: ProfileConstants.responseSpeeds,
                                   onSave: (val) => context
@@ -426,7 +480,7 @@ class ProfileScreen extends StatelessWidget {
 
                           _buildSettingsGrid(context),
 
-                          SizedBox(height: 40.h),
+                          SizedBox(height:60.h),
                         ],
                       ),
                     ),
@@ -548,8 +602,10 @@ class ProfileScreen extends StatelessWidget {
       pinned: true,
       backgroundColor: Colors.white,
       leading: IconButton(
-        icon: Icon(Icons.arrow_back_ios_new_rounded,
-            color: AppColors.primaryColor),
+        icon: Icon(
+          Icons.arrow_back_ios_new_rounded,
+          color: AppColors.primaryColor,
+        ),
         onPressed: () => Navigator.pop(context),
       ),
       title: Text(
@@ -599,8 +655,10 @@ class ProfileScreen extends StatelessWidget {
                               width: 4,
                             ),
                             image: DecorationImage(
-                              image: CachedNetworkImageProvider(profile.student.profilePhotoUrl ??
-                                  'https://ui-avatars.com/api/?name=${profile.name}&background=random'),
+                              image: CachedNetworkImageProvider(
+                                profile.student.profilePhotoUrl ??
+                                    'https://ui-avatars.com/api/?name=${profile.name}&background=random',
+                              ),
                               fit: BoxFit.cover,
                             ),
                           ),
@@ -621,8 +679,8 @@ class ProfileScreen extends StatelessWidget {
 
                             if (pickedFile != null && context.mounted) {
                               context.read<ProfileCubit>().updateProfile(
-                                    profilePhoto: File(pickedFile.path),
-                                  );
+                                profilePhoto: File(pickedFile.path),
+                              );
                             }
                           } catch (e) {
                             debugPrint('Image picker error: $e');
@@ -634,7 +692,9 @@ class ProfileScreen extends StatelessWidget {
                             color: Colors.white,
                             shape: BoxShape.circle,
                             border: Border.all(
-                                color: AppColors.primaryColor, width: 2),
+                              color: AppColors.primaryColor,
+                              width: 2,
+                            ),
                           ),
                           child: Icon(
                             Icons.camera_alt_rounded,
@@ -732,31 +792,28 @@ class ProfileScreen extends StatelessWidget {
             border: Border.all(color: Colors.grey.withValues(alpha: 0.1)),
           ),
           child: Column(
-            children: List.generate(
-              items.length,
-              (index) {
-                final item = items[index];
-                return Column(
-                  children: [
-                    _buildInfoRow(
-                      icon: item.icon,
-                      label: item.label,
-                      value: item.value,
-                      onTap: item.isEditable ? item.onTap : null,
-                      showArrow: item.isEditable,
+            children: List.generate(items.length, (index) {
+              final item = items[index];
+              return Column(
+                children: [
+                  _buildInfoRow(
+                    icon: item.icon,
+                    label: item.label,
+                    value: item.value,
+                    onTap: item.isEditable ? item.onTap : null,
+                    showArrow: item.isEditable,
+                  ),
+                  if (index < items.length - 1)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: AppColors.greenExtraLight,
+                      indent: 70.w,
+                      endIndent: 20.w,
                     ),
-                    if (index < items.length - 1)
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: AppColors.greenExtraLight,
-                        indent: 70.w,
-                        endIndent: 20.w,
-                      ),
-                  ],
-                );
-              },
-            ),
+                ],
+              );
+            }),
           ),
         ),
       ],
@@ -791,11 +848,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 borderRadius: BorderRadius.circular(12.r),
               ),
-              child: Icon(
-                icon,
-                color: AppColors.primaryColor,
-                size: 22.sp,
-              ),
+              child: Icon(icon, color: AppColors.primaryColor, size: 22.sp),
             ),
             SizedBox(width: 14.w),
             Expanded(
@@ -850,7 +903,8 @@ class ProfileScreen extends StatelessWidget {
           title: 'سجل الحجوزات',
           subtitle: 'عرض جميع حجوزاتك السابقة والقادمة',
           color: AppColors.greenLight,
-          onTap: () => Navigator.pushNamed(context, RoutesName.bookingHistoryScreen),
+          onTap: () =>
+              Navigator.pushNamed(context, RoutesName.bookingHistoryScreen),
         ),
         SizedBox(height: 12.h),
         _buildSettingCard(
@@ -858,7 +912,8 @@ class ProfileScreen extends StatelessWidget {
           title: 'إرسال هدية',
           subtitle: 'أهدِ باقة لمن تحب',
           color: const Color(0xFFD4AF37), // Gold color for gifts
-          onTap: () => Navigator.pushNamed(context, RoutesName.createGiftCardScreen),
+          onTap: () =>
+              Navigator.pushNamed(context, RoutesName.createGiftCardScreen),
         ),
       ],
     );
@@ -871,10 +926,16 @@ class ProfileScreen extends StatelessWidget {
           icon: Icons.notifications_rounded,
           title: 'الإشعارات',
           color: AppColors.primaryColor,
-          trailing: Switch(
-            value: true,
-            onChanged: (val) {},
-            activeThumbColor: AppColors.primaryColor,
+          trailing: BlocBuilder<ProfileCubit, ProfileState>(
+            buildWhen: (previous, current) => current is NotificationsState,
+            builder: (context, state) {
+              return Switch(
+                value: context.read<ProfileCubit>().isNotificationsEnabled,
+                onChanged: (val) => context.read<ProfileCubit>().toggleNotifications(val),
+                activeThumbColor: Colors.white,
+                activeTrackColor: AppColors.primaryColor,
+              );
+            },
           ),
         ),
         // SizedBox(height: 12.h),
@@ -954,11 +1015,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
-                child: Icon(
-                  icon,
-                  color: color,
-                  size: 26.sp,
-                ),
+                child: Icon(icon, color: color, size: 26.sp),
               ),
 
               SizedBox(width: 14.w),
@@ -1023,9 +1080,7 @@ class ProfileScreen extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => MultiBlocProvider(
-        providers: [
-          BlocProvider.value(value: context.read<ProfileCubit>()),
-        ],
+        providers: [BlocProvider.value(value: context.read<ProfileCubit>())],
         child: EditFieldSheet(
           title: title,
           currentValue: currentValue,

@@ -51,3 +51,8 @@ final class GetTracksFailure extends ProfileState {
   final ApiErrorModel error;
   const GetTracksFailure(this.error);
 }
+
+final class NotificationsState extends ProfileState {
+  final bool isEnabled;
+  const NotificationsState(this.isEnabled);
+}

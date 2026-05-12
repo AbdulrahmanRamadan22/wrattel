@@ -26,13 +26,18 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
     super.initState();
     final profile = context.read<ProfileCubit>().currentProfile;
     _nameController = TextEditingController(text: profile?.name ?? '');
-    _phoneController = TextEditingController(text: profile?.student.phone ?? '');
-    _addressController =
-        TextEditingController(text: profile?.student.address ?? '');
-    _educationController =
-        TextEditingController(text: profile?.student.qualification ?? '');
-    _occupationController =
-        TextEditingController(text: profile?.student.professionalStatus ?? '');
+    _phoneController = TextEditingController(
+      text: profile?.student.phone ?? '',
+    );
+    _addressController = TextEditingController(
+      text: profile?.student.address ?? '',
+    );
+    _educationController = TextEditingController(
+      text: profile?.student.qualification ?? '',
+    );
+    _occupationController = TextEditingController(
+      text: profile?.student.professionalStatus ?? '',
+    );
     _selectedGender = (profile?.student.gender == 'female') ? 'female' : 'male';
   }
 
@@ -58,7 +63,8 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
         } else if (state is UpdateProfileFailure) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-                content: Text(state.error.message ?? 'فشل في تحديث البيانات')),
+              content: Text(state.error.message ?? 'فشل في تحديث البيانات'),
+            ),
           );
         }
       },
@@ -78,8 +84,10 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
             backgroundColor: Colors.white,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                  color: AppColors.primaryColor),
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: AppColors.primaryColor,
+              ),
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -113,7 +121,8 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
                   icon: Icons.school_rounded,
                   items: ProfileConstants.qualifications,
                   onChanged: (val) {
-                    if (val != null) setState(() => _educationController.text = val);
+                    if (val != null)
+                      setState(() => _educationController.text = val);
                   },
                 ),
                 SizedBox(height: 16.h),
@@ -123,7 +132,8 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
                   icon: Icons.work_rounded,
                   items: ProfileConstants.professions,
                   onChanged: (val) {
-                    if (val != null) setState(() => _occupationController.text = val);
+                    if (val != null)
+                      setState(() => _occupationController.text = val);
                   },
                 ),
                 SizedBox(height: 16.h),
@@ -134,7 +144,10 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
                   items: ProfileConstants.genders,
                   onChanged: (val) {
                     if (val != null) {
-                      setState(() => _selectedGender = val == 'ذكر' ? 'male' : 'female');
+                      setState(
+                        () =>
+                            _selectedGender = val == 'ذكر' ? 'male' : 'female',
+                      );
                     }
                   },
                 ),
@@ -143,6 +156,8 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
                   const CircularProgressIndicator()
                 else
                   _buildSaveButton(),
+
+                SizedBox(height: 60.h),
               ],
             ),
           ),
@@ -269,10 +284,7 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
       height: 52.h,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            AppColors.primaryColor,
-            AppColors.greenLight,
-          ],
+          colors: [AppColors.primaryColor, AppColors.greenLight],
         ),
         borderRadius: BorderRadius.circular(14.r),
         boxShadow: [
@@ -288,13 +300,13 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
         child: InkWell(
           onTap: () {
             context.read<ProfileCubit>().updateProfile(
-                  name: _nameController.text,
-                  phone: _phoneController.text,
-                  address: _addressController.text,
-                  qualification: _educationController.text,
-                  professionalStatus: _occupationController.text,
-                  gender: _selectedGender,
-                );
+              name: _nameController.text,
+              phone: _phoneController.text,
+              address: _addressController.text,
+              qualification: _educationController.text,
+              professionalStatus: _occupationController.text,
+              gender: _selectedGender,
+            );
           },
           borderRadius: BorderRadius.circular(14.r),
           child: Center(

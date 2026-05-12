@@ -203,7 +203,7 @@ class _CreateGiftCardScreenState extends State<CreateGiftCardScreen> {
                 enabled: isLoading,
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
-                  padding: EdgeInsets.all(20.w),
+                  padding: EdgeInsets.only(top: 20.h ,right: 16.w, left: 16.w,bottom: 60.h),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

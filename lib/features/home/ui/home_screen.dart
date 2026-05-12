@@ -1,13 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:wrattel/features/home/ui/widgets/next_session_card.dart';
-import 'package:wrattel/features/home/ui/widgets/section_header.dart';
-import 'package:wrattel/features/home/ui/widgets/student_stats.dart';
-import 'package:wrattel/features/layout/data/promo_banner_data.dart';
-import 'dart:async';
-import '../../../core/theme/app_colors.dart';
-import '../../educational_tracks/ui/educational_tracks_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/core/theme/app_dimensions.dart';
@@ -64,75 +57,6 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  // ==================== Build ====================
-  @override
-  Widget build(BuildContext context) {
-    return  SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _handleRefresh,
-          color: AppColors.primaryColor,
-          backgroundColor: Colors.white,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
-            //scroll position
-            key: const PageStorageKey<String>('home_scroll'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const StudentStats(),
-                SizedBox(height: 12.h),
-                const NextSessionCard(),
-                SizedBox(height: 16.h),
-                _buildPromoBanner(),
-                SizedBox(height: 12.h),
-                Center(
-                  child: PageIndicator(currentPromoPage: _currentPromoPage),
-                ),
-                SizedBox(height: 12.h),
-                const LiveMaqraCard(),
-                SizedBox(height: 16.h),
-                SectionHeader(
-                  title: 'المسارات التعليمية',
-                  actionText: 'عرض الكل',
-                  onActionTap: _navigateToAllTracks,
-                ),
-                SizedBox(height: 10.h),
-                const EducationalTracksList(),
-                SizedBox(height: 14.h),
-                SectionHeader(
-                  title: 'المعلمون المتميزون',
-                  actionText: 'عرض الكل',
-                  onActionTap: _navigateToAllTeachers,
-                ),
-                SizedBox(height: 10.h),
-                const EliteTeachersList(),
-                SizedBox(height: 24.h),
-              ],
-            ),
-          ),
-        ),
-      
-    );
-  }
-
-  // ==================== Private Methods ====================
-
-  /// Builds promotional banner with auto-scroll functionality
-  Widget _buildPromoBanner() {
-    return SizedBox(
-      height: 115.h,
-      child: PageView(
-        controller: _promoPageController,
-        onPageChanged: _onPromoPageChanged,
-        children: promoBannerData,
-      ),
-    );
-  }
-
-  /// Starts automatic scrolling through promotional banners
   void _startAutoScroll() {
     _autoScrollTimer = Timer.periodic(_autoScrollInterval, (_) {
       if (!_promoPageController.hasClients) return;
@@ -159,11 +83,6 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() => _isRefreshing = false);
   }
 
-  /// Navigates to all educational tracks screen
-  void _navigateToAllTracks() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const EducationalTracksScreen()),
   @override
   Widget build(BuildContext context) {
     return SafeArea(

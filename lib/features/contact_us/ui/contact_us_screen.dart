@@ -13,15 +13,14 @@ import '../../layout/data/models/contact_settings_response.dart';
 class ContactUsScreen extends StatelessWidget {
   const ContactUsScreen({super.key});
 
-  static const String _twitter = '@wartil_app';
-  static const String _instagramUrl = 'https://www.instagram.com/wartil20?igsh=MWxidnk0cjl4YXpwNw%3D%3D';
-  static const String _facebookUrl = 'https://www.facebook.com/profile.php?id=61587242675052&mibextid=wwXIfr&rdid=Y7JqZLVEVXZXd5u9&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1AxkW1TqfE%2F%3Fmibextid%3DwwXIfr#';
+  static const String _websiteUrl = 'https://wartil.com';
+  static const String _instagramUrl =
+      'https://www.instagram.com/wartil20?igsh=MWxidnk0cjl4YXpwNw%3D%3D';
+  static const String _facebookUrl =
+      'https://www.facebook.com/profile.php?id=61587242675052&mibextid=wwXIfr&rdid=Y7JqZLVEVXZXd5u9&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1AxkW1TqfE%2F%3Fmibextid%3DwwXIfr#';
 
   Future<void> _launchEmail(String email) async {
-    final Uri emailLaunchUri = Uri(
-      scheme: 'mailto',
-      path: email,
-    );
+    final Uri emailLaunchUri = Uri(scheme: 'mailto', path: email);
     if (await canLaunchUrl(emailLaunchUri)) {
       await launchUrl(emailLaunchUri);
     }
@@ -63,7 +62,7 @@ class ContactUsScreen extends StatelessWidget {
                 _buildSliverAppBar(context),
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 40.h),
+                    padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 60.h),
                     child: Column(
                       children: [
                         _buildHeroCard(),
@@ -204,7 +203,11 @@ class ContactUsScreen extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.chat_bubble_outline_rounded, color: AppColors.primaryColor, size: 28.sp),
+          Icon(
+            Icons.chat_bubble_outline_rounded,
+            color: AppColors.primaryColor,
+            size: 28.sp,
+          ),
           SizedBox(width: 12.w),
           Expanded(
             child: Column(
@@ -300,7 +303,11 @@ class ContactUsScreen extends StatelessWidget {
                   color: const Color(0xFFFFF8E1),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
-                child: Icon(Icons.access_time_rounded, color: Colors.orange[700], size: 22.sp),
+                child: Icon(
+                  Icons.access_time_rounded,
+                  color: Colors.orange[700],
+                  size: 22.sp,
+                ),
               ),
               SizedBox(width: 12.w),
               Text(
@@ -329,7 +336,11 @@ class ContactUsScreen extends StatelessWidget {
       children: [
         Text(
           day,
-          style: TextStyle(fontSize: 13.sp, color: Colors.grey[600], fontFamily: 'Cairo'),
+          style: TextStyle(
+            fontSize: 13.sp,
+            color: Colors.grey[600],
+            fontFamily: 'Cairo',
+          ),
         ),
         Container(
           padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
@@ -377,7 +388,11 @@ class ContactUsScreen extends StatelessWidget {
                   color: const Color(0xFFE8EAF6),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
-                child: Icon(Icons.public_rounded, color: Colors.indigo[600], size: 22.sp),
+                child: Icon(
+                  Icons.public_rounded,
+                  color: Colors.indigo[600],
+                  size: 22.sp,
+                ),
               ),
               SizedBox(width: 12.w),
               Text(
@@ -394,11 +409,11 @@ class ContactUsScreen extends StatelessWidget {
           SizedBox(height: 16.h),
           _buildSocialItem(
             context: context,
-            icon: Icons.alternate_email_rounded,
-            color: Colors.indigo,
-            label: _twitter,
-            onTap: () => _copyToClipboard(context, _twitter, 'تم نسخ حساب تويتر'),
-            isCopy: true,
+            icon: Icons.language_rounded,
+            color: AppColors.primaryColor,
+            label: 'الموقع الإلكتروني',
+            onTap: () => _launchUrl(_websiteUrl),
+            isCopy: false,
           ),
           SizedBox(height: 12.h),
           _buildSocialItem(
@@ -454,8 +469,11 @@ class ContactUsScreen extends StatelessWidget {
                 ),
               ),
             ),
-            Icon(isCopy ? Icons.copy_rounded : Icons.open_in_new_rounded,
-                size: 16.sp, color: color.withValues(alpha: 0.5)),
+            Icon(
+              isCopy ? Icons.copy_rounded : Icons.open_in_new_rounded,
+              size: 16.sp,
+              color: color.withValues(alpha: 0.5),
+            ),
           ],
         ),
       ),
@@ -575,7 +593,11 @@ class ContactUsScreen extends StatelessWidget {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_outline, color: Colors.white, size: 18),
+            const Icon(
+              Icons.check_circle_outline,
+              color: Colors.white,
+              size: 18,
+            ),
             const SizedBox(width: 8),
             Text(message, style: const TextStyle(fontFamily: 'Cairo')),
           ],

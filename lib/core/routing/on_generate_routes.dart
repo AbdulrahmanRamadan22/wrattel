@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/core/di/dependency_injection.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
-
-import '../../features/educational_tracks/ui/educational_tracks_screen.dart';
 import 'package:wrattel/features/auth/logic/auth_cubit.dart';
 import 'package:wrattel/features/auth/ui/screens/complete_profile_screen.dart';
 import 'package:wrattel/features/auth/ui/screens/forgot_password_otp_screen.dart';
@@ -45,6 +43,9 @@ import '../../features/home/ui/featured_teachers_screen.dart';
 import '../../features/quran_reader/ui/quran_reader_screen.dart';
 import '../../features/notifications/ui/notifications_screen.dart';
 import '../../features/notifications/logic/notifications_cubit.dart';
+import '../../features/packages/data/models/payment_result_model.dart';
+import '../../features/packages/ui/payment_result_screen.dart';
+import '../../features/packages/ui/payment_webview_screen.dart';
 
 Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
@@ -133,10 +134,6 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       );
     case RoutesName.homeScreen:
       return MaterialPageRoute(builder: (_) => HomeScreen());
-
-    case RoutesName.educationalTracksScreen:
-      return MaterialPageRoute(builder: (_) => EducationalTracksScreen());
-
     case RoutesName.teacherScreen:
       return MaterialPageRoute(builder: (_) => TeachersScreen());
     case RoutesName.teacherProfileScreen:
@@ -262,6 +259,21 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
           value: getIt<TeacherCubit>()..getTrackTeachers(trackId),
           child: TrackTeachersScreen(trackName: trackName),
         ),
+      );
+    case RoutesName.paymentWebViewScreen:
+      final args = settings.arguments as Map<String, dynamic>;
+      final paymentUrl = args['paymentUrl'] as String;
+      final returnUrl = args['returnUrl'] as String;
+      return MaterialPageRoute(
+        builder: (_) => PaymentWebViewScreen(
+          paymentUrl: paymentUrl,
+          returnUrl: returnUrl,
+        ),
+      );
+    case RoutesName.paymentResultScreen:
+      final result = settings.arguments as PaymentResultModel;
+      return MaterialPageRoute(
+        builder: (_) => PaymentResultScreen(result: result),
       );
     default:
       return null;

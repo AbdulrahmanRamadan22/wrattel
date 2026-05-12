@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/theme/app_colors.dart';
@@ -27,7 +26,8 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50], // Very light grey for background contrast
+      backgroundColor:
+          Colors.grey[50], // Very light grey for background contrast
       appBar: AppBar(
         title: Text(
           'عن ورتل',
@@ -42,8 +42,10 @@ class AboutScreen extends StatelessWidget {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.primaryColor),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.primaryColor,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -142,7 +144,7 @@ class AboutScreen extends StatelessWidget {
                 ),
               ),
             ),
-            
+
             SizedBox(height: 16.h),
 
             // ── Feature Cards ────────────────────────────────────────────
@@ -162,13 +164,17 @@ class AboutScreen extends StatelessWidget {
             ),
 
             SizedBox(height: 40.h),
-            
+
             // ── Footer Logo/Motto ────────────────────────────────────────
             Opacity(
               opacity: 0.5,
               child: Column(
                 children: [
-                  Icon(Icons.eco_rounded, color: AppColors.primaryColor, size: 24.sp),
+                  Icon(
+                    Icons.eco_rounded,
+                    color: AppColors.primaryColor,
+                    size: 24.sp,
+                  ),
                   SizedBox(height: 8.h),
                   Text(
                     'ورتل • لتعلم القرآن الكريم',
@@ -181,8 +187,8 @@ class AboutScreen extends StatelessWidget {
                 ],
               ),
             ),
-            
-            SizedBox(height: 40.h),
+
+            SizedBox(height: 60.h),
           ],
         ),
       ),
@@ -234,11 +240,7 @@ class _FeatureItem extends StatelessWidget {
               color: AppColors.primaryColor.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(15.r),
             ),
-            child: Icon(
-              icon,
-              color: AppColors.primaryColor,
-              size: 26.sp,
-            ),
+            child: Icon(icon, color: AppColors.primaryColor, size: 26.sp),
           ),
           SizedBox(width: 16.w),
           Expanded(

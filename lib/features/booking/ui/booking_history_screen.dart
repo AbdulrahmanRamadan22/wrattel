@@ -247,7 +247,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
     }
 
     return ListView.separated(
-      padding: EdgeInsets.all(20.w),
+      padding: EdgeInsets.only(left: 16.w, right: 16.w, top: 16.h,bottom: 60.h),
       itemCount: bookings.length,
       separatorBuilder: (context, index) => SizedBox(height: 16.h),
       itemBuilder: (context, index) {
@@ -586,7 +586,7 @@ class _BookingDetailsSheet extends StatelessWidget {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 24.h),
+              padding: EdgeInsets.only(left: 20.w,right: 20.w,top: 24.h,bottom: 60.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

@@ -10,7 +10,6 @@ import 'package:wrattel/features/quran_reader/ui/widgets/quran_page_view.dart';
 import '../../../../core/theme/app_colors.dart';
 import 'widgets/quran_navigation_sheet.dart';
 
-
 class QuranReaderScreen extends StatelessWidget {
   final int? initialPage;
 
@@ -19,7 +18,8 @@ class QuranReaderScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => QuranCubit(QuranRepository())..loadMetadata(initialPage: initialPage),
+      create: (_) =>
+          QuranCubit(QuranRepository())..loadMetadata(initialPage: initialPage),
       child: const _QuranReaderView(),
     );
   }
@@ -89,8 +89,14 @@ class _QuranReaderViewState extends State<_QuranReaderView> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-        title: Text('ذهاب إلى صفحة', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.bold)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20.r),
+        ),
+        title: Text(
+          'ذهاب إلى صفحة',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.bold),
+        ),
         content: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
@@ -105,18 +111,25 @@ class _QuranReaderViewState extends State<_QuranReaderView> {
           },
           decoration: InputDecoration(
             hintText: 'أدخل رقم الصفحة (1-$totalPages)',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(15.r)),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(15.r),
+            ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text('إلغاء', style: TextStyle(fontFamily: 'Cairo', color: Colors.grey)),
+            child: Text(
+              'إلغاء',
+              style: TextStyle(fontFamily: 'Cairo', color: Colors.grey),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryColor,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12.r),
+              ),
             ),
             onPressed: () {
               final page = _parsePageNumber(controller.text);
@@ -125,7 +138,10 @@ class _QuranReaderViewState extends State<_QuranReaderView> {
                 _goToPage(page);
               }
             },
-            child: Text('اذهب', style: TextStyle(fontFamily: 'Cairo', color: Colors.white)),
+            child: Text(
+              'اذهب',
+              style: TextStyle(fontFamily: 'Cairo', color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -148,7 +164,9 @@ class _QuranReaderViewState extends State<_QuranReaderView> {
         },
         builder: (context, state) {
           if (state is QuranLoading || state is QuranInitial) {
-            return Center(child: CircularProgressIndicator(color: AppColors.primaryColor));
+            return Center(
+              child: CircularProgressIndicator(color: AppColors.primaryColor),
+            );
           }
 
           if (state is QuranError) {
@@ -156,13 +174,23 @@ class _QuranReaderViewState extends State<_QuranReaderView> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.error_outline, size: 60.sp, color: Colors.red[300]),
+                  Icon(
+                    Icons.error_outline,
+                    size: 60.sp,
+                    color: Colors.red[300],
+                  ),
                   SizedBox(height: 16.h),
-                  Text(state.message, style: TextStyle(fontFamily: 'Cairo', fontSize: 16.sp)),
+                  Text(
+                    state.message,
+                    style: TextStyle(fontFamily: 'Cairo', fontSize: 16.sp),
+                  ),
                   SizedBox(height: 20.h),
                   ElevatedButton(
                     onPressed: () => context.read<QuranCubit>().loadMetadata(),
-                    child: Text('إعادة المحاولة', style: TextStyle(fontFamily: 'Cairo')),
+                    child: Text(
+                      'إعادة المحاولة',
+                      style: TextStyle(fontFamily: 'Cairo'),
+                    ),
                   ),
                 ],
               ),
@@ -214,6 +242,7 @@ class _QuranReaderViewState extends State<_QuranReaderView> {
                     onPageTap: () => _showJumpToPageDialog(totalPages),
                   ),
                 ),
+
               ],
             );
           }

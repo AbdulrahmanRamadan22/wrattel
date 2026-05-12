@@ -55,7 +55,7 @@ class PackagesBody extends StatelessWidget {
                 SizedBox(height: 40.h),
                 // 4. Footer Info
                 BuildFooterInfoPackages(),
-                SizedBox(height: 40.h),
+                SizedBox(height: 60.h),
               ],
             ),
           ),

@@ -24,11 +24,6 @@ class RoutesName {
   //layout
   static const String layoutScreen = "/layoutScreen";
   static const String homeScreen = "/homeScreen";
-
-  // Educational Tracks
-  static const String educationalTracksScreen = "/educationalTracksScreen";
-  static const String eliteTeachersScreen = "/eliteTeachersScreen";
-  
   static const String teacherScreen = "/teacherScreen";
   static const String teacherProfileScreen  = "/teacherProfileScreen";
   static const String teacherCvScreen = "/teacherCvScreen";
@@ -47,4 +42,6 @@ class RoutesName {
   static const String featuredTeachersScreen = "/featuredTeachersScreen";
   static const String quranReaderScreen = "/quranReaderScreen";
   static const String trackTeachersScreen = "/trackTeachersScreen";
+  static const String paymentWebViewScreen = "/paymentWebViewScreen";
+  static const String paymentResultScreen = "/paymentResultScreen";
 }
