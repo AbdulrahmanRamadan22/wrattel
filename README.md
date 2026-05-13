@@ -1,5 +1,6 @@
 <div align="center">
-  <img src="assets/images/app_logo.png" width="150" alt="Wratil Logo" />
+  <img src=""https://github.com/user-attachments/assets/d285c3a2-8efe-462b-9b7a-566a4a525962" width="200" alt="Wratil Logo" />
+
   <h1>Wratil</h1>
   <p>The Ultimate Ecosystem for Quranic Mastery & Digital Education</p>
 </div>
