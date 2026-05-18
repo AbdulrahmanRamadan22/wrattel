@@ -15,15 +15,16 @@
 
 ## 📑 Table of Contents
 
-- [Quick Start](#-quick-start)
-- [Features](#-features)
-- [Technologies Used](#-technologies-used)
-- [Architecture](#-architecture)
-- [Screenshots](#-screenshots)
-- [Project Structure](#-project-structure)
-- [Setup and Installation](#-setup-and-installation)
-- [Get In Touch](#-get-in-touch)
-- [License](#-license)
+- ⚡ [Quick Start](#-quick-start)
+- 💎 [Features](#-features)
+- 🚀 [Technologies Used](#-technologies-used)
+- 🏗 [Architecture](#-architecture)
+- 📱 [Screenshots](#-screenshots)
+- 📂 [Project Structure](#-project-structure)
+- 🏁 [Setup and Installation](#-setup-and-installation)
+- 💡 [Challenges & Solutions](#-challenges--solutions)
+- 📬 [Get In Touch](#-get-in-touch)
+- 📄 [License](#-license)
 
 <hr>
 
@@ -224,6 +225,28 @@ flutter run
 | iOS build failure | `rm -rf ios/Pods ios/Podfile.lock && cd ios && pod install && cd ..` |
 | Android build failure | `cd android && ./gradlew clean` |
 | State/cache issues | `flutter clean && flutter pub get` |
+
+<hr>
+
+## 💡 Challenges & Solutions
+
+Real-world technical challenges faced during development and how they were solved:
+
+### 1. Managing BLoC State Across Multi-Step Booking Flows
+* **Problem**: The reservation process for Quran study sessions involves a multi-step flow (selecting a teacher, selecting dates/times from `TableCalendar`, and choosing packages/gifting). Keeping data consistent across these steps while allowing the user to seamlessly navigate back and forth to edit choices without resetting the state was difficult.
+* **Solution**: I designed a unified `BookingCubit` that holds the entire form lifecycle using an immutable state object. Each intermediate screen dispatches actions that emit partial updates using `copyWith()`. By scoping the `BookingCubit` at the route group level via `BlocProvider`, navigating back and forward preserves previously selected parameters perfectly. The Cubit is automatically closed and garbage collected once the flow is finalized or exited.
+
+### 2. Preventing Race Conditions During Token Refresh
+* **Problem**: When a secure access token expires mid-session, multiple parallel API requests triggered simultaneously would all return a `401 Unauthorized` status. This would trigger multiple redundant token refresh API calls in parallel, leading to server-side race conditions and invalidating fresh tokens.
+* **Solution**: I implemented a centralized `Dio` Interceptor equipped with a locking mechanism using a Dart `Completer`. The first request that encounters a `401` status locks the interceptor and initiates the token refresh call. All subsequent concurrent `401` requests wait on the same `Completer`'s future. Once the token is successfully refreshed and updated in `FlutterSecureStorage`, the lock is released, and all queued requests are retried with the fresh authorization header automatically.
+
+### 3. High-Performance Quran PDF Reader with Offline Caching
+* **Problem**: Integrating a premium reading experience using `Syncfusion PDF Viewer` meant dealing with large Quranic manuscript files. Fetching these files directly from remote URLs every time caused major delays, high mobile data consumption, and rendered the reader completely unusable when offline.
+* **Solution**: I created an offline-first caching framework. Before opening the reader, the app queries the local documents directory via `path_provider`. If the file is not present locally, a single background download is initialized using `Dio` with real-time download progress visual indicators. Once the file is fetched, it is cached permanently to the device's storage. Future reads load instantly from the local file using `SfPdfViewer.file`, enabling lightning-fast offline reading.
+
+### 4. Responsive & Adaptive UI Across Phones & Tablets
+* **Problem**: The media-dense dashboard—featuring interactive teacher listings, search filters, and horizontal Lottie/shimmer elements—rendered beautifully on standard-sized phones but suffered from layout overflow and uncomfortably large typography on small screens and tablets.
+* **Solution**: I integrated `flutter_screenutil` to establish a responsive design baseline (375 × 812 dp). All UI elements, fonts, margins, and border radii leverage responsive extensions (`.sp`, `.w`, `.h`, `.r`). Additionally, I wrote media-query breakpoint logic within the custom Cairo typography styles to dynamically switch to a multi-column grid view on tablets and scale font weights, ensuring a visually stunning and ergonomic UX on any screen size.
 
 <hr>
 
