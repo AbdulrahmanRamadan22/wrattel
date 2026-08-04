@@ -100,23 +100,25 @@ class _AiChatScreenState extends State<AiChatScreen>
     });
   }
 
-  
-
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => AiChatCubit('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'),
+      create: (context) =>
+          AiChatCubit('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'),
       child: Builder(
         builder: (context) => BlocConsumer<AiChatCubit, AiChatState>(
           listener: (context, state) {
             if (state is AiChatUpdated || state is AiChatInitial) {
               _scrollToBottom();
             }
+            
             if (state is AiChatError) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(state.message,
-                      style: const TextStyle(fontFamily: 'Cairo')),
+                  content: Text(
+                    state.message,
+                    style: const TextStyle(fontFamily: 'Cairo'),
+                  ),
                   backgroundColor: AppColors.errorColor,
                   behavior: SnackBarBehavior.floating,
                   shape: RoundedRectangleBorder(
@@ -153,7 +155,10 @@ class _AiChatScreenState extends State<AiChatScreen>
   // ─── AppBar ───────────────────────────────────────────────────────────────
 
   Widget _buildAppBar(
-      BuildContext context, AiChatState state, AiChatCubit cubit) {
+    BuildContext context,
+    AiChatState state,
+    AiChatCubit cubit,
+  ) {
     return Container(
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top + 8.h,
@@ -190,8 +195,11 @@ class _AiChatScreenState extends State<AiChatScreen>
                 color: Colors.white.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12.r),
               ),
-              child: Icon(Icons.arrow_back_ios_new_rounded,
-                  color: Colors.white, size: 18.sp),
+              child: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: Colors.white,
+                size: 18.sp,
+              ),
             ),
           ),
           SizedBox(width: 12.w),
@@ -208,7 +216,8 @@ class _AiChatScreenState extends State<AiChatScreen>
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Colors.white.withValues(
-                        alpha: 0.1 + _pulseController.value * 0.1),
+                      alpha: 0.1 + _pulseController.value * 0.1,
+                    ),
                   ),
                 ),
               ),
@@ -219,10 +228,15 @@ class _AiChatScreenState extends State<AiChatScreen>
                   shape: BoxShape.circle,
                   color: Colors.white.withValues(alpha: 0.2),
                   border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.4), width: 1.5),
+                    color: Colors.white.withValues(alpha: 0.4),
+                    width: 1.5,
+                  ),
                 ),
-                child: Icon(Icons.auto_awesome_rounded,
-                    color: Colors.white, size: 20.sp),
+                child: Icon(
+                  Icons.auto_awesome_rounded,
+                  color: Colors.white,
+                  size: 20.sp,
+                ),
               ),
             ],
           ),
@@ -281,8 +295,11 @@ class _AiChatScreenState extends State<AiChatScreen>
                 color: Colors.white.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12.r),
               ),
-              child: Icon(Icons.refresh_rounded,
-                  color: Colors.white, size: 18.sp),
+              child: Icon(
+                Icons.refresh_rounded,
+                color: Colors.white,
+                size: 18.sp,
+              ),
             ),
           ),
         ],
@@ -319,11 +336,15 @@ class _AiChatScreenState extends State<AiChatScreen>
                 ],
               ),
               border: Border.all(
-                  color: AppColors.primaryColor.withValues(alpha: 0.15),
-                  width: 1.5),
+                color: AppColors.primaryColor.withValues(alpha: 0.15),
+                width: 1.5,
+              ),
             ),
-            child: Icon(Icons.auto_awesome_rounded,
-                size: 40.sp, color: AppColors.primaryColor),
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              size: 40.sp,
+              color: AppColors.primaryColor,
+            ),
           ),
           SizedBox(height: 20.h),
 
@@ -353,7 +374,8 @@ class _AiChatScreenState extends State<AiChatScreen>
           Row(
             children: [
               Expanded(
-                  child: Divider(color: AppColors.borderColor, thickness: 1)),
+                child: Divider(color: AppColors.borderColor, thickness: 1),
+              ),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12.w),
                 child: Text(
@@ -366,14 +388,13 @@ class _AiChatScreenState extends State<AiChatScreen>
                 ),
               ),
               Expanded(
-                  child: Divider(color: AppColors.borderColor, thickness: 1)),
+                child: Divider(color: AppColors.borderColor, thickness: 1),
+              ),
             ],
           ),
           SizedBox(height: 16.h),
 
-          ...suggestions
-              .map((s) => _buildSuggestionChip(context, s))
-              .toList(),
+          ...suggestions.map((s) => _buildSuggestionChip(context, s)).toList(),
 
           SizedBox(height: 40.h),
         ],
@@ -392,7 +413,9 @@ class _AiChatScreenState extends State<AiChatScreen>
           color: Colors.white,
           borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
-              color: AppColors.primaryColor.withValues(alpha: 0.15), width: 1),
+            color: AppColors.primaryColor.withValues(alpha: 0.15),
+            width: 1,
+          ),
           boxShadow: [
             BoxShadow(
               color: AppColors.primaryColor.withValues(alpha: 0.04),
@@ -409,8 +432,11 @@ class _AiChatScreenState extends State<AiChatScreen>
                 color: AppColors.primaryColor.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8.r),
               ),
-              child: Icon(Icons.auto_awesome_rounded,
-                  size: 14.sp, color: AppColors.primaryColor),
+              child: Icon(
+                Icons.auto_awesome_rounded,
+                size: 14.sp,
+                color: AppColors.primaryColor,
+              ),
             ),
             SizedBox(width: 12.w),
             Expanded(
@@ -424,8 +450,11 @@ class _AiChatScreenState extends State<AiChatScreen>
                 ),
               ),
             ),
-            Icon(Icons.arrow_forward_ios_rounded,
-                size: 12.sp, color: AppColors.textSecondaryColor),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 12.sp,
+              color: AppColors.textSecondaryColor,
+            ),
           ],
         ),
       ),
@@ -453,8 +482,9 @@ class _AiChatScreenState extends State<AiChatScreen>
     return Padding(
       padding: EdgeInsets.only(bottom: 12.h),
       child: Row(
-        mainAxisAlignment:
-            isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: isUser
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!isUser) ...[
@@ -469,8 +499,11 @@ class _AiChatScreenState extends State<AiChatScreen>
                   colors: [AppColors.primaryColorDark, AppColors.primaryColor],
                 ),
               ),
-              child: Icon(Icons.auto_awesome_rounded,
-                  color: Colors.white, size: 14.sp),
+              child: Icon(
+                Icons.auto_awesome_rounded,
+                color: Colors.white,
+                size: 14.sp,
+              ),
             ),
           ],
           Flexible(
@@ -480,21 +513,28 @@ class _AiChatScreenState extends State<AiChatScreen>
                   : CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                  constraints:
-                      BoxConstraints(maxWidth: 0.75.sw),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 12.h,
+                  ),
+                  constraints: BoxConstraints(maxWidth: 0.75.sw),
                   decoration: BoxDecoration(
                     color: isUser ? Colors.white : AppColors.primaryColor,
                     borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(18.r),
                       topRight: Radius.circular(18.r),
                       bottomLeft: isUser
-                          ? Radius.circular(18.r) // Fixed: User message has tail on bottom right
-                          : Radius.zero, // Fixed: AI message has tail on bottom left
+                          ? Radius.circular(
+                              18.r,
+                            ) // Fixed: User message has tail on bottom right
+                          : Radius
+                                .zero, // Fixed: AI message has tail on bottom left
                       bottomRight: isUser
-                          ? Radius.zero // Fixed: User message has tail on bottom right
-                          : Radius.circular(18.r), // Fixed: AI message has tail on bottom left
+                          ? Radius
+                                .zero // Fixed: User message has tail on bottom right
+                          : Radius.circular(
+                              18.r,
+                            ), // Fixed: AI message has tail on bottom left
                     ),
                     border: isUser
                         ? Border.all(color: AppColors.borderColor, width: 1)
@@ -539,8 +579,9 @@ class _AiChatScreenState extends State<AiChatScreen>
                               fontFamily: 'Cairo',
                             ),
                             code: TextStyle(
-                              backgroundColor:
-                                  Colors.white.withValues(alpha: 0.15),
+                              backgroundColor: Colors.white.withValues(
+                                alpha: 0.15,
+                              ),
                               color: Colors.white,
                               fontFamily: 'Cairo',
                             ),
@@ -571,10 +612,15 @@ class _AiChatScreenState extends State<AiChatScreen>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColors.lightMint,
-                border: Border.all(color: AppColors.primaryColor.withValues(alpha: 0.2)),
+                border: Border.all(
+                  color: AppColors.primaryColor.withValues(alpha: 0.2),
+                ),
               ),
-              child: Icon(Icons.person_rounded,
-                  color: AppColors.primaryColor, size: 16.sp),
+              child: Icon(
+                Icons.person_rounded,
+                color: AppColors.primaryColor,
+                size: 16.sp,
+              ),
             ),
           ],
         ],
@@ -599,8 +645,11 @@ class _AiChatScreenState extends State<AiChatScreen>
                 colors: [AppColors.primaryColorDark, AppColors.primaryColor],
               ),
             ),
-            child: Icon(Icons.auto_awesome_rounded,
-                color: Colors.white, size: 14.sp),
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              color: Colors.white,
+              size: 14.sp,
+            ),
           ),
           Container(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
@@ -626,10 +675,10 @@ class _AiChatScreenState extends State<AiChatScreen>
                 children: List.generate(3, (i) {
                   final delay = i / 3;
                   final val = ((_pulseController.value + delay) % 1.0);
-                  final opacity = (val < 0.5
-                          ? val * 2
-                          : (1.0 - val) * 2)
-                      .clamp(0.3, 1.0);
+                  final opacity = (val < 0.5 ? val * 2 : (1.0 - val) * 2).clamp(
+                    0.3,
+                    1.0,
+                  );
                   return Container(
                     margin: EdgeInsets.symmetric(horizontal: 3.w),
                     width: 7.w,
@@ -669,9 +718,14 @@ class _AiChatScreenState extends State<AiChatScreen>
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     margin: EdgeInsets.only(left: 8.w),
-                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14.w,
+                      vertical: 6.h,
+                    ),
                     decoration: BoxDecoration(
-                      color: selected ? AppColors.primaryColor : AppColors.lightMint,
+                      color: selected
+                          ? AppColors.primaryColor
+                          : AppColors.lightMint,
                       borderRadius: BorderRadius.circular(20.r),
                       border: Border.all(
                         color: selected
@@ -685,7 +739,9 @@ class _AiChatScreenState extends State<AiChatScreen>
                         Icon(
                           _categories[i]['icon'] as IconData,
                           size: 13.sp,
-                          color: selected ? Colors.white : AppColors.primaryColor,
+                          color: selected
+                              ? Colors.white
+                              : AppColors.primaryColor,
                         ),
                         SizedBox(width: 5.w),
                         Text(
@@ -694,7 +750,9 @@ class _AiChatScreenState extends State<AiChatScreen>
                             fontSize: 12.sp,
                             fontFamily: 'Cairo',
                             fontWeight: FontWeight.w700,
-                            color: selected ? Colors.white : AppColors.primaryColor,
+                            color: selected
+                                ? Colors.white
+                                : AppColors.primaryColor,
                           ),
                         ),
                       ],
@@ -715,7 +773,10 @@ class _AiChatScreenState extends State<AiChatScreen>
                   onTap: () => cubit.sendMessage(q),
                   child: Container(
                     margin: EdgeInsets.only(left: 8.w),
-                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14.w,
+                      vertical: 8.h,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.primaryColor.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(20.r),
@@ -746,9 +807,17 @@ class _AiChatScreenState extends State<AiChatScreen>
   // ─── Input Area ───────────────────────────────────────────────────────────
 
   Widget _buildInputArea(
-      AiChatState state, AiChatCubit cubit, BuildContext context) {
+    AiChatState state,
+    AiChatCubit cubit,
+    BuildContext context,
+  ) {
     return Container(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, MediaQuery.of(context).padding.bottom + 12.h),
+      padding: EdgeInsets.fromLTRB(
+        16.w,
+        12.h,
+        16.w,
+        MediaQuery.of(context).padding.bottom + 12.h,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: AppColors.borderColor, width: 1)),
@@ -815,14 +884,19 @@ class _AiChatScreenState extends State<AiChatScreen>
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primaryColor.withValues(alpha: 0.35),
+                            color: AppColors.primaryColor.withValues(
+                              alpha: 0.35,
+                            ),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
                         ],
                       ),
-                      child: Icon(Icons.send_rounded,
-                          color: Colors.white, size: 20.sp),
+                      child: Icon(
+                        Icons.send_rounded,
+                        color: Colors.white,
+                        size: 20.sp,
+                      ),
                     ),
                   )
                 : Container(
@@ -833,10 +907,14 @@ class _AiChatScreenState extends State<AiChatScreen>
                       color: AppColors.lightMint,
                       shape: BoxShape.circle,
                       border: Border.all(
-                          color: AppColors.primaryColor.withValues(alpha: 0.2)),
+                        color: AppColors.primaryColor.withValues(alpha: 0.2),
+                      ),
                     ),
-                    child: Icon(Icons.mic_none_rounded,
-                        color: AppColors.primaryColor, size: 20.sp),
+                    child: Icon(
+                      Icons.mic_none_rounded,
+                      color: AppColors.primaryColor,
+                      size: 20.sp,
+                    ),
                   ),
           ),
         ],
