@@ -50,7 +50,7 @@ class ApiConstant {
   static const String wallet = 'student/wallet';
   static const String transactions = '/student/wallet/transactions';
   static const String applyCoupon = 'student/package/{id}/coupon';
-  static const String buyPackage = 'student/package/buy';
+  static const String buyPackage = 'student/package/buy/xpay';
   static const String buyGift = 'gifts/buy';
   static const String rateTeacher = 'student/rate-teacher';
   static const String cancelBooking = 'student/cancel-booking';

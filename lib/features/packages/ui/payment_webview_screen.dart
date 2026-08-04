@@ -249,7 +249,7 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> with Widget
               const Icon(Icons.lock, size: 11, color: AppColors.successColor),
               SizedBox(width: 4.w),
               Text(
-                'PayTabs Secure',
+                'XPay Secure',
                 style: TextStyle(
                   fontSize: 10.sp,
                   color: AppColors.successColor,
@@ -272,7 +272,7 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> with Widget
 
   bool _isReturnUrl(String? url) {
     if (url == null) return false;
-    return url.contains('paytabs/response') ||
+    return url.contains('XPay/response') ||
         url.startsWith(widget.returnUrl.replaceAll('\$', ''));
   }
 

@@ -46,7 +46,9 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
   void initState() {
     super.initState();
     _couponController.addListener(() {
-      setState(() {}); // Rebuild to update button text and clear icon visibility
+      setState(
+        () {},
+      ); // Rebuild to update button text and clear icon visibility
     });
   }
 
@@ -118,10 +120,7 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
   void _openPaymentWebView(String paymentUrl, String returnUrl) {
     Navigator.of(context).pushNamed(
       RoutesName.paymentWebViewScreen,
-      arguments: {
-        'paymentUrl': paymentUrl,
-        'returnUrl': returnUrl,
-      },
+      arguments: {'paymentUrl': paymentUrl, 'returnUrl': returnUrl},
     );
   }
 
@@ -460,7 +459,11 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
           padding: EdgeInsets.only(right: 6.w, bottom: 12.h),
           child: Row(
             children: [
-              const Icon(Icons.local_offer_rounded, size: 16, color: AppColors.primaryColor),
+              const Icon(
+                Icons.local_offer_rounded,
+                size: 16,
+                color: AppColors.primaryColor,
+              ),
               SizedBox(width: 8.w),
               Text(
                 'هل تمتلك كود خصم؟',
@@ -492,35 +495,59 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
             ),
             filled: true,
             fillColor: Colors.white,
-            contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: 20.w,
+              vertical: 18.h,
+            ),
             isDense: true,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18.r),
-              borderSide: BorderSide(color: AppColors.borderColor.withValues(alpha: 0.5)),
+              borderSide: BorderSide(
+                color: AppColors.borderColor.withValues(alpha: 0.5),
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18.r),
-              borderSide: BorderSide(color: _isCurrentTextApplied ? AppColors.successColor : AppColors.borderColor.withValues(alpha: 0.5)),
+              borderSide: BorderSide(
+                color: _isCurrentTextApplied
+                    ? AppColors.successColor
+                    : AppColors.borderColor.withValues(alpha: 0.5),
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18.r),
-              borderSide: BorderSide(color: _isCurrentTextApplied ? AppColors.successColor : AppColors.primaryColor, width: 1.5),
+              borderSide: BorderSide(
+                color: _isCurrentTextApplied
+                    ? AppColors.successColor
+                    : AppColors.primaryColor,
+                width: 1.5,
+              ),
             ),
             prefixIcon: IconButton(
               icon: Icon(
-                _couponController.text.isEmpty ? Icons.confirmation_num_rounded : Icons.cancel_rounded,
-                color: _couponController.text.isEmpty ? AppColors.primaryColor : Colors.grey[400],
+                _couponController.text.isEmpty
+                    ? Icons.confirmation_num_rounded
+                    : Icons.cancel_rounded,
+                color: _couponController.text.isEmpty
+                    ? AppColors.primaryColor
+                    : Colors.grey[400],
                 size: 20,
               ),
-              onPressed: _couponController.text.isEmpty ? null : () => _couponController.clear(),
+              onPressed: _couponController.text.isEmpty
+                  ? null
+                  : () => _couponController.clear(),
             ),
             suffixIcon: Padding(
               padding: EdgeInsets.all(6.w),
               child: BlocBuilder<CheckoutCubit, CheckoutState>(
                 builder: (context, state) {
                   // Button text toggles based on whether current text matches the applied coupon
-                  final String buttonText = _isCurrentTextApplied ? 'إزالة' : 'تطبيق';
-                  final Color buttonColor = _isCurrentTextApplied ? AppColors.errorColor : AppColors.primaryColor;
+                  final String buttonText = _isCurrentTextApplied
+                      ? 'إزالة'
+                      : 'تطبيق';
+                  final Color buttonColor = _isCurrentTextApplied
+                      ? AppColors.errorColor
+                      : AppColors.primaryColor;
 
                   return SizedBox(
                     width: 90.w,
@@ -529,11 +556,15 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
                       buttonHeight: double.infinity,
                       isLoading: state is ApplyCouponLoading,
                       buttonText: buttonText,
-                      backgroundColor: _isCurrentTextApplied ? AppColors.errorColor.withValues(alpha: 0.1) : AppColors.primaryColor,
+                      backgroundColor: _isCurrentTextApplied
+                          ? AppColors.errorColor.withValues(alpha: 0.1)
+                          : AppColors.primaryColor,
                       borderRadius: 12,
                       textStyle: TextStyle(
-                        fontSize: 14.sp, 
-                        color: _isCurrentTextApplied ? AppColors.errorColor : Colors.white, 
+                        fontSize: 14.sp,
+                        color: _isCurrentTextApplied
+                            ? AppColors.errorColor
+                            : Colors.white,
                         fontWeight: FontWeight.w900,
                       ),
                       onPressed: () {
@@ -576,7 +607,10 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
               Expanded(
                 child: Text(
                   'بوابة الدفع الآمنة',
-                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               Icon(Icons.lock, size: 16.sp, color: Colors.grey[400]),
@@ -605,7 +639,7 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'الدفع عبر PayTabs',
+                        'الدفع عبر XPay',
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w800,
@@ -838,8 +872,13 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
                   color: Colors.white,
                 ),
                 onPressed: () {
-                  final couponCode = _isCouponApplied ? _appliedCouponData?.couponUsed : null;
-                  context.read<CheckoutCubit>().buyPackage(widget.package.id ?? 0, couponCode);
+                  final couponCode = _isCouponApplied
+                      ? _appliedCouponData?.couponUsed
+                      : null;
+                  context.read<CheckoutCubit>().buyPackage(
+                    widget.package.id ?? 0,
+                    couponCode,
+                  );
                 },
               );
             },

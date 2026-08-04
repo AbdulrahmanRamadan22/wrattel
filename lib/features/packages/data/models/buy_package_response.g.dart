@@ -36,7 +36,8 @@ BuyPackageData _$BuyPackageDataFromJson(Map<String, dynamic> json) =>
       customerDetails: json['customer_details'] == null
           ? null
           : CustomerDetails.fromJson(
-              json['customer_details'] as Map<String, dynamic>),
+              json['customer_details'] as Map<String, dynamic>,
+            ),
     );
 
 Map<String, dynamic> _$BuyPackageDataToJson(BuyPackageData instance) =>

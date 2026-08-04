@@ -1120,7 +1120,7 @@ class _ApiServices implements ApiServices {
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            'student/package/buy',
+            'student/package/buy/xpay',
             queryParameters: queryParameters,
             data: _data,
           )
