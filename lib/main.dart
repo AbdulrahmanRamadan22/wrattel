@@ -82,7 +82,7 @@ Future<String> _resolveInitialRoute() async {
 Future<void> handleInitialRoute() async {
   final String route = await _resolveInitialRoute();
 
-  await SharedPrefHelper.saveData(
+  await SharedPrefHelper.saveData( 
     key: SharedPrefKeys.initialRoute,
     value: route,
   );
