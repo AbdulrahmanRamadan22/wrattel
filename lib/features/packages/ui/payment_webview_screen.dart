@@ -6,7 +6,7 @@ import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/features/packages/data/models/payment_result_model.dart';
 
-/// شاشة تفتح بوابة PayTabs داخل الـ app وتراقب الـ return URL
+/// شاشة تفتح بوابة XPay داخل الـ app وتراقب الـ return URL
 /// لما تشوف الـ return URL بتقرأ JSON response وتعرض شاشة النتيجة
 class PaymentWebViewScreen extends StatefulWidget {
   const PaymentWebViewScreen({
@@ -15,10 +15,10 @@ class PaymentWebViewScreen extends StatefulWidget {
     required this.returnUrl,
   });
 
-  /// الـ URL الخاص ببوابة PayTabs
+  /// الـ URL الخاص ببوابة XPay
   final String paymentUrl;
 
-  /// الـ URL اللي هيرجعه PayTabs بعد العملية
+  /// الـ URL اللي هيرجعه XPay بعد العملية
   final String returnUrl;
 
   @override
@@ -272,8 +272,9 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> with Widget
 
   bool _isReturnUrl(String? url) {
     if (url == null) return false;
-    return url.contains('XPay/response') ||
-        url.startsWith(widget.returnUrl.replaceAll('\$', ''));
+    final lowerUrl = url.toLowerCase();
+    return lowerUrl.contains('xpay/response') ||
+        url.startsWith(widget.returnUrl.replaceAll(r'$', ''));
   }
 
   Future<void> _checkReturnUrl(

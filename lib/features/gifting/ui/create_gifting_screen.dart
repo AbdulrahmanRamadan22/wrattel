@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import '../../../../core/di/dependency_injection.dart';
 import '../../packages/logic/packages_cubit.dart';
@@ -74,15 +74,15 @@ class _CreateGiftCardScreenState extends State<CreateGiftCardScreen> {
     super.dispose();
   }
 
-  Future<void> _launchPaymentUrl(String url) async {
-    final uri = Uri.parse(url);
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذّر فتح صفحة الدفع')),
-        );
-      }
-    }
+  void _openPaymentWebView(String paymentUrl, [String? returnUrl]) {
+    Navigator.of(context).pushNamed(
+      RoutesName.paymentWebViewScreen,
+      arguments: {
+        'paymentUrl': paymentUrl,
+        'returnUrl':
+            returnUrl ?? 'https://wartil.com/api/student/xpay/response',
+      },
+    );
   }
 
   @override
@@ -104,9 +104,12 @@ class _CreateGiftCardScreenState extends State<CreateGiftCardScreen> {
               ..showSnackBar(
                 SnackBar(
                   content: const Text(
-                    'جاري تجهيز بوابة الدفع الآمنة، استعد لتقديم هديتك...',
+                    'جاري تجهيز بوابة الدفع الآمنة XPay، استعد لتقديم هديتك...',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   backgroundColor: AppColors.primaryColor,
                   duration: const Duration(seconds: 4),
@@ -116,7 +119,7 @@ class _CreateGiftCardScreenState extends State<CreateGiftCardScreen> {
           } else if (state is BuyGiftSuccess) {
             final url = state.response.paymentUrl;
             if (url != null && url.isNotEmpty) {
-              _launchPaymentUrl(url);
+              _openPaymentWebView(url);
             } else {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
@@ -435,9 +438,14 @@ class _CreateGiftCardScreenState extends State<CreateGiftCardScreen> {
                         ),
                       ),
 
-                      SizedBox(height: 40.h),
+                      SizedBox(height: 30.h),
 
-                      // 5. Pay Button
+                      // 5. Payment Gateway Card
+                      _buildPaymentMethodSection(),
+
+                      SizedBox(height: 24.h),
+
+                      // 6. Pay Button
                       BlocBuilder<GiftingCubit, GiftingState>(
                         builder: (context, giftingState) {
                           final isLoading = giftingState is BuyGiftLoading;
@@ -490,13 +498,26 @@ class _CreateGiftCardScreenState extends State<CreateGiftCardScreen> {
                                       child: CircularProgressIndicator(
                                           color: Colors.white, strokeWidth: 2),
                                     )
-                                  : Text(
-                                      'دفع وإرسال الهدية',
-                                      style: TextStyle(
-                                        fontSize: 16.sp,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
+                                  : Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.lock_rounded,
+                                          size: 18,
+                                          color: Colors.white,
+                                        ),
+                                        SizedBox(width: 8.w),
+                                        Text(
+                                          'تأكيد الدفع عبر XPay (${selectedPackage.localizedPrice})',
+                                          style: TextStyle(
+                                            fontSize: 15.sp,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                            fontFamily: 'Cairo',
+                                          ),
+                                        ),
+                                      ],
                                     ),
                             ),
                           );
@@ -509,6 +530,83 @@ class _CreateGiftCardScreenState extends State<CreateGiftCardScreen> {
             );
           },
         ),
+      ),
+    );
+  }
+
+  Widget _buildPaymentMethodSection() {
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(
+          color: AppColors.borderColor.withValues(alpha: 0.6),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: EdgeInsets.all(10.w),
+            decoration: BoxDecoration(
+              color: AppColors.primaryColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: const Icon(
+              Icons.verified_user_outlined,
+              color: AppColors.primaryColor,
+              size: 22,
+            ),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'الدفع الآمن عبر XPay',
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimaryColor,
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
+                    SizedBox(width: 6.w),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 6.w, vertical: 2.h),
+                      decoration: BoxDecoration(
+                        color: AppColors.successColor.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6.r),
+                      ),
+                      child: Text(
+                        'مشفر 100%',
+                        style: TextStyle(
+                          fontSize: 9.sp,
+                          color: AppColors.successColor,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  'دعم كامل لـ Visa, Mastercard, Mada',
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    color: AppColors.textSecondaryColor,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

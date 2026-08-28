@@ -188,7 +188,7 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
           final url = state.buyPackageResponse.paymentUrl;
           final returnUrl =
               state.buyPackageResponse.data?.returnUrl ??
-              'https://wartil.com/api/student/paytabs/response';
+              'https://wartil.com/api/student/xpay/response';
           if (url != null && url.isNotEmpty) {
             _openPaymentWebView(url, returnUrl);
           } else {
