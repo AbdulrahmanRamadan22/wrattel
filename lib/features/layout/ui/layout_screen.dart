@@ -44,11 +44,11 @@ class _LayoutScreenState extends State<LayoutScreen> {
     super.initState();
     _selectedIndex = widget.initialIndex;
     _visitedTabs.add(_selectedIndex);
-    
+
     // Initial data load for specific tabs
     final userId = getIt<UserGlobalCubit>().state.userId;
     getIt<TeacherCubit>().initPusher(userId);
-    
+
     if (_selectedIndex == 0) {
       getIt<HomeCubit>().initHomeData();
       getIt<QuranRecitationCubit>().getSessions();
@@ -61,7 +61,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
     } else if (_selectedIndex == 4) {
       getIt<CallsCubit>().getCalls(isRefresh: true);
     }
-    
+
     // Always fetch notifications for the unread count badge
     getIt<NotificationsCubit>().getNotifications(isRefresh: true);
   }
@@ -79,11 +79,11 @@ class _LayoutScreenState extends State<LayoutScreen> {
 
   // ─── Nav Items ───────────────────────────────────────────
   static const List<NavItemModel> _navItems = [
-    NavItemModel(icon: Icons.home_rounded,           label: 'الرئيسية'),
-    NavItemModel(icon: Icons.person_search_rounded,  label: 'المعلمون'),
-    NavItemModel(icon: Icons.book_online_rounded,   label: 'الحجوزات'),
-    NavItemModel(icon: Icons.mic_external_on_rounded,label: 'المقرأة'),
-    NavItemModel(icon: Icons.video_call_rounded,     label: 'جلساتي'),
+    NavItemModel(icon: Icons.home_rounded, label: 'الرئيسية'),
+    NavItemModel(icon: Icons.person_search_rounded, label: 'المعلمون'),
+    NavItemModel(icon: Icons.book_online_rounded, label: 'الحجوزات'),
+    NavItemModel(icon: Icons.mic_external_on_rounded, label: 'المقرأة'),
+    NavItemModel(icon: Icons.video_call_rounded, label: 'جلساتي'),
     // NavItemModel(icon: Icons.group_rounded,          label: 'التابعين'),
   ];
 
@@ -134,7 +134,8 @@ class _LayoutScreenState extends State<LayoutScreen> {
         BlocProvider.value(value: getIt<CallsCubit>()),
         BlocProvider.value(value: getIt<NotificationsCubit>()),
       ],
-      child: Builder( // Added Builder to get context with providers
+      child: Builder(
+        // Added Builder to get context with providers
         builder: (context) => Scaffold(
           key: _scaffoldKey,
           drawer: const StudentDrawer(),
@@ -147,18 +148,23 @@ class _LayoutScreenState extends State<LayoutScreen> {
                   count = notificationState.unreadCount;
                 }
                 return CustomAppBar(
-                  title: _selectedIndex == 0 ? null : _navItems[_selectedIndex].label,
+                  title: _selectedIndex == 0
+                      ? null
+                      : _navItems[_selectedIndex].label,
                   isHome: _selectedIndex == 0,
                   onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
                   notificationCount: count,
-                  onNotificationTap: () => Navigator.pushNamed(context, RoutesName.notificationsScreen),
+                  onNotificationTap: () => Navigator.pushNamed(
+                    context,
+                    RoutesName.notificationsScreen,
+                  ),
                 );
               },
             ),
           ),
           backgroundColor: AppColors.backgroundColor,
           extendBody: false,
-          floatingActionButton: MessageFab(),
+          // floatingActionButton: MessageFab(),
           body: MultiBlocListener(
             listeners: [
               BlocListener<HomeCubit, HomeState>(
@@ -210,16 +216,45 @@ class _LayoutScreenState extends State<LayoutScreen> {
                       RoutesName.voiceSessionScreen,
                       arguments: {
                         'joinResponse': state.response,
-                        'sessionId': context.read<QuranRecitationCubit>().lastJoinedSessionId ?? 0,
+                        'sessionId':
+                            context
+                                .read<QuranRecitationCubit>()
+                                .lastJoinedSessionId ??
+                            0,
                         'teacherId': state.sessions
-                            .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId, orElse: () => SessionModel())
+                            .firstWhere(
+                              (s) =>
+                                  s.id ==
+                                  context
+                                      .read<QuranRecitationCubit>()
+                                      .lastJoinedSessionId,
+                              orElse: () => SessionModel(),
+                            )
                             .teacherId,
-                        'teacherName': state.response.data?.teacherName ?? state.sessions
-                            .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId, orElse: () => SessionModel())
-                            .teacherName,
-                        'teacherAvatar': state.response.data?.teacherImage ?? state.sessions
-                            .firstWhere((s) => s.id == context.read<QuranRecitationCubit>().lastJoinedSessionId, orElse: () => SessionModel())
-                            .teacherAvatar,
+                        'teacherName':
+                            state.response.data?.teacherName ??
+                            state.sessions
+                                .firstWhere(
+                                  (s) =>
+                                      s.id ==
+                                      context
+                                          .read<QuranRecitationCubit>()
+                                          .lastJoinedSessionId,
+                                  orElse: () => SessionModel(),
+                                )
+                                .teacherName,
+                        'teacherAvatar':
+                            state.response.data?.teacherImage ??
+                            state.sessions
+                                .firstWhere(
+                                  (s) =>
+                                      s.id ==
+                                      context
+                                          .read<QuranRecitationCubit>()
+                                          .lastJoinedSessionId,
+                                  orElse: () => SessionModel(),
+                                )
+                                .teacherAvatar,
                         'targetType': 'session',
                         'isVideo': false,
                         'isPrivateCall': false,
@@ -231,7 +266,10 @@ class _LayoutScreenState extends State<LayoutScreen> {
                       SnackBar(
                         content: Row(
                           children: [
-                            const Icon(Icons.info_outline_rounded, color: Colors.white),
+                            const Icon(
+                              Icons.info_outline_rounded,
+                              color: Colors.white,
+                            ),
                             SizedBox(width: 12.w),
                             Expanded(
                               child: Text(
@@ -246,7 +284,9 @@ class _LayoutScreenState extends State<LayoutScreen> {
                             ),
                           ],
                         ),
-                        backgroundColor: Colors.redAccent.withValues(alpha: 0.9),
+                        backgroundColor: Colors.redAccent.withValues(
+                          alpha: 0.9,
+                        ),
                         behavior: SnackBarBehavior.floating,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16.r),
@@ -260,10 +300,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
                 },
               ),
             ],
-            child: IndexedStack(
-              index: _selectedIndex,
-              children: _screens,
-            ),
+            child: IndexedStack(index: _selectedIndex, children: _screens),
           ),
           bottomNavigationBar: BottomNavBar(
             selectedIndex: _selectedIndex,
@@ -278,4 +315,3 @@ class _LayoutScreenState extends State<LayoutScreen> {
     );
   }
 }
-
