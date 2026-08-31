@@ -11,17 +11,21 @@ class PaymentResultModel {
   });
 
   factory PaymentResultModel.fromJson(Map<String, dynamic> json) {
-    final status = json['status'];
-    // الـ status ممكن يكون bool أو String
-    final bool success = status == true ||
-        status == 'true' ||
-        status == 1 ||
-        status == '1';
+    final dynamic rawStatus =
+        json['status'] ?? json['success'] ?? json['isSuccess'] ?? json['payment_status'];
+    // الـ status ممكن يكون bool أو String أو int
+    final bool success = rawStatus == true ||
+        rawStatus == 'true' ||
+        rawStatus == 'success' ||
+        rawStatus == 'paid' ||
+        rawStatus == 'approved' ||
+        rawStatus == 1 ||
+        rawStatus == '1';
     return PaymentResultModel(
       isSuccess: success,
       message: json['message']?.toString() ??
           (success ? 'تمت عملية الدفع بنجاح' : 'فشلت عملية الدفع'),
-      receivedStatus: json['received_status']?.toString(),
+      receivedStatus: json['received_status']?.toString() ?? rawStatus?.toString(),
     );
   }
 }

@@ -187,6 +187,7 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
           Navigator.pop(context); // Pop loading dialog
           final url = state.buyPackageResponse.paymentUrl;
           final returnUrl =
+              state.buyPackageResponse.data?.effectiveReturnUrl ??
               state.buyPackageResponse.data?.returnUrl ??
               'https://wartil.com/api/student/xpay/response';
           if (url != null && url.isNotEmpty) {

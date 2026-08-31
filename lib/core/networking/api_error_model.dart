@@ -27,7 +27,14 @@ class ApiErrorModel {
   /// Falls back to [message] if [errors] is null or empty.
   String getErrorMessage() {
     if (errors == null || errors!.isEmpty) {
-      return message ?? 'حدث خطأ غير متوقع';
+      final msg = message ?? 'حدث خطأ غير متوقع';
+      final lower = msg.toLowerCase();
+      if (lower.contains('too many attempts') ||
+          lower.contains('too many requests') ||
+          lower.contains('throttle')) {
+        return 'تم تجاوز الحد المسموح به من الطلبات، يرجى الانتظار قليلاً والمحاولة مرة أخرى.';
+      }
+      return msg;
     }
 
     final errorMessages = errors!.values

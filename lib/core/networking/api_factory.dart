@@ -26,6 +26,7 @@ class DioFactory {
       addDioInterceptor();
       addTokenInterceptor();
       addAuthInterceptor();
+      addRateLimitRetryInterceptor();
 
       return dio!;
     } else {
@@ -92,6 +93,57 @@ class DioFactory {
             );
           }
           return handler.next(e);
+        },
+      ),
+    );
+  }
+
+  /// Automatically retries requests that fail due to rate limiting (HTTP 429 / Too Many Requests)
+  static void addRateLimitRetryInterceptor() {
+    dio?.interceptors.add(
+      InterceptorsWrapper(
+        onError: (DioException err, handler) async {
+          final is429 = err.response?.statusCode == 429 ||
+              (err.response?.data is Map &&
+                  (err.response?.data['message']
+                          ?.toString()
+                          .toLowerCase()
+                          .contains('too many') ??
+                      false));
+
+          if (is429) {
+            int retryCount = err.requestOptions.extra['retry_429_count'] ?? 0;
+            const maxRetries = 2;
+
+            if (retryCount < maxRetries) {
+              retryCount++;
+              err.requestOptions.extra['retry_429_count'] = retryCount;
+
+              // Parse Retry-After header if provided by the backend (in seconds)
+              int waitSeconds = retryCount * 2; // 2s on first attempt, 4s on second
+              final retryAfterHeader =
+                  err.response?.headers.value('retry-after');
+              if (retryAfterHeader != null) {
+                final parsed = int.tryParse(retryAfterHeader);
+                if (parsed != null && parsed > 0 && parsed <= 5) {
+                  waitSeconds = parsed;
+                }
+              }
+
+              await Future.delayed(Duration(seconds: waitSeconds));
+
+              try {
+                final response = await dio!.fetch(err.requestOptions);
+                return handler.resolve(response);
+              } catch (e) {
+                if (e is DioException) {
+                  return handler.next(e);
+                }
+              }
+            }
+          }
+
+          return handler.next(err);
         },
       ),
     );

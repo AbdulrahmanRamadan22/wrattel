@@ -1,4 +1,4 @@
-package com.wrattel.app
+package com.wartilstudent.app
 
 import io.flutter.embedding.android.FlutterActivity
 

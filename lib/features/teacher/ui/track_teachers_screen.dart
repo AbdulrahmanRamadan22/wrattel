@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/core/theme/app_text_styles.dart';
+import 'package:wrattel/core/widgets/error_state.dart';
 import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
 import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
 import 'package:wrattel/features/teacher/ui/widgets/teacher_shimmer.dart';
@@ -40,22 +41,9 @@ class TrackTeachersScreen extends StatelessWidget {
           if (state is TeacherLoading) {
             return const TeacherShimmer();
           } else if (state is TeacherError) {
-            return Center(
-              child: Padding(
-                padding: EdgeInsets.all(24.w),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.error_outline_rounded, size: 60.sp, color: Colors.red[300]),
-                    SizedBox(height: 16.h),
-                    Text(
-                      state.errorHandler.message ?? 'حدث خطأ ما',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.bodyMedium,
-                    ),
-                  ],
-                ),
-              ),
+            return ErrorState(
+              message: state.errorHandler.getErrorMessage(),
+              onRetry: () => Navigator.pop(context),
             );
           }
 

@@ -76,19 +76,23 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> with Widget
                   mediaPlaybackRequiresUserGesture: false,
                   allowsInlineMediaPlayback: true,
                   javaScriptEnabled: true,
+                  javaScriptCanOpenWindowsAutomatically: true,
+                  supportMultipleWindows: true,
                   domStorageEnabled: true,
+                  databaseEnabled: true,
                   useOnLoadResource: true,
                   cacheEnabled: true,
                   clearCache: false,
-                  // تفعيل Hybrid Composition ضروري لضمان عمل الـ Copy-Paste والـ Keyboard بشكل سليم في حقول الفيزا
                   useHybridComposition: true,
                   transparentBackground: true,
                   supportZoom: true,
-                  // إعدادات لضمان ثبات الجلسة (Session Persistence) ومنع الـ 400 Bad Request
                   thirdPartyCookiesEnabled: true,
                   mixedContentMode: MixedContentMode.MIXED_CONTENT_ALWAYS_ALLOW,
-                  databaseEnabled: true,
                   saveFormData: true,
+                  allowFileAccessFromFileURLs: true,
+                  allowUniversalAccessFromFileURLs: true,
+                  userAgent:
+                      'Mozilla/5.0 (Linux; Android 13; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36',
                 ),
                 onWebViewCreated: (controller) {
                   _webViewController = controller;
@@ -210,12 +214,13 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> with Widget
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryColor,
                 foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(horizontal: 30.w, vertical: 12.h),
+                padding:
+                    EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 textStyle: TextStyle(
-                  fontSize: 15.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Cairo',
                 ),

@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import 'package:wrattel/core/widgets/app_search_bar.dart';
 import '../../../core/widgets/app_tab_bar.dart';
+import '../../../core/widgets/error_state.dart';
 // import 'widgets/teacher_card.dart';
 import 'widgets/teacher_shimmer.dart';
 import '../data/models/teachers_response.dart';
@@ -157,8 +158,10 @@ class TeachersScreen extends StatelessWidget {
                 if (state is TeacherLoading) {
                   return const TeacherShimmer();
                 } else if (state is TeacherError) {
-                  return Center(
-                    child: Text(state.errorHandler.message ?? 'Error'),
+                  return ErrorState(
+                    message: state.errorHandler.getErrorMessage(),
+                    onRetry: () =>
+                        context.read<TeacherCubit>().getTeachers(isRefresh: true),
                   );
                 }
                 

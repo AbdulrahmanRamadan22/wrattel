@@ -7,7 +7,6 @@ import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/booking/ui/booking_screen.dart';
 import 'package:wrattel/features/home/logic/home_cubit.dart';
 import 'package:wrattel/features/layout/ui/widgets/bottom_nav_bar.dart';
-import 'package:wrattel/features/layout/ui/widgets/message_fab.dart';
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_state.dart';
 import 'package:wrattel/features/quran_recitation/ui/live_maqra_screen.dart';
 import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
@@ -51,7 +50,6 @@ class _LayoutScreenState extends State<LayoutScreen> {
 
     if (_selectedIndex == 0) {
       getIt<HomeCubit>().initHomeData();
-      getIt<QuranRecitationCubit>().getSessions();
     } else if (_selectedIndex == 1) {
       getIt<TeacherCubit>().getTeachers();
     } else if (_selectedIndex == 2) {
@@ -62,8 +60,12 @@ class _LayoutScreenState extends State<LayoutScreen> {
       getIt<CallsCubit>().getCalls(isRefresh: true);
     }
 
-    // Always fetch notifications for the unread count badge
-    getIt<NotificationsCubit>().getNotifications(isRefresh: true);
+    // Always fetch notifications for the unread count badge after initial frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        getIt<NotificationsCubit>().getNotifications(isRefresh: true);
+      }
+    });
   }
 
   // Tracks which tabs have been visited (lazy loading)

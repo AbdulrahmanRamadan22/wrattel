@@ -3,11 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
-import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
 import 'package:wrattel/features/teacher/ui/widgets/teacher_profile_shimmer.dart';
 import '../data/models/teachers_response.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../home/logic/home_cubit.dart';
 import 'teacher_bookings_tab.dart';
 
@@ -776,37 +774,10 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                   teacher.qualification ??
                       (teacher.applicationData?.qualification ?? ''),
                 ),
-              if (teacher.profileData?.salary != null)
-                _buildModernInfoChip(
-                  Icons.payments_rounded,
-                  '${teacher.profileData!.salary} / ساعة',
-                ),
               if (teacher.workHours != null)
                 _buildModernInfoChip(
                   Icons.access_time_rounded,
                   '${teacher.workHours} ساعات عمل/يوم',
-                ),
-              if (teacher.email != null)
-                GestureDetector(
-                  onTap: () async {
-                    final Uri url = Uri.parse('mailto:${teacher.email}');
-                    if (await canLaunchUrl(url)) await launchUrl(url);
-                  },
-                  child: _buildModernInfoChip(
-                    Icons.email_rounded,
-                    teacher.email!,
-                  ),
-                ),
-              if (teacher.phone != null)
-                GestureDetector(
-                  onTap: () async {
-                    final Uri url = Uri.parse('tel:${teacher.phone}');
-                    if (await canLaunchUrl(url)) await launchUrl(url);
-                  },
-                  child: _buildModernInfoChip(
-                    Icons.phone_rounded,
-                    teacher.phone!,
-                  ),
                 ),
               if (teacher.onlineExperience != null ||
                   teacher.applicationData?.onlineExperience != null)
@@ -825,52 +796,6 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
                 _buildModernInfoChip(
                   Icons.computer_rounded,
                   'مهارات تقنية: ${teacher.techSkills}',
-                ),
-              if (teacher.cvPdfUrl != null)
-                GestureDetector(
-                  onTap: () {
-                    Navigator.pushNamed(
-                      context,
-                      RoutesName.teacherCvScreen,
-                      arguments: {
-                        'pdfUrl': teacher.cvPdfUrl!,
-                        'teacherName': teacher.name ?? 'المعلم',
-                      },
-                    );
-                  },
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 14.w,
-                      vertical: 10.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(
-                        color: AppColors.primaryColor.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.picture_as_pdf_rounded,
-                          color: AppColors.primaryColor,
-                          size: 16.sp,
-                        ),
-                        SizedBox(width: 8.w),
-                        Text(
-                          'عرض السيرة الذاتية',
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: AppColors.primaryColor,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'Cairo',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
             ],
           ),

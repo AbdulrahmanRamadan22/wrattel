@@ -28,9 +28,27 @@ class HomeCubit extends Cubit<HomeState> {
     emit(const GetAdsLoading()); // Changed from GetAvailableSessionsLoading
 
     try {
-      final results = await Future.wait([
+      // 1. Fetch Primary Data (Ads & Tracks) first to reduce simultaneous server hits
+      final primaryResults = await Future.wait([
         _homeRepo.getAds(1, 5),
         _homeRepo.getTracks(1, 10),
+      ]);
+
+      if (isClosed) return;
+
+      final adsResult = primaryResults[0] as ApiResult<AdsResponse>;
+      final tracksResult = primaryResults[1] as ApiResult<TracksResponse>;
+
+      if (adsResult is Success<AdsResponse>) {
+        ads = adsResult.data.data?.data ?? [];
+      }
+      if (tracksResult is Success<TracksResponse>) {
+        tracks = tracksResult.data.data?.data ?? [];
+      }
+      emit(GetAdsSuccess(ads));
+
+      // 2. Fetch Secondary Data (Packages, Featured Teachers, Bookings)
+      final secondaryResults = await Future.wait([
         _homeRepo.getUserPackages(1, 5),
         _homeRepo.getFeaturedTeachers(),
         _homeRepo.getMyBookings(1, 1),
@@ -38,19 +56,10 @@ class HomeCubit extends Cubit<HomeState> {
 
       if (isClosed) return;
 
-      final adsResult = results[0] as ApiResult<AdsResponse>;
-      final tracksResult = results[1] as ApiResult<TracksResponse>;
-      final packagesResult = results[2] as ApiResult<UserPackagesResponse>;
-      final featuredResult = results[3] as ApiResult<TeachersResponse>;
-      final bookingsResult = results[4] as ApiResult<BookingResponse>;
+      final packagesResult = secondaryResults[0] as ApiResult<UserPackagesResponse>;
+      final featuredResult = secondaryResults[1] as ApiResult<TeachersResponse>;
+      final bookingsResult = secondaryResults[2] as ApiResult<BookingResponse>;
 
-      // Process all results
-      if (adsResult is Success<AdsResponse>) {
-        ads = adsResult.data.data?.data ?? [];
-      }
-      if (tracksResult is Success<TracksResponse>) {
-        tracks = tracksResult.data.data?.data ?? [];
-      }
       if (packagesResult is Success<UserPackagesResponse>) {
         packageSummary = packagesResult.data.summary;
       }
@@ -67,7 +76,7 @@ class HomeCubit extends Cubit<HomeState> {
       }
 
       isHomeDataLoaded = true;
-      emit(GetAdsSuccess(ads)); // Trigger UI update with ads success
+      emit(GetAdsSuccess(ads));
     } finally {
       _isHomeDataLoading = false;
     }
