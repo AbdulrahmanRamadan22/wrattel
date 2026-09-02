@@ -28,16 +28,7 @@ class _TeacherCvScreenState extends State<TeacherCvScreen> {
   Future<void> _downloadPdf() async {
     if (_isDownloading) return;
 
-    if (Platform.isAndroid) {
-      var status = await Permission.storage.status;
-      if (!status.isGranted) {
-        status = await Permission.storage.request();
-      }
-      if (!status.isGranted) {
-        await Permission.photos.request();
-        await Permission.videos.request();
-      }
-    }
+
 
     setState(() => _isDownloading = true);
     if (!mounted) return;
