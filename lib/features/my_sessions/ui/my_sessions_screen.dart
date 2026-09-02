@@ -7,7 +7,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:intl/intl.dart' as intl;
 
@@ -129,21 +128,10 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
           throw Exception('Permission denied for Gallery');
         }
       } else {
-        // Audio/Others go to Downloads for better compatibility
-        if (Platform.isAndroid) {
-          var status = await Permission.storage.request();
-          if (!status.isGranted) {
-             // Try media permissions for Android 13+
-             await Permission.audio.request();
-          }
-        }
-
+        // Audio/Others go to Downloads / storage for better compatibility
         Directory? downloadDir;
         if (Platform.isAndroid) {
-          downloadDir = Directory('/storage/emulated/0/Download');
-          if (!await downloadDir.exists()) {
-            downloadDir = await getExternalStorageDirectory();
-          }
+          downloadDir = await getExternalStorageDirectory();
         } else {
           downloadDir = await getApplicationDocumentsDirectory();
         }
