@@ -44,7 +44,7 @@ class ProfileConstants {
 
   static const List<String> readingTypes = ['حدر', 'تحقيق', 'ترتيل'];
   
-  static const List<String> responseSpeeds = ['فورية', 'سريعة', 'عادية'];
+  static const List<String> responseSpeeds = ['سريعة', 'بطيئة', 'عادية'];
 
   static const List<String> ageGroups = [
     'الأطفال (6-12)', 'المراهقون (13-17)', 'الشباب (18-35)', 'الكبار (36+)'

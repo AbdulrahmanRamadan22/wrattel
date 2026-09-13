@@ -50,6 +50,10 @@ class _LayoutScreenState extends State<LayoutScreen> {
 
     if (_selectedIndex == 0) {
       getIt<HomeCubit>().initHomeData();
+      final quranCubit = getIt<QuranRecitationCubit>();
+      if (!quranCubit.isLoaded) {
+        quranCubit.getSessions();
+      }
     } else if (_selectedIndex == 1) {
       getIt<TeacherCubit>().getTeachers();
     } else if (_selectedIndex == 2) {
@@ -100,6 +104,10 @@ class _LayoutScreenState extends State<LayoutScreen> {
       final homeCubit = getIt<HomeCubit>();
       if (!homeCubit.isHomeDataLoaded) {
         homeCubit.initHomeData();
+      }
+      final quranCubit = getIt<QuranRecitationCubit>();
+      if (!quranCubit.isLoaded) {
+        quranCubit.getSessions();
       }
     } else if (index == 1) {
       final teacherCubit = getIt<TeacherCubit>();

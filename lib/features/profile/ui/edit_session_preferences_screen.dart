@@ -28,7 +28,10 @@ class _EditSessionPreferencesScreenState
     _planNameController =
         TextEditingController(text: profile?.student.planName ?? '');
     _selectedReadingType = profile?.student.readingType ?? ProfileConstants.readingTypes[0];
-    _selectedResponseSpeed = profile?.student.teacherResponseSpeed ?? ProfileConstants.responseSpeeds[0];
+    final speed = profile?.student.teacherResponseSpeed?.trim();
+    _selectedResponseSpeed = (speed != null && ProfileConstants.responseSpeeds.contains(speed))
+        ? speed
+        : ProfileConstants.responseSpeeds[0];
   }
 
   @override

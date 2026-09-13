@@ -4,6 +4,7 @@ import 'package:wrattel/features/home/data/models/tracks_response.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import 'package:wrattel/features/booking/data/models/booking_response.dart';
 import '../../../../core/networking/api_result.dart';
+import '../../../../core/networking/api_error_handler.dart';
 import '../../packages/data/models/user_packages_response.dart';
 import '../data/repo/home_repo.dart';
 import 'home_state.dart';
@@ -77,6 +78,9 @@ class HomeCubit extends Cubit<HomeState> {
 
       isHomeDataLoaded = true;
       emit(GetAdsSuccess(ads));
+    } catch (e) {
+      isHomeDataLoaded = true;
+      emit(GetAdsFailure(ApiErrorHandler.handle(e)));
     } finally {
       _isHomeDataLoading = false;
     }
