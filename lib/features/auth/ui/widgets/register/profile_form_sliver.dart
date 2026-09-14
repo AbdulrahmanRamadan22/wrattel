@@ -21,6 +21,7 @@ class ProfileFormSliver extends StatelessWidget {
     required this.confirmPasswordController,
     required this.selectedCountryId,
     required this.selectedGender,
+    required this.selectedBirthDate,
     required this.selectedQualification,
     required this.selectedProfession,
     required this.isPasswordVisible,
@@ -29,6 +30,7 @@ class ProfileFormSliver extends StatelessWidget {
     required this.profilePhoto,
     required this.onCountryChanged,
     required this.onGenderChanged,
+    required this.onBirthDateChanged,
     required this.onQualificationChanged,
     required this.onProfessionChanged,
     required this.onTogglePassword,
@@ -46,6 +48,7 @@ class ProfileFormSliver extends StatelessWidget {
   final TextEditingController confirmPasswordController;
   final int? selectedCountryId;
   final String? selectedGender;
+  final String? selectedBirthDate;
   final String? selectedQualification;
   final String? selectedProfession;
   final bool isPasswordVisible;
@@ -54,6 +57,7 @@ class ProfileFormSliver extends StatelessWidget {
   final File? profilePhoto;
   final ValueChanged<int?> onCountryChanged;
   final ValueChanged<String?> onGenderChanged;
+  final ValueChanged<String?> onBirthDateChanged;
   final ValueChanged<String?> onQualificationChanged;
   final ValueChanged<String?> onProfessionChanged;
   final VoidCallback onTogglePassword;
@@ -98,9 +102,11 @@ class ProfileFormSliver extends StatelessWidget {
               // ── Additional Info ────────────────────────────────────────
               AdditionalInfoSection(
                 selectedGender: selectedGender,
+                selectedBirthDate: selectedBirthDate,
                 selectedQualification: selectedQualification,
                 selectedProfession: selectedProfession,
                 onGenderChanged: onGenderChanged,
+                onBirthDateChanged: onBirthDateChanged,
                 onQualificationChanged: onQualificationChanged,
                 onProfessionChanged: onProfessionChanged,
               ),

@@ -16,7 +16,6 @@ class EditLearningPreferencesScreen extends StatefulWidget {
 
 class _EditLearningPreferencesScreenState
     extends State<EditLearningPreferencesScreen> {
-  late TextEditingController _ageController;
   String _selectedReadingLevel = ProfileConstants.readingLevels[1]; // متوسط
   String _selectedTeacherLanguage = ProfileConstants.teacherLanguages[0]; // العربية
   String _selectedReadingTrack = ProfileConstants.readingTracks[0];
@@ -29,7 +28,6 @@ class _EditLearningPreferencesScreenState
     final profileCubit = context.read<ProfileCubit>();
     profileCubit.getTracks();
     final profile = profileCubit.currentProfile;
-    _ageController = TextEditingController(text: profile?.student.age ?? '');
     _selectedReadingLevel = profile?.student.readingLevel ?? ProfileConstants.readingLevels[1];
     _selectedTeacherLanguage = profile?.student.preferredTeacherLanguage ?? ProfileConstants.teacherLanguages[0];
     _selectedReadingTrack = profile?.student.readingTrack ?? ProfileConstants.readingTracks[0];
@@ -38,7 +36,6 @@ class _EditLearningPreferencesScreenState
 
   @override
   void dispose() {
-    _ageController.dispose();
     super.dispose();
   }
 
@@ -84,13 +81,6 @@ class _EditLearningPreferencesScreenState
             padding: EdgeInsets.all(20.w),
             child: Column(
               children: [
-                _buildTextField(
-                  controller: _ageController,
-                  label: 'العمر',
-                  icon: Icons.cake_rounded,
-                  keyboardType: TextInputType.number,
-                ),
-                SizedBox(height: 16.h),
                 _buildDropdown(
                   label: 'مستوى القراءة',
                   value: _selectedReadingLevel,
@@ -293,7 +283,6 @@ class _EditLearningPreferencesScreenState
         child: InkWell(
           onTap: () {
             context.read<ProfileCubit>().updateProfile(
-                  age: _ageController.text,
                   readingLevel: _selectedReadingLevel,
                   preferredTeacherLanguage: _selectedTeacherLanguage,
                   readingTrack: _selectedReadingTrack,

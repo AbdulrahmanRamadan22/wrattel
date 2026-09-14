@@ -32,6 +32,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
   int? _selectedCountryId;
   String? _selectedGender;
+  String? _selectedBirthDate;
   String? _selectedQualification;
   String? _selectedProfession;
   bool _isPasswordVisible = false;
@@ -68,6 +69,13 @@ void _onCompletePressed() {
       );
       return;
     }
+    if (_selectedBirthDate == null || _selectedBirthDate!.trim().isEmpty) {
+      setupErrorState(
+        context,
+        const ApiErrorModel(message: 'يرجى تحديد تاريخ الميلاد'),
+      );
+      return;
+    }
 
     // ✅ التحويل للـ API بيحصل هنا بس
     final genderApiValue = ProfileConstants.genderApiMap[_selectedGender!]!;
@@ -79,6 +87,7 @@ void _onCompletePressed() {
             phone: _phoneController.text.trim(),
             address: _addressController.text.trim(),
             gender: genderApiValue,          // ✅ 'male' أو 'female'
+            birthDate: _selectedBirthDate!,
             countryId: _selectedCountryId!,
             qualification: _selectedQualification,
             professionalStatus: _selectedProfession,
@@ -111,6 +120,7 @@ void _onCompletePressed() {
                 confirmPasswordController: _confirmPasswordController,
                 selectedCountryId: _selectedCountryId,
                 selectedGender: _selectedGender,
+                selectedBirthDate: _selectedBirthDate,
                 selectedQualification: _selectedQualification,
                 selectedProfession: _selectedProfession,
                 isPasswordVisible: _isPasswordVisible,
@@ -120,6 +130,7 @@ void _onCompletePressed() {
 
                 onCountryChanged: (v) => setState(() => _selectedCountryId = v),
                 onGenderChanged: (v) => setState(() => _selectedGender = v),
+                onBirthDateChanged: (v) => setState(() => _selectedBirthDate = v),
                 onQualificationChanged: (v) =>
                     setState(() => _selectedQualification = v),
                 onProfessionChanged: (v) =>

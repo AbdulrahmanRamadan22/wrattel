@@ -265,6 +265,20 @@ class ProfileScreen extends StatelessWidget {
                                       ),
                                 ),
                               ),
+                              if ((profile.student.birthDate ??
+                                      profile.birthDate) !=
+                                  null &&
+                                  (profile.student.birthDate ??
+                                          profile.birthDate)!
+                                      .isNotEmpty)
+                                _InfoItem(
+                                  icon: Icons.calendar_today_rounded,
+                                  label: 'تاريخ الميلاد',
+                                  value: profile.student.birthDate ??
+                                      profile.birthDate ??
+                                      'غير محدد',
+                                  isEditable: false,
+                                ),
                             ],
                           ),
 
@@ -290,17 +304,17 @@ class ProfileScreen extends StatelessWidget {
                               _InfoItem(
                                 icon: Icons.cake_rounded,
                                 label: 'العمر',
-                                value: profile.student.age ?? 'غير محدد',
-                                onTap: () => _showEditField(
-                                  context,
-                                  title: 'العمر',
-                                  currentValue: profile.student.age ?? '',
-                                  icon: Icons.cake_rounded,
-                                  keyboardType: TextInputType.number,
-                                  onSave: (val) => context
-                                      .read<ProfileCubit>()
-                                      .updateProfile(age: val),
-                                ),
+                                value: _calculateAge(
+                                      profile.student.birthDate ??
+                                          profile.birthDate,
+                                    ) ??
+                                    (profile.student.age != null &&
+                                            profile.student.age!.isNotEmpty
+                                        ? (profile.student.age!.contains('سنة')
+                                            ? profile.student.age!
+                                            : '${profile.student.age!} سنة')
+                                        : 'غير محدد'),
+                                isEditable: false,
                               ),
                               _InfoItem(
                                 icon: Icons.menu_book_rounded,
@@ -555,6 +569,25 @@ class ProfileScreen extends StatelessWidget {
       return '${stats.hours} س';
     } else {
       return '${stats.hours} س و ${stats.minutes} دق';
+    }
+  }
+
+  String? _calculateAge(String? birthDateString) {
+    if (birthDateString == null || birthDateString.trim().isEmpty) {
+      return null;
+    }
+    try {
+      final birthDate = DateTime.parse(birthDateString.trim());
+      final today = DateTime.now();
+      int age = today.year - birthDate.year;
+      if (today.month < birthDate.month ||
+          (today.month == birthDate.month && today.day < birthDate.day)) {
+        age--;
+      }
+      if (age < 0) return '0 سنة';
+      return '$age سنة';
+    } catch (_) {
+      return null;
     }
   }
 

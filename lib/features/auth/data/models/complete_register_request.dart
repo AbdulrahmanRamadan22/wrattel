@@ -9,6 +9,7 @@ class CompleteRegisterRequest {
   final String phone;
   final String address;
   final String gender;
+  final String birthDate;
   final int countryId;
   final String? qualification;
   final String? professionalStatus;
@@ -25,6 +26,7 @@ class CompleteRegisterRequest {
     required this.phone,
     required this.address,
     required this.gender,
+    required this.birthDate,
     required this.countryId,
     this.qualification,
     this.professionalStatus,
@@ -41,6 +43,7 @@ class CompleteRegisterRequest {
       'phone': phone,
       'address': address,
       'gender': gender,
+      'birth_date': birthDate,
       'country_id': countryId.toString(),
       'password': password,
       'password_confirmation': passwordConfirmation,

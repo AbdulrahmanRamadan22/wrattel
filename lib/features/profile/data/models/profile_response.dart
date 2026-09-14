@@ -24,6 +24,8 @@ class ProfileData {
   @JsonKey(name: 'email_verified_at')
   final String? emailVerifiedAt;
   final String role;
+  @JsonKey(name: 'birth_date')
+  final String? birthDate;
   @JsonKey(name: 'created_at')
   final String createdAt;
   @JsonKey(name: 'updated_at')
@@ -37,6 +39,7 @@ class ProfileData {
     required this.email,
     this.emailVerifiedAt,
     required this.role,
+    this.birthDate,
     required this.createdAt,
     required this.updatedAt,
     required this.statistics,
@@ -105,6 +108,8 @@ class StudentProfile {
   final String? profilePhotoPath;
   @JsonKey(name: 'age_group')
   final String? age;
+  @JsonKey(name: 'birth_date')
+  final String? birthDate;
   @JsonKey(name: 'created_at')
   final String createdAt;
   @JsonKey(name: 'updated_at')
@@ -138,6 +143,7 @@ class StudentProfile {
     String? gender,
     String? profilePhotoPath,
     String? age,
+    String? birthDate,
     String? createdAt,
     String? updatedAt,
     String? readingLevel,
@@ -161,6 +167,7 @@ class StudentProfile {
       gender: gender ?? this.gender,
       profilePhotoPath: profilePhotoPath ?? this.profilePhotoPath,
       age: age ?? this.age,
+      birthDate: birthDate ?? this.birthDate,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       readingLevel: readingLevel ?? this.readingLevel,
@@ -186,6 +193,7 @@ class StudentProfile {
     this.gender,
     this.profilePhotoPath,
     this.age,
+    this.birthDate,
     required this.createdAt,
     required this.updatedAt,
     this.readingLevel,
