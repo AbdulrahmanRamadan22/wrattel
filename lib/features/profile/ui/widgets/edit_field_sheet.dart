@@ -60,9 +60,19 @@ class _EditFieldSheetState extends State<EditFieldSheet> {
         ),
       ),
       child: Padding(
-        padding: EdgeInsets.only(bottom: 60.h),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        // Fix: previously a hardcoded bottom padding (60.h) was used which caused
+        // the keyboard to overlap the text field when editing profile fields.
+        // Now we use viewInsets.bottom (the actual keyboard height) + a small
+        // extra margin so the sheet always floats above the keyboard.
+        // Requires isScrollControlled: true on the showModalBottomSheet call.
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom + 16.h,
+        ),
+        // SingleChildScrollView ensures the save button stays reachable
+        // even on small screens when the keyboard is visible.
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
           children: [
             // Handle bar
             Container(
@@ -186,6 +196,7 @@ class _EditFieldSheetState extends State<EditFieldSheet> {
 
             SizedBox(height: 30.h),
           ],
+        ),
         ),
       ),
     );

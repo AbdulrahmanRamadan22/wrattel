@@ -265,20 +265,6 @@ class ProfileScreen extends StatelessWidget {
                                       ),
                                 ),
                               ),
-                              if ((profile.student.birthDate ??
-                                      profile.birthDate) !=
-                                  null &&
-                                  (profile.student.birthDate ??
-                                          profile.birthDate)!
-                                      .isNotEmpty)
-                                _InfoItem(
-                                  icon: Icons.calendar_today_rounded,
-                                  label: 'تاريخ الميلاد',
-                                  value: profile.student.birthDate ??
-                                      profile.birthDate ??
-                                      'غير محدد',
-                                  isEditable: false,
-                                ),
                             ],
                           ),
 

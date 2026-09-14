@@ -816,7 +816,10 @@ class _AiChatScreenState extends State<AiChatScreen>
         16.w,
         12.h,
         16.w,
-        MediaQuery.of(context).padding.bottom + 12.h,
+        // Rise above keyboard (viewInsets) + respect safe area (padding)
+        MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).padding.bottom +
+            12.h,
       ),
       decoration: BoxDecoration(
         color: Colors.white,

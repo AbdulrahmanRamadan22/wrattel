@@ -68,43 +68,49 @@ class _RatingDialogState extends State<RatingDialog> {
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
       child: Center(
-        child: Container(
-          width: 0.85.sw,
-          padding: EdgeInsets.all(24.w),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(32.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
+        // Keyboard-aware: shift dialog up when keyboard appears
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
           ),
-          child: Material(
-            color: Colors.transparent,
-            child: BlocListener<TeacherRatingCubit, TeacherRatingState>(
-              listener: (context, state) {
-                if (state is TeacherRatingSuccess) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(state.response.message ?? 'تم تقييم المعلم بنجاح'),
-                      backgroundColor: AppColors.primaryColor,
-                    ),
-                  );
-                  Navigator.of(context).pop();
-                } else if (state is TeacherRatingError) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(state.error.getErrorMessage()),
-                      backgroundColor: AppColors.errorColor,
-                    ),
-                  );
-                }
-              },
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+          child: Container(
+            width: 0.85.sw,
+            padding: EdgeInsets.all(24.w),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(32.r),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: BlocListener<TeacherRatingCubit, TeacherRatingState>(
+                listener: (context, state) {
+                  if (state is TeacherRatingSuccess) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(state.response.message ?? 'تم تقييم المعلم بنجاح'),
+                        backgroundColor: AppColors.primaryColor,
+                      ),
+                    );
+                    Navigator.of(context).pop();
+                  } else if (state is TeacherRatingError) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(state.error.getErrorMessage()),
+                        backgroundColor: AppColors.errorColor,
+                      ),
+                    );
+                  }
+                },
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                 children: [
                   // Header
                   Text(
@@ -244,6 +250,8 @@ class _RatingDialogState extends State<RatingDialog> {
                     ],
                   ),
                 ],
+                  ),
+                ),
               ),
             ),
           ),

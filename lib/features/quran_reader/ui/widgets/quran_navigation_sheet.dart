@@ -52,7 +52,14 @@ class _QuranNavigationSheetState extends State<QuranNavigationSheet>
         borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
       ),
       child: Padding(
-        padding:  EdgeInsets.only(bottom: 60.h),
+        // Fix: previously a hardcoded bottom padding (60.h) was used which caused
+        // the keyboard to cover the search field when the user taps on it.
+        // Now viewInsets.bottom dynamically tracks the keyboard height, so the
+        // sheet content pushes up exactly as much as needed.
+        // The sheet is opened with isScrollControlled: true to allow resizing.
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: Column(
           children: [
             _buildHeader(),
