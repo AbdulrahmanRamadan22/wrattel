@@ -44,4 +44,10 @@ class RoutesName {
   static const String trackTeachersScreen = "/trackTeachersScreen";
   static const String paymentWebViewScreen = "/paymentWebViewScreen";
   static const String paymentResultScreen = "/paymentResultScreen";
+  static const String followersScreen = "/followersScreen";
+  static const String confirmFollowersEmailScreen = "/confirmFollowersEmailScreen";
+  static const String checkOtpFollowersScreen = "/checkOtpFollowersScreen";
+  static const String addFollowerScreen = "/addFollowerScreen";
+  static const String followerReportScreen = "/followerReportScreen";
+  static const String editFollowerScreen = "/editFollowerScreen";
 }

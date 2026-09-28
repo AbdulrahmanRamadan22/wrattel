@@ -19,6 +19,14 @@ import 'package:wrattel/features/teacher/ui/teachers_screen.dart';
 import 'package:wrattel/features/teacher/ui/teacher_profile_screen.dart';
 import 'package:wrattel/features/teacher/ui/teacher_cv_screen.dart';
 import 'package:wrattel/features/teacher/ui/track_teachers_screen.dart';
+import '../../features/Followers/ui/screens/followers_screen.dart';
+import '../../features/Followers/ui/screens/confirm_followers_email_screen.dart';
+import '../../features/Followers/ui/screens/check_otp_followers_screen.dart';
+import '../../features/Followers/ui/screens/add_follower_screen.dart';
+import '../../features/Followers/ui/screens/follower_report_screen.dart';
+import '../../features/Followers/ui/screens/edit_follower_screen.dart';
+import '../../features/Followers/logic/follower_cubit.dart';
+import '../../features/Followers/data/models/followers_response.dart';
 import '../../features/auth/ui/screens/change_password_screen.dart';
 import '../../features/auth/ui/screens/register_otp_screen.dart';
 import '../../features/about/about_screen.dart';
@@ -158,7 +166,8 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       final pdfUrl = args['pdfUrl'] as String;
       final teacherName = args['teacherName'] as String;
       return MaterialPageRoute(
-        builder: (_) => TeacherCvScreen(pdfUrl: pdfUrl, teacherName: teacherName),
+        builder: (_) =>
+            TeacherCvScreen(pdfUrl: pdfUrl, teacherName: teacherName),
       );
     case RoutesName.onBoardingScreen:
       return MaterialPageRoute(builder: (_) => OnboardingScreen());
@@ -204,10 +213,7 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       final videoUrl = args['videoUrl'] as String;
       final title = args['title'] as String?;
       return MaterialPageRoute(
-        builder: (_) => VideoPlayerScreen(
-          videoUrl: videoUrl,
-          title: title,
-        ),
+        builder: (_) => VideoPlayerScreen(videoUrl: videoUrl, title: title),
       );
     case RoutesName.aboutScreen:
       return MaterialPageRoute(builder: (_) => const AboutScreen());
@@ -265,15 +271,36 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       final paymentUrl = args['paymentUrl'] as String;
       final returnUrl = args['returnUrl'] as String;
       return MaterialPageRoute(
-        builder: (_) => PaymentWebViewScreen(
-          paymentUrl: paymentUrl,
-          returnUrl: returnUrl,
-        ),
+        builder: (_) =>
+            PaymentWebViewScreen(paymentUrl: paymentUrl, returnUrl: returnUrl),
       );
     case RoutesName.paymentResultScreen:
       final result = settings.arguments as PaymentResultModel;
       return MaterialPageRoute(
         builder: (_) => PaymentResultScreen(result: result),
+      );
+    case RoutesName.followersScreen:
+      return MaterialPageRoute(builder: (_) => const FollowersScreen());
+    case RoutesName.confirmFollowersEmailScreen:
+      return MaterialPageRoute(builder: (_) => const ConfirmFollowersEmailScreen());
+    case RoutesName.checkOtpFollowersScreen:
+      final email = settings.arguments as String;
+      return MaterialPageRoute(builder: (_) => CheckOtpFollowersScreen(email: email));
+    case RoutesName.addFollowerScreen:
+      final email = settings.arguments as String;
+      return MaterialPageRoute(builder: (_) => AddFollowerScreen(email: email));
+    case RoutesName.followerReportScreen:
+      final follower = settings.arguments as FollowerModel;
+      return MaterialPageRoute(
+        builder: (_) => FollowerReportScreen(follower: follower),
+      );
+    case RoutesName.editFollowerScreen:
+      final follower = settings.arguments as FollowerModel;
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<FollowerCubit>(),
+          child: EditFollowerScreen(follower: follower),
+        ),
       );
     default:
       return null;

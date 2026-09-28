@@ -45,6 +45,8 @@ import '../../features/teacher/data/models/rate_teacher_response.dart';
 import '../../features/layout/data/models/contact_settings_response.dart';
 import '../../features/my_sessions/data/models/calls_response.dart';
 import '../../features/notifications/data/models/notifications_response.dart';
+import '../../features/Followers/data/models/add_follower_response.dart';
+import '../../features/Followers/data/models/followers_response.dart';
 import 'api_constants.dart';
 
 part 'api_services.g.dart';
@@ -309,4 +311,35 @@ abstract class ApiServices {
 
   @POST('${ApiConstant.notifications}/mark-all-as-read')
   Future<MarkAsReadResponse> markAllAsRead();
+
+  // ── Followers ─────────────────────────────────────────────────────────────
+
+  /// Get followers (dependents)
+  @GET(ApiConstant.getFollowers)
+  Future<FollowersResponse> getFollowers();
+
+  /// Add a new follower (sub-account) for the authenticated student
+  @POST(ApiConstant.addFollower)
+  @MultiPart()
+  Future<AddFollowerResponse> addFollower(@Body() FormData formData);
+
+  /// Send OTP to confirm follower email
+  @POST(ApiConstant.sendFollowerOtp)
+  Future<SendOtpResponse> sendFollowerOtp(@Body() SendOtpRequest request);
+
+  /// Check OTP for follower
+  @POST(ApiConstant.checkFollowerOtp)
+  Future<VerifyOtpResponse> checkFollowerOtp(@Body() VerifyOtpRequest request);
+
+  /// Update follower (dependent) by ID
+  @POST(ApiConstant.updateFollower)
+  @MultiPart()
+  Future<dynamic> updateFollower(
+    @Path('id') int id,
+    @Body() FormData formData,
+  );
+
+  /// Delete (unfollow) a dependent by ID
+  @DELETE(ApiConstant.deleteFollower)
+  Future<void> deleteFollower(@Path('id') int id);
 }

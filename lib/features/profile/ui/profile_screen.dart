@@ -1106,7 +1106,7 @@ class ProfileScreen extends StatelessWidget {
           icon: icon,
           keyboardType: keyboardType,
           options: options,
-          onSave: onSave,
+          onSave: (val) async => onSave(val),
         ),
       ),
     );

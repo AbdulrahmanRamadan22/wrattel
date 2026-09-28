@@ -21,6 +21,8 @@ import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
 import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/custom_app_bar.dart';
+import '../../Followers/ui/screens/followers_screen.dart';
+import '../../Followers/logic/follower_cubit.dart';
 import '../../home/ui/home_screen.dart';
 import '../data/nav_item_model.dart';
 import 'widgets/drawer/student_drawer.dart';
@@ -62,6 +64,8 @@ class _LayoutScreenState extends State<LayoutScreen> {
       getIt<QuranRecitationCubit>().getSessions();
     } else if (_selectedIndex == 4) {
       getIt<CallsCubit>().getCalls(isRefresh: true);
+    } else if (_selectedIndex == 5) {
+      getIt<FollowerCubit>().getFollowers();
     }
 
     // Always fetch notifications for the unread count badge after initial frame
@@ -81,6 +85,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
     BookingScreen(key: PageStorageKey('bookings')),
     QuranRecitationScreen(key: PageStorageKey('quran_recitation')),
     MySessionsScreen(key: PageStorageKey('my_sessions')),
+    FollowersScreen(key: PageStorageKey('followers'))
   ];
 
   // ─── Nav Items ───────────────────────────────────────────
@@ -90,6 +95,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
     NavItemModel(icon: Icons.book_online_rounded, label: 'الحجوزات'),
     NavItemModel(icon: Icons.mic_external_on_rounded, label: 'المقرأة'),
     NavItemModel(icon: Icons.video_call_rounded, label: 'جلساتي'),
+    NavItemModel(icon: Icons.group_rounded, label: 'التابعين'),
     // NavItemModel(icon: Icons.group_rounded,          label: 'التابعين'),
   ];
 
@@ -129,6 +135,11 @@ class _LayoutScreenState extends State<LayoutScreen> {
       if (callsCubit.allSessions.isEmpty) {
         callsCubit.getCalls(isRefresh: true);
       }
+    } else if (index == 5) {
+      final followerCubit = getIt<FollowerCubit>();
+      if (!followerCubit.isLoaded) {
+        followerCubit.getFollowers();
+      }
     }
   }
 
@@ -143,6 +154,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
         BlocProvider.value(value: getIt<QuranRecitationCubit>()),
         BlocProvider.value(value: getIt<CallsCubit>()),
         BlocProvider.value(value: getIt<NotificationsCubit>()),
+        BlocProvider.value(value: getIt<FollowerCubit>()),
       ],
       child: Builder(
         // Added Builder to get context with providers

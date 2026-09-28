@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:wrattel/core/widgets/profile_form_fields.dart';
 import 'package:wrattel/features/auth/data/profile_data.dart';
 import 'package:wrattel/features/profile/logic/profile_cubit.dart';
 import 'package:wrattel/features/profile/logic/profile_state.dart';
@@ -96,48 +97,50 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
             padding: EdgeInsets.all(20.w),
             child: Column(
               children: [
-                _buildTextField(
+                ProfileTextField(
                   controller: _nameController,
                   label: 'الاسم',
                   icon: Icons.person_rounded,
                 ),
                 SizedBox(height: 16.h),
-                _buildTextField(
+                ProfileTextField(
                   controller: _phoneController,
                   label: 'رقم الهاتف',
                   icon: Icons.phone_rounded,
                   keyboardType: TextInputType.phone,
                 ),
                 SizedBox(height: 16.h),
-                _buildTextField(
+                ProfileTextField(
                   controller: _addressController,
                   label: 'العنوان',
                   icon: Icons.location_on_rounded,
                 ),
                 SizedBox(height: 16.h),
-                _buildDropdown(
+                ProfileDropdown(
                   label: 'المؤهل',
                   value: _educationController.text,
                   icon: Icons.school_rounded,
                   items: ProfileConstants.qualifications,
                   onChanged: (val) {
-                    if (val != null)
+                    if (val != null) {
                       setState(() => _educationController.text = val);
+                    }
                   },
                 ),
                 SizedBox(height: 16.h),
-                _buildDropdown(
+                ProfileDropdown(
                   label: 'الحالة المهنية',
                   value: _occupationController.text,
                   icon: Icons.work_rounded,
                   items: ProfileConstants.professions,
                   onChanged: (val) {
-                    if (val != null)
+                    if (val != null) {
                       setState(() => _occupationController.text = val);
+                    }
                   },
                 ),
                 SizedBox(height: 16.h),
-                _buildDropdown(
+                ProfileDropdown(
                   label: 'الجنس',
                   value: _selectedGender == 'male' ? 'ذكر' : 'أنثى',
                   icon: Icons.male_rounded,
@@ -155,7 +158,18 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
                 if (state is UpdateProfileLoading)
                   const CircularProgressIndicator()
                 else
-                  _buildSaveButton(),
+                  ProfileSaveButton(
+                    onTap: () {
+                      context.read<ProfileCubit>().updateProfile(
+                        name: _nameController.text,
+                        phone: _phoneController.text,
+                        address: _addressController.text,
+                        qualification: _educationController.text,
+                        professionalStatus: _occupationController.text,
+                        gender: _selectedGender,
+                      );
+                    },
+                  ),
 
                 SizedBox(height: 60.h),
               ],
@@ -163,164 +177,6 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String label,
-    required IconData icon,
-    TextInputType? keyboardType,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimaryColor,
-          ),
-        ),
-        SizedBox(height: 8.h),
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.grey[50],
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: AppColors.primaryColor.withValues(alpha: 0.2),
-            ),
-          ),
-          child: TextField(
-            controller: controller,
-            keyboardType: keyboardType,
-            style: TextStyle(
-              fontSize: 15.sp,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimaryColor,
-            ),
-            decoration: InputDecoration(
-              prefixIcon: Icon(icon, color: AppColors.primaryColor),
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: 16.w,
-                vertical: 14.h,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDropdown({
-    required String label,
-    required String value,
-    required IconData icon,
-    required List<String> items,
-    required Function(String?) onChanged,
-  }) {
-    // Robust value selection to prevent AssertionErrors
-    final trimmedValue = value.trim();
-    final safeValue = items.any((item) => item.trim() == trimmedValue)
-        ? items.firstWhere((item) => item.trim() == trimmedValue)
-        : (items.isNotEmpty ? items.first : null);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimaryColor,
-          ),
-        ),
-        SizedBox(height: 8.h),
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.grey[50],
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: AppColors.primaryColor.withValues(alpha: 0.2),
-            ),
-          ),
-          child: DropdownButtonFormField<String>(
-            initialValue: safeValue,
-            decoration: InputDecoration(
-              prefixIcon: Icon(icon, color: AppColors.primaryColor),
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: 16.w,
-                vertical: 14.h,
-              ),
-            ),
-            icon: const Icon(Icons.keyboard_arrow_down_rounded),
-            items: items.map((item) {
-              return DropdownMenuItem(
-                value: item,
-                child: Text(
-                  item,
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimaryColor,
-                  ),
-                ),
-              );
-            }).toList(),
-            onChanged: onChanged,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSaveButton() {
-    return Container(
-      width: double.infinity,
-      height: 52.h,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primaryColor, AppColors.greenLight],
-        ),
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryColor.withValues(alpha: 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            context.read<ProfileCubit>().updateProfile(
-              name: _nameController.text,
-              phone: _phoneController.text,
-              address: _addressController.text,
-              qualification: _educationController.text,
-              professionalStatus: _occupationController.text,
-              gender: _selectedGender,
-            );
-          },
-          borderRadius: BorderRadius.circular(14.r),
-          child: Center(
-            child: Text(
-              'حفظ التغييرات',
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
