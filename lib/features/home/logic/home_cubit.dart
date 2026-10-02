@@ -16,7 +16,41 @@ class HomeCubit extends Cubit<HomeState> {
 
   List<AdModel> ads = [];
   List<TrackModel> tracks = [];
+
+  /// Full unfiltered list from the API — kept to allow re-filtering
+  final List<TeacherModelPublic> _allFeaturedTeachersMaster = [];
+
+  /// The currently-visible filtered list (what the UI consumes)
   List<TeacherModelPublic> featuredTeachers = [];
+
+  /// The track the current student is enrolled in.
+  /// When set, only teachers who teach this track are shown.
+  String? _studentTrack;
+
+  /// Called from FollowerCubit listener once followers are loaded.
+  void setStudentTrack(String? trackName) {
+    _studentTrack = trackName;
+    _applyFeaturedTrackFilter();
+  }
+
+  /// Filters _allFeaturedTeachersMaster by _studentTrack and updates [featuredTeachers].
+  void _applyFeaturedTrackFilter() {
+    if (_studentTrack == null || _studentTrack!.isEmpty) {
+      featuredTeachers = List.from(_allFeaturedTeachersMaster);
+    } else {
+      final trackLower = _studentTrack!.toLowerCase();
+      featuredTeachers = _allFeaturedTeachersMaster.where((t) {
+        final teacherTracks = t.applicationData?.tracks ?? [];
+        if (teacherTracks.isEmpty) return false;
+        return teacherTracks.any(
+          (tr) => (tr.name?.toLowerCase() ?? '').contains(trackLower) ||
+                   trackLower.contains(tr.name?.toLowerCase() ?? ''),
+        );
+      }).toList();
+    }
+    if (!isClosed) emit(GetFeaturedTeachersSuccess(featuredTeachers));
+  }
+
   PackageSummary? packageSummary;
   BookingModel? nextSession;
   bool isHomeDataLoaded = false;
@@ -65,7 +99,9 @@ class HomeCubit extends Cubit<HomeState> {
         packageSummary = packagesResult.data.summary;
       }
       if (featuredResult is Success<TeachersResponse>) {
-        featuredTeachers = featuredResult.data.data?.teachers ?? [];
+        _allFeaturedTeachersMaster.clear();
+        _allFeaturedTeachersMaster.addAll(featuredResult.data.data?.teachers ?? []);
+        _applyFeaturedTrackFilter();
       }
       if (bookingsResult is Success<BookingResponse>) {
         final sessions = bookingsResult.data.data?.upcoming ?? [];
@@ -96,8 +132,9 @@ class HomeCubit extends Cubit<HomeState> {
     
     switch (result) {
       case Success(data: final response):
-        featuredTeachers = response.data?.teachers ?? [];
-        emit(GetFeaturedTeachersSuccess(featuredTeachers));
+        _allFeaturedTeachersMaster.clear();
+        _allFeaturedTeachersMaster.addAll(response.data?.teachers ?? []);
+        _applyFeaturedTrackFilter();
       case Failure(error: final error):
         emit(GetFeaturedTeachersFailure(error));
     }

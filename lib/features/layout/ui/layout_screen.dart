@@ -18,11 +18,14 @@ import 'package:wrattel/features/my_sessions/logic/calls_cubit.dart';
 import 'package:wrattel/features/notifications/logic/notifications_cubit.dart';
 import 'package:wrattel/features/notifications/logic/notifications_state.dart';
 import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
+import 'package:wrattel/features/profile/logic/profile_cubit.dart';
+import 'package:wrattel/features/profile/logic/profile_state.dart' hide NotificationsState;
 import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/custom_app_bar.dart';
 import '../../Followers/ui/screens/followers_screen.dart';
 import '../../Followers/logic/follower_cubit.dart';
+import '../../Followers/logic/follower_state.dart';
 import '../../home/ui/home_screen.dart';
 import '../data/nav_item_model.dart';
 import 'widgets/drawer/student_drawer.dart';
@@ -49,6 +52,12 @@ class _LayoutScreenState extends State<LayoutScreen> {
     // Initial data load for specific tabs
     final userId = getIt<UserGlobalCubit>().state.userId;
     getIt<TeacherCubit>().initPusher(userId);
+
+    // Load the student's profile to get their readingTrack and filter teachers.
+    getIt<ProfileCubit>().getProfile();
+
+    // Also pre-load followers for dependents data.
+    getIt<FollowerCubit>().getFollowers();
 
     if (_selectedIndex == 0) {
       getIt<HomeCubit>().initHomeData();
@@ -155,6 +164,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
         BlocProvider.value(value: getIt<CallsCubit>()),
         BlocProvider.value(value: getIt<NotificationsCubit>()),
         BlocProvider.value(value: getIt<FollowerCubit>()),
+        BlocProvider.value(value: getIt<ProfileCubit>()),
       ],
       child: Builder(
         // Added Builder to get context with providers
@@ -319,6 +329,30 @@ class _LayoutScreenState extends State<LayoutScreen> {
                       ),
                     );
                   }
+                },
+              ),
+              BlocListener<ProfileCubit, ProfileState>(
+                listener: (context, state) {
+                  String? studentTrack;
+                  if (state is ProfileSuccess) {
+                    // When the student's profile loads, use their readingTrack
+                    // to filter the teachers list so only teachers who teach
+                    // that track are shown.
+                    studentTrack = state.profile.student.readingTrack;
+                  } else if (state is UpdateProfileSuccess) {
+                    // Re-apply filter if the student updated their reading track.
+                    studentTrack = state.profile.student.readingTrack;
+                  }
+                  if (studentTrack != null || state is ProfileSuccess) {
+                    getIt<TeacherCubit>().setStudentTrack(studentTrack);
+                    getIt<HomeCubit>().setStudentTrack(studentTrack);
+                  }
+                },
+              ),
+              BlocListener<FollowerCubit, FollowerState>(
+                listener: (context, state) {
+                  // Followers data is still loaded for dependent management,
+                  // but no longer used for teacher filtering.
                 },
               ),
             ],

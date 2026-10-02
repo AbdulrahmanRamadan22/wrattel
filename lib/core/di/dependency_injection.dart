@@ -70,7 +70,7 @@ Future<void> setupGetIt() async {
 
   // profile
   getIt.registerLazySingleton<ProfileRepo>(() => ProfileRepo(getIt()));
-  getIt.registerFactory<ProfileCubit>(() => ProfileCubit(getIt()));
+  getIt.registerLazySingleton<ProfileCubit>(() => ProfileCubit(getIt()));
 
   // my balance
   getIt.registerLazySingleton<MyBalanceRepo>(() => MyBalanceRepo(getIt()));

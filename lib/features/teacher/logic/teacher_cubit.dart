@@ -103,6 +103,17 @@ class TeacherCubit extends Cubit<TeacherState> {
   int? currentSpecialtyId;
   double? currentRating;
 
+  /// The track the current student is enrolled in (used to filter teachers).
+  /// When set, only teachers who teach this track will be shown.
+  String? currentStudentTrack;
+
+  /// Call this once after loading the student profile to restrict teacher list
+  /// to only those who specialise in the student's enrolled track.
+  void setStudentTrack(String? trackName) {
+    currentStudentTrack = trackName;
+    _applyLocalFilters();
+  }
+
   Future<void> getTeachers({bool isRefresh = false}) async {
     if (isRefresh || _allTeachersMaster.isEmpty) {
       emit(TeacherLoading());
@@ -186,7 +197,7 @@ class TeacherCubit extends Cubit<TeacherState> {
 
     // 6. Filter by Specialty ID
     if (currentSpecialtyId != null) {
-      filteredList = filteredList.where((t) => 
+      filteredList = filteredList.where((t) =>
         (t.specialties ?? []).any((s) => s.id == currentSpecialtyId)
       ).toList();
     }
@@ -196,9 +207,24 @@ class TeacherCubit extends Cubit<TeacherState> {
       // Assuming rating exists in model, otherwise ignore
     }
 
+    // 8. Filter by Student Track — only show teachers who teach the student's track.
+    // A teacher qualifies if their applicationData.tracks list contains a track
+    // whose name matches (case-insensitive) the student's enrolled track.
+    if (currentStudentTrack != null && currentStudentTrack!.isNotEmpty) {
+      final studentTrackLower = currentStudentTrack!.toLowerCase();
+      filteredList = filteredList.where((t) {
+        final teacherTracks = t.applicationData?.tracks ?? [];
+        if (teacherTracks.isEmpty) return false;
+        return teacherTracks.any(
+          (track) => (track.name?.toLowerCase() ?? '').contains(studentTrackLower) ||
+                     studentTrackLower.contains(track.name?.toLowerCase() ?? ''),
+        );
+      }).toList();
+    }
+
     emit(TeacherSuccess(
       teachers: filteredList,
-      pagination: null, // Pagination is handled locally now
+      pagination: null,
     ));
   }
 
@@ -251,6 +277,7 @@ class TeacherCubit extends Cubit<TeacherState> {
     currentRiwaya = null;
     currentSpecialtyId = null;
     currentRating = null;
+    // Note: we do NOT reset currentStudentTrack here — it is always enforced.
     _applyLocalFilters();
   }
 

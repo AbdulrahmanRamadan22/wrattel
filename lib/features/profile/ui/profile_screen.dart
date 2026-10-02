@@ -25,11 +25,11 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => getIt<ProfileCubit>()
-        ..getProfile()
-        ..getTracks()
-        ..initNotifications(),
+    final profileCubit = getIt<ProfileCubit>()
+      ..getTracks()
+      ..initNotifications();
+    return BlocProvider.value(
+      value: profileCubit,
       child: Scaffold(
         backgroundColor: AppColors.backgroundColor,
         body: BlocConsumer<ProfileCubit, ProfileState>(
