@@ -21,6 +21,7 @@ class AppTextFormField extends StatelessWidget {
   final TextDirection? textDirection;
   final TextEditingController? controller;
   final Function(String?) validator;
+  final Iterable<String>? autofillHints;
   final Function(String?)? onChanged; // ← جديد
   void Function()? onTap;
   int? maxLines;
@@ -42,6 +43,7 @@ class AppTextFormField extends StatelessWidget {
     this.keyboardType,
     this.controller,
     required this.validator,
+    this.autofillHints,
     this.onChanged, // ← جديد
     this.textDirection,
     this.maxLines,
@@ -59,7 +61,7 @@ class AppTextFormField extends StatelessWidget {
       onTap: onTap,
       readOnly: readOnly,
       maxLines: safeMaxLines,
-      autofillHints: const [AutofillHints.email],
+      autofillHints: autofillHints,
       keyboardType: keyboardType,
       controller: controller,
       textDirection: textDirection,

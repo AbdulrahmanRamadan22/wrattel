@@ -140,7 +140,7 @@ class TeacherCubit extends Cubit<TeacherState> {
     }
   }
 
-  Future<void> getTrackTeachers(int trackId) async {
+  Future<void> getTrackTeachers(int trackId, {String? trackName}) async {
     emit(TeacherLoading());
     final result = await _teacherRepo.getTrackTeachers(trackId);
 
@@ -148,7 +148,21 @@ class TeacherCubit extends Cubit<TeacherState> {
       case Success(data: final response):
         isLoaded = true;
         _allTeachersMaster.clear();
-        _allTeachersMaster.addAll(response.data?.teachers ?? []);
+        
+        final rawTeachers = response.data?.teachers ?? [];
+        final filteredTeachers = rawTeachers.where((t) {
+          final teacherSpecialties = t.specialties ?? [];
+          if (teacherSpecialties.isEmpty) return false;
+          return teacherSpecialties.any((specialty) {
+            bool idMatch = specialty.id == trackId;
+            bool nameMatch = trackName != null && 
+                (specialty.name?.toLowerCase().contains(trackName.toLowerCase()) == true ||
+                 trackName.toLowerCase().contains(specialty.name?.toLowerCase() ?? ''));
+            return idMatch || nameMatch;
+          });
+        }).toList();
+
+        _allTeachersMaster.addAll(filteredTeachers);
         emit(TeacherSuccess(
           teachers: _allTeachersMaster,
           pagination: response.data?.pagination,
@@ -208,16 +222,16 @@ class TeacherCubit extends Cubit<TeacherState> {
     }
 
     // 8. Filter by Student Track — only show teachers who teach the student's track.
-    // A teacher qualifies if their applicationData.tracks list contains a track
+    // A teacher qualifies if their specialties list contains a track
     // whose name matches (case-insensitive) the student's enrolled track.
     if (currentStudentTrack != null && currentStudentTrack!.isNotEmpty) {
       final studentTrackLower = currentStudentTrack!.toLowerCase();
       filteredList = filteredList.where((t) {
-        final teacherTracks = t.applicationData?.tracks ?? [];
-        if (teacherTracks.isEmpty) return false;
-        return teacherTracks.any(
-          (track) => (track.name?.toLowerCase() ?? '').contains(studentTrackLower) ||
-                     studentTrackLower.contains(track.name?.toLowerCase() ?? ''),
+        final teacherSpecialties = t.specialties ?? [];
+        if (teacherSpecialties.isEmpty) return false;
+        return teacherSpecialties.any(
+          (specialty) => (specialty.name?.toLowerCase() ?? '').contains(studentTrackLower) ||
+                     studentTrackLower.contains(specialty.name?.toLowerCase() ?? ''),
         );
       }).toList();
     }

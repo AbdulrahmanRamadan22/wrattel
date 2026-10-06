@@ -262,7 +262,7 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       final trackName = args['trackName'] as String;
       return MaterialPageRoute(
         builder: (_) => BlocProvider.value(
-          value: getIt<TeacherCubit>()..getTrackTeachers(trackId),
+          value: getIt<TeacherCubit>()..getTrackTeachers(trackId, trackName: trackName),
           child: TrackTeachersScreen(trackName: trackName),
         ),
       );

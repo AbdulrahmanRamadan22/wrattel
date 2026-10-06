@@ -40,11 +40,11 @@ class HomeCubit extends Cubit<HomeState> {
     } else {
       final trackLower = _studentTrack!.toLowerCase();
       featuredTeachers = _allFeaturedTeachersMaster.where((t) {
-        final teacherTracks = t.applicationData?.tracks ?? [];
-        if (teacherTracks.isEmpty) return false;
-        return teacherTracks.any(
-          (tr) => (tr.name?.toLowerCase() ?? '').contains(trackLower) ||
-                   trackLower.contains(tr.name?.toLowerCase() ?? ''),
+        final teacherSpecialties = t.specialties ?? [];
+        if (teacherSpecialties.isEmpty) return false;
+        return teacherSpecialties.any(
+          (specialty) => (specialty.name?.toLowerCase() ?? '').contains(trackLower) ||
+                   trackLower.contains(specialty.name?.toLowerCase() ?? ''),
         );
       }).toList();
     }
