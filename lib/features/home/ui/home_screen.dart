@@ -189,15 +189,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const EducationalTracksList(),
-              SectionHeader(
-                title: 'المعلمون المتميزون',
-                actionText: 'عرض الكل',
-                onActionTap: () => Navigator.pushNamed(
-                  context,
-                  RoutesName.featuredTeachersScreen,
+              if (_homeCubit.featuredTeachers.isNotEmpty) ...[
+                SectionHeader(
+                  title: 'المعلمون المتميزون',
+                  actionText: 'عرض الكل',
+                  onActionTap: () => Navigator.pushNamed(
+                    context,
+                    RoutesName.featuredTeachersScreen,
+                  ),
                 ),
-              ),
-              EliteTeachersList(teachers: _homeCubit.featuredTeachers),
+                EliteTeachersList(teachers: _homeCubit.featuredTeachers),
+              ],
               SizedBox(height: 24.h),
             ],
           ),
