@@ -351,8 +351,11 @@ class _LayoutScreenState extends State<LayoutScreen> {
               ),
               BlocListener<FollowerCubit, FollowerState>(
                 listener: (context, state) {
-                  // Followers data is still loaded for dependent management,
-                  // but no longer used for teacher filtering.
+                  if (state is AddFollowerSuccess ||
+                      state is DeleteFollowerSuccess) {
+                    // After adding or deleting a follower, refresh the list
+                    getIt<FollowerCubit>().getFollowers(isRefresh: true);
+                  }
                 },
               ),
             ],

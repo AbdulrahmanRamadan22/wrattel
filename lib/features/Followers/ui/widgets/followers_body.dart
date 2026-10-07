@@ -100,8 +100,14 @@ class FollowersBody extends StatelessWidget {
                 current is FollowerInitial ||
                 current is GetFollowersLoading ||
                 current is GetFollowersSuccess ||
-                current is GetFollowersFailure,
+                current is GetFollowersFailure ||
+                current is AddFollowerSuccess ||
+                current is DeleteFollowerSuccess,
             builder: (context, state) {
+              // Show loading while refresh is triggered after add/delete
+              if (state is AddFollowerSuccess || state is DeleteFollowerSuccess) {
+                return const Center(child: CircularProgressIndicator());
+              }
               if (state is FollowerInitial) {
                 final cubit = context.read<FollowerCubit>();
                 if (!cubit.isLoaded) {

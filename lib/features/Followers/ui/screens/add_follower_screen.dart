@@ -27,8 +27,8 @@ class AddFollowerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => getIt<FollowerCubit>(),
+    return BlocProvider.value(
+      value: getIt<FollowerCubit>(),
       child: _AddFollowerView(email: email),
     );
   }
@@ -147,7 +147,11 @@ class _AddFollowerViewState extends State<_AddFollowerView> {
               backgroundColor: Colors.green,
             ),
           );
-          Navigator.of(context).popUntil((route) => route.settings.name == RoutesName.followersScreen);
+          // Stack: LayoutScreen → confirmEmail → addFollower
+          // (checkOtp used pushReplacementNamed, so it's not in the stack)
+          final nav = Navigator.of(context);
+          nav.pop(); // pop addFollower
+          nav.pop(); // pop confirmEmail → back to LayoutScreen (FollowersScreen tab)
         } else if (state is AddFollowerFailure) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

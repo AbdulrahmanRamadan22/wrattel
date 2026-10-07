@@ -20,6 +20,7 @@ class FollowerCubit extends Cubit<FollowerState> {
     if (isClosed) return;
     switch (result) {
       case Success():
+        isLoaded = false; // force FollowersScreen to refresh the list
         emit(AddFollowerSuccess(result.data));
       case Failure():
         emit(AddFollowerFailure(result.error));

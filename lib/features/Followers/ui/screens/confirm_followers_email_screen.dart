@@ -15,8 +15,8 @@ class ConfirmFollowersEmailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => getIt<FollowerCubit>(),
+    return BlocProvider.value(
+      value: getIt<FollowerCubit>(),
       child: const _ConfirmFollowersEmailView(),
     );
   }
