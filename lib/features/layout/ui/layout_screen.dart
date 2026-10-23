@@ -117,6 +117,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
     // Lazy load data for the selected tab
     if (index == 0) {
       final homeCubit = getIt<HomeCubit>();
+      homeCubit.getNextSession();
       if (!homeCubit.isHomeDataLoaded) {
         homeCubit.initHomeData();
       }

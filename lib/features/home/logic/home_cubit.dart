@@ -86,7 +86,7 @@ class HomeCubit extends Cubit<HomeState> {
       final secondaryResults = await Future.wait([
         _homeRepo.getUserPackages(1, 5),
         _homeRepo.getFeaturedTeachers(),
-        _homeRepo.getMyBookings(1, 1),
+        _homeRepo.getMyBookings(1, 15),
       ]);
 
       if (isClosed) return;
@@ -104,12 +104,7 @@ class HomeCubit extends Cubit<HomeState> {
         _applyFeaturedTrackFilter();
       }
       if (bookingsResult is Success<BookingResponse>) {
-        final sessions = bookingsResult.data.data?.upcoming ?? [];
-        if (sessions.isNotEmpty) {
-          nextSession = sessions.first;
-        } else {
-          nextSession = null;
-        }
+        _processNextSession(bookingsResult.data.data?.upcoming ?? []);
       }
 
       isHomeDataLoaded = true;
@@ -252,6 +247,54 @@ class HomeCubit extends Cubit<HomeState> {
         about: t.about,
       );
       emit(GetFeaturedTeachersSuccess(List.from(featuredTeachers)));
+    }
+  }
+
+  Future<void> getNextSession() async {
+    final result = await _homeRepo.getMyBookings(1, 15);
+    if (isClosed) return;
+
+    if (result is Success<BookingResponse>) {
+      _processNextSession(result.data.data?.upcoming ?? []);
+      if (!isClosed) emit(GetNextSessionSuccess(nextSession));
+    }
+  }
+
+  void _processNextSession(List<BookingModel> upcoming) {
+    if (upcoming.isEmpty) {
+      nextSession = null;
+      return;
+    }
+
+    final validSessions = List<BookingModel>.from(upcoming);
+    // Sort upcoming: Closest first (Ascending)
+    validSessions.sort((a, b) {
+      final timeA = _parseDateTime(a);
+      final timeB = _parseDateTime(b);
+      if (timeA == null) return 1;
+      if (timeB == null) return -1;
+      return timeA.compareTo(timeB);
+    });
+
+    // Prefer future or ongoing sessions (session end usually 60 mins after start)
+    final now = DateTime.now();
+    final futureSessions = validSessions.where((s) {
+      final dt = _parseDateTime(s);
+      if (dt == null) return true;
+      return dt.add(const Duration(minutes: 60)).isAfter(now);
+    }).toList();
+
+    nextSession = futureSessions.isNotEmpty ? futureSessions.first : validSessions.first;
+  }
+
+  DateTime? _parseDateTime(BookingModel session) {
+    final date = session.slotDetails?.date;
+    final time = session.slotDetails?.startTime;
+    if (date == null || time == null) return null;
+    try {
+      return DateTime.parse('$date $time');
+    } catch (_) {
+      return null;
     }
   }
 }
