@@ -36,4 +36,25 @@ class NotificationsRepo {
       return Failure(ApiErrorHandler.handle(error));
     }
   }
+
+  Future<ApiResult<DeleteNotificationResponse>> deleteNotification(
+      String notificationId) async {
+    try {
+      final response = await _apiServices.deleteNotification({
+        'notification_id': notificationId,
+      });
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<DeleteNotificationResponse>> deleteAllNotifications() async {
+    try {
+      final response = await _apiServices.deleteAllNotifications();
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
 }

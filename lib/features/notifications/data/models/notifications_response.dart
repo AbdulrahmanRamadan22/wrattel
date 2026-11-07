@@ -93,3 +93,31 @@ class MarkAsReadData {
   factory MarkAsReadData.fromJson(Map<String, dynamic> json) =>
       _$MarkAsReadDataFromJson(json);
 }
+
+class DeleteNotificationResponse {
+  final bool? status;
+  final String? message;
+  final DeleteNotificationData? data;
+
+  DeleteNotificationResponse({this.status, this.message, this.data});
+
+  factory DeleteNotificationResponse.fromJson(Map<String, dynamic> json) =>
+      DeleteNotificationResponse(
+        status: json['status'] as bool?,
+        message: json['message'] as String?,
+        data: json['data'] != null && json['data'] is Map<String, dynamic>
+            ? DeleteNotificationData.fromJson(json['data'] as Map<String, dynamic>)
+            : null,
+      );
+}
+
+class DeleteNotificationData {
+  final int? unreadCount;
+
+  DeleteNotificationData({this.unreadCount});
+
+  factory DeleteNotificationData.fromJson(Map<String, dynamic> json) =>
+      DeleteNotificationData(
+        unreadCount: json['unread_count'] as int?,
+      );
+}

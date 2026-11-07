@@ -58,4 +58,6 @@ class ApiConstant {
   static const String calls = 'student/calls';
   static const String notifications = 'notifications';
   static const String markAsRead = 'notifications/mark-as-read';
+  static const String deleteNotification = 'notifications/delete';
+  static const String deleteAllNotifications = 'notifications/delete-all';
 }

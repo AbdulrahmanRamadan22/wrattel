@@ -137,46 +137,104 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ),
         actions: [
           BlocBuilder<NotificationsCubit, NotificationsState>(
-            builder:
-                context.read<NotificationsCubit>().state is NotificationsSuccess
-                ? (context, state) {
-                    final unreadCount =
-                        (state as NotificationsSuccess).unreadCount;
-                    if (unreadCount == 0) return const SizedBox.shrink();
+            builder: (context, state) {
+              if (state is! NotificationsSuccess ||
+                  state.notifications.isEmpty) {
+                return SizedBox(width: 70.w);
+              }
+              final unreadCount = state.unreadCount;
 
-                    return Center(
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 16.w),
-                        child: TextButton(
-                          onPressed: () => context
-                              .read<NotificationsCubit>()
-                              .markAllAsRead(),
-                          style: TextButton.styleFrom(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 14.w,
-                              vertical: 8.h,
-                            ),
-                            backgroundColor: AppColors.primaryColor.withValues(
-                              alpha: 0.08,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12.r),
+              return Center(
+                child: Padding(
+                  padding: EdgeInsets.only(left: 16.w),
+                  child: Container(
+                    width: 42.w,
+                    height: 42.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14.r),
+                      border: Border.all(
+                        color: AppColors.borderColor.withValues(alpha: 0.5),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: PopupMenuButton<String>(
+                      icon: Icon(
+                        Icons.more_vert_rounded,
+                        color: AppColors.textPrimaryColor,
+                        size: 20.sp,
+                      ),
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16.r),
+                      ),
+                      color: Colors.white,
+                      elevation: 8,
+                      onSelected: (value) {
+                        if (value == 'mark_read') {
+                          context.read<NotificationsCubit>().markAllAsRead();
+                        } else if (value == 'delete_all') {
+                          _showDeleteAllConfirmation(context);
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        if (unreadCount > 0)
+                          PopupMenuItem(
+                            value: 'mark_read',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.done_all_rounded,
+                                  color: AppColors.primaryColor,
+                                  size: 18.sp,
+                                ),
+                                SizedBox(width: 10.w),
+                                Text(
+                                  'تحديد الكل كمقروء',
+                                  style: TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13.sp,
+                                    color: AppColors.textPrimaryColor,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          child: Text(
-                            'تحديد كـل المقروء',
-                            style: TextStyle(
-                              color: AppColors.primaryColor,
-                              fontSize: 11.sp,
-                              fontWeight: FontWeight.w900,
-                              fontFamily: 'Cairo',
-                            ),
+                        PopupMenuItem(
+                          value: 'delete_all',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.delete_sweep_rounded,
+                                color: AppColors.errorColor,
+                                size: 18.sp,
+                              ),
+                              SizedBox(width: 10.w),
+                              Text(
+                                'حذف جميع الإشعارات',
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.sp,
+                                  color: AppColors.errorColor,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    );
-                  }
-                : (context, state) => const SizedBox.shrink(),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -212,6 +270,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
           final groupedNotifications = _groupNotifications(notifications);
           final groupKeys = groupedNotifications.keys.toList();
+          final bool showHeader =
+              state is NotificationsSuccess && state.notifications.isNotEmpty;
+          final int headerCount = showHeader ? 1 : 0;
 
           return Skeletonizer(
             enabled: isLoading,
@@ -229,9 +290,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   bottom: 60.h,
                 ),
                 itemCount:
+                    headerCount +
                     groupKeys.length +
                     (state is NotificationsSuccess && state.hasMore ? 1 : 0),
-                itemBuilder: (context, groupIndex) {
+                itemBuilder: (context, index) {
+                  if (showHeader && index == 0) {
+                    final unreadCount = state.unreadCount;
+                    return _buildHeaderActionBar(unreadCount);
+                  }
+
+                  final groupIndex = index - headerCount;
+
                   if (groupIndex >= groupKeys.length) {
                     return Padding(
                       padding: EdgeInsets.symmetric(vertical: 30.h),
@@ -285,7 +354,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ),
                       ),
                       ...groupItems.map(
-                        (notification) => _buildNotificationCard(notification),
+                        (notification) => _buildNotificationCard(
+                          notification,
+                          isSkeleton: isLoading,
+                        ),
                       ),
                     ],
                   );
@@ -298,11 +370,144 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  Widget _buildNotificationCard(NotificationModel notification) {
+  Widget _buildHeaderActionBar(int unreadCount) {
+    return Container(
+      margin: EdgeInsets.only(top: 6.h, bottom: 8.h),
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 9.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(
+          color: AppColors.borderColor.withValues(alpha: 0.5),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 8.w,
+                height: 8.w,
+                decoration: BoxDecoration(
+                  color: unreadCount > 0
+                      ? AppColors.primaryColor
+                      : Colors.grey.shade400,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Text(
+                unreadCount > 0
+                    ? '$unreadCount إشعار غير مقروء'
+                    : 'كل الإشعارات مقروءة',
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w700,
+                  color: unreadCount > 0
+                      ? AppColors.primaryColor
+                      : AppColors.textSecondaryColor,
+                  fontFamily: 'Cairo',
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              if (unreadCount > 0) ...[
+                InkWell(
+                  onTap: () =>
+                      context.read<NotificationsCubit>().markAllAsRead(),
+                  borderRadius: BorderRadius.circular(8.r),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 9.w,
+                      vertical: 5.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryColor.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.done_all_rounded,
+                          size: 14.sp,
+                          color: AppColors.primaryColor,
+                        ),
+                        SizedBox(width: 4.w),
+                        Text(
+                          'تحديد كمقروء',
+                          style: TextStyle(
+                            fontSize: 10.5.sp,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primaryColor,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+              ],
+              InkWell(
+                onTap: () => _showDeleteAllConfirmation(context),
+                borderRadius: BorderRadius.circular(8.r),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 9.w,
+                    vertical: 5.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.errorColor.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.delete_sweep_rounded,
+                        size: 14.sp,
+                        color: AppColors.errorColor,
+                      ),
+                      SizedBox(width: 4.w),
+                      Text(
+                        'حذف الكل',
+                        style: TextStyle(
+                          fontSize: 10.5.sp,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.errorColor,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNotificationCard(
+    NotificationModel notification, {
+    bool isSkeleton = false,
+  }) {
     final bool isRead = notification.isRead ?? false;
     final color = _getNotificationColor(notification.type);
 
-    return Container(
+    final cardContent = Container(
       margin: EdgeInsets.only(bottom: 18.h),
       decoration: BoxDecoration(
         color: isRead ? Colors.white : const Color(0xFFF3FAF8),
@@ -370,7 +575,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
                             child: Text(
@@ -389,18 +594,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ),
                           if (!isRead)
                             Container(
-                              width: 10.w,
-                              height: 10.w,
+                              width: 8.w,
+                              height: 8.w,
+                              margin: EdgeInsetsDirectional.only(start: 8.w),
                               decoration: BoxDecoration(
-                                gradient: RadialGradient(
-                                  colors: [color, color.withValues(alpha: 0.5)],
-                                ),
+                                color: color,
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
-                                    color: color.withValues(alpha: 0.4),
-                                    blurRadius: 8,
-                                    spreadRadius: 2,
+                                    color: color.withValues(alpha: 0.45),
+                                    blurRadius: 6,
+                                    spreadRadius: 1,
                                   ),
                                 ],
                               ),
@@ -422,33 +626,109 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               : FontWeight.w600,
                         ),
                       ),
-                      SizedBox(height: 16.h),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
-                        child: Row(
-                          children: [
-                            _buildTimeTag(
-                              Icons.calendar_today_rounded,
-                              notification.date ?? '',
-                            ),
-                            SizedBox(width: 10.w),
-                            _buildTimeTag(
-                              Icons.access_time_filled_rounded,
-                              notification.time ?? '',
-                            ),
-                            SizedBox(width: 20.w),
-                            Text(
-                              notification.createdAt ?? '',
-                              style: TextStyle(
-                                fontSize: 10.sp,
-                                color: color.withValues(alpha: 0.7),
-                                fontWeight: FontWeight.w900,
-                                fontFamily: 'Cairo',
+                      SizedBox(height: 14.h),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _buildTimeTag(
+                                    Icons.calendar_today_rounded,
+                                    notification.date ?? '',
+                                  ),
+                                  SizedBox(width: 8.w),
+                                  _buildTimeTag(
+                                    Icons.access_time_filled_rounded,
+                                    notification.time ?? '',
+                                  ),
+                                  if (notification.createdAt != null &&
+                                      notification.createdAt!.isNotEmpty) ...[
+                                    SizedBox(width: 10.w),
+                                    Text(
+                                      notification.createdAt!,
+                                      style: TextStyle(
+                                        fontSize: 10.sp,
+                                        color: color.withValues(alpha: 0.8),
+                                        fontWeight: FontWeight.w900,
+                                        fontFamily: 'Cairo',
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                          if (!isSkeleton && notification.id != null)
+                            Padding(
+                              padding: EdgeInsetsDirectional.only(start: 8.w),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: () async {
+                                    final confirmed =
+                                        await _showDeleteSingleConfirmation(
+                                      context,
+                                      notification,
+                                    );
+                                    if (confirmed == true) {
+                                      _handleDeleteNotification(notification);
+                                    }
+                                  },
+                                  borderRadius: BorderRadius.circular(8.r),
+                                  splashColor: AppColors.errorColor.withValues(
+                                    alpha: 0.15,
+                                  ),
+                                  highlightColor: AppColors.errorColor.withValues(
+                                    alpha: 0.08,
+                                  ),
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 8.w,
+                                      vertical: 4.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.errorColor.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8.r),
+                                      border: Border.all(
+                                        color: AppColors.errorColor.withValues(
+                                          alpha: 0.2,
+                                        ),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.delete_outline_rounded,
+                                          color: AppColors.errorColor,
+                                          size: 14.sp,
+                                        ),
+                                        SizedBox(width: 4.w),
+                                        Text(
+                                          'حذف',
+                                          style: TextStyle(
+                                            color: AppColors.errorColor,
+                                            fontSize: 10.5.sp,
+                                            fontWeight: FontWeight.w800,
+                                            fontFamily: 'Cairo',
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ),
@@ -458,6 +738,415 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
         ),
       ),
+    );
+
+    if (isSkeleton || notification.id == null) {
+      return cardContent;
+    }
+
+    return Dismissible(
+      key: ValueKey('notification_${notification.id}'),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (direction) async {
+        final confirmed =
+            await _showDeleteSingleConfirmation(context, notification);
+        return confirmed == true;
+      },
+      onDismissed: (direction) {
+        _handleDeleteNotification(notification);
+      },
+      background: Container(
+        margin: EdgeInsets.only(bottom: 18.h),
+        padding: EdgeInsets.symmetric(horizontal: 24.w),
+        decoration: BoxDecoration(
+          color: AppColors.errorColor.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(22.r),
+          border: Border.all(
+            color: AppColors.errorColor.withValues(alpha: 0.25),
+            width: 1.5,
+          ),
+        ),
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: EdgeInsets.all(8.r),
+              decoration: BoxDecoration(
+                color: AppColors.errorColor.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.delete_outline_rounded,
+                color: AppColors.errorColor,
+                size: 22.sp,
+              ),
+            ),
+            SizedBox(width: 8.w),
+            Text(
+              'حذف',
+              style: TextStyle(
+                color: AppColors.errorColor,
+                fontSize: 13.5.sp,
+                fontWeight: FontWeight.w900,
+                fontFamily: 'Cairo',
+              ),
+            ),
+          ],
+        ),
+      ),
+      child: cardContent,
+    );
+  }
+
+  Future<void> _handleDeleteNotification(NotificationModel notification) async {
+    if (notification.id == null) return;
+    final result = await context
+        .read<NotificationsCubit>()
+        .deleteNotification(notification.id!);
+    if (mounted) {
+      _showCustomSnackBar(
+        context,
+        message: result.message,
+        isSuccess: result.success,
+      );
+    }
+  }
+
+  void _showCustomSnackBar(
+    BuildContext context, {
+    required String message,
+    bool isSuccess = true,
+  }) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        elevation: 8,
+        margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+        backgroundColor:
+            isSuccess ? const Color(0xFF0F172A) : AppColors.errorColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+          side: BorderSide(
+            color: isSuccess
+                ? AppColors.primaryColor.withValues(alpha: 0.3)
+                : Colors.white.withValues(alpha: 0.2),
+            width: 1,
+          ),
+        ),
+        content: Row(
+          children: [
+            Container(
+              padding: EdgeInsets.all(6.r),
+              decoration: BoxDecoration(
+                color: isSuccess
+                    ? AppColors.primaryColor.withValues(alpha: 0.2)
+                    : Colors.white.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                isSuccess
+                    ? Icons.check_circle_rounded
+                    : Icons.error_outline_rounded,
+                color: isSuccess ? AppColors.primaryColor : Colors.white,
+                size: 20.sp,
+              ),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13.5.sp,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Cairo',
+                ),
+              ),
+            ),
+          ],
+        ),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  Future<bool?> _showDeleteSingleConfirmation(
+    BuildContext context,
+    NotificationModel notification,
+  ) {
+    return showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return Container(
+          padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 28.h),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.1),
+                blurRadius: 30,
+                offset: const Offset(0, -10),
+              ),
+            ],
+          ),
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 44.w,
+                  height: 4.5.h,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                ),
+                SizedBox(height: 20.h),
+                Container(
+                  width: 64.w,
+                  height: 64.w,
+                  decoration: BoxDecoration(
+                    color: AppColors.errorColor.withValues(alpha: 0.08),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.errorColor.withValues(alpha: 0.15),
+                      width: 2,
+                    ),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.delete_outline_rounded,
+                      color: AppColors.errorColor,
+                      size: 30.sp,
+                    ),
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                Text(
+                  'حذف الإشعار',
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.textPrimaryColor,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                Text(
+                  'هل أنت متأكد من رغبتك في حذف هذا الإشعار نهائياً؟',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    color: AppColors.textSecondaryColor,
+                    fontFamily: 'Cairo',
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                SizedBox(height: 24.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(sheetContext, false),
+                        style: OutlinedButton.styleFrom(
+                          padding: EdgeInsets.symmetric(vertical: 14.h),
+                          side: BorderSide(
+                            color: AppColors.borderColor.withValues(alpha: 0.8),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16.r),
+                          ),
+                        ),
+                        child: Text(
+                          'إلغاء',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textSecondaryColor,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 14.w),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(sheetContext, true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.errorColor,
+                          padding: EdgeInsets.symmetric(vertical: 14.h),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16.r),
+                          ),
+                        ),
+                        child: Text(
+                          'حذف',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showDeleteAllConfirmation(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return Container(
+          padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 28.h),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.1),
+                blurRadius: 30,
+                offset: const Offset(0, -10),
+              ),
+            ],
+          ),
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 44.w,
+                  height: 4.5.h,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                ),
+                SizedBox(height: 24.h),
+                Container(
+                  width: 72.w,
+                  height: 72.w,
+                  decoration: BoxDecoration(
+                    color: AppColors.errorColor.withValues(alpha: 0.08),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.errorColor.withValues(alpha: 0.15),
+                      width: 2,
+                    ),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.delete_sweep_rounded,
+                      color: AppColors.errorColor,
+                      size: 34.sp,
+                    ),
+                  ),
+                ),
+                SizedBox(height: 18.h),
+                Text(
+                  'حذف جميع الإشعارات',
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.textPrimaryColor,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+                SizedBox(height: 10.h),
+                Text(
+                  'هل أنت متأكد من رغبتك في حذف كافة الإشعارات؟ لا يمكن التراجع عن هذه العملية بعد تأكيدها.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    color: AppColors.textSecondaryColor,
+                    fontFamily: 'Cairo',
+                    height: 1.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                SizedBox(height: 26.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        style: OutlinedButton.styleFrom(
+                          padding: EdgeInsets.symmetric(vertical: 14.h),
+                          side: BorderSide(
+                            color: AppColors.borderColor.withValues(alpha: 0.8),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16.r),
+                          ),
+                        ),
+                        child: Text(
+                          'إلغاء',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textSecondaryColor,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 14.w),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          Navigator.pop(sheetContext);
+                          final result = await context
+                              .read<NotificationsCubit>()
+                              .deleteAllNotifications();
+                          if (context.mounted) {
+                            _showCustomSnackBar(
+                              context,
+                              message: result.message,
+                              isSuccess: result.success,
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.errorColor,
+                          padding: EdgeInsets.symmetric(vertical: 14.h),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16.r),
+                          ),
+                        ),
+                        child: Text(
+                          'تأكيد الحذف',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

@@ -309,4 +309,12 @@ abstract class ApiServices {
 
   @POST('${ApiConstant.notifications}/mark-all-as-read')
   Future<MarkAsReadResponse> markAllAsRead();
+
+  @POST(ApiConstant.deleteNotification)
+  Future<DeleteNotificationResponse> deleteNotification(
+    @Body() Map<String, dynamic> body,
+  );
+
+  @POST(ApiConstant.deleteAllNotifications)
+  Future<DeleteNotificationResponse> deleteAllNotifications();
 }
