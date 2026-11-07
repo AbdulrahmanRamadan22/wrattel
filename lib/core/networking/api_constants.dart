@@ -58,6 +58,14 @@ class ApiConstant {
   static const String calls = 'student/calls';
   static const String notifications = 'notifications';
   static const String markAsRead = 'notifications/mark-as-read';
+
+  // ── Followers ──────────────────────────────────────────────────────────────
+  static const String addFollower = 'student/dependents';
+  static const String getFollowers = 'student/dependents';
+  static const String updateFollower = 'student/dependents/{id}';
+  static const String deleteFollower = 'student/dependents/{id}';
+  static const String sendFollowerOtp = 'student/dependents/send-otp';
+  static const String checkFollowerOtp = 'student/dependents/check-otp';
   static const String deleteNotification = 'notifications/delete';
   static const String deleteAllNotifications = 'notifications/delete-all';
 }

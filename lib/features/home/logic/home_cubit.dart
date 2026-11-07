@@ -16,7 +16,41 @@ class HomeCubit extends Cubit<HomeState> {
 
   List<AdModel> ads = [];
   List<TrackModel> tracks = [];
+
+  /// Full unfiltered list from the API — kept to allow re-filtering
+  final List<TeacherModelPublic> _allFeaturedTeachersMaster = [];
+
+  /// The currently-visible filtered list (what the UI consumes)
   List<TeacherModelPublic> featuredTeachers = [];
+
+  /// The track the current student is enrolled in.
+  /// When set, only teachers who teach this track are shown.
+  String? _studentTrack;
+
+  /// Called from FollowerCubit listener once followers are loaded.
+  void setStudentTrack(String? trackName) {
+    _studentTrack = trackName;
+    _applyFeaturedTrackFilter();
+  }
+
+  /// Filters _allFeaturedTeachersMaster by _studentTrack and updates [featuredTeachers].
+  void _applyFeaturedTrackFilter() {
+    if (_studentTrack == null || _studentTrack!.isEmpty) {
+      featuredTeachers = List.from(_allFeaturedTeachersMaster);
+    } else {
+      final trackLower = _studentTrack!.toLowerCase();
+      featuredTeachers = _allFeaturedTeachersMaster.where((t) {
+        final teacherSpecialties = t.specialties ?? [];
+        if (teacherSpecialties.isEmpty) return false;
+        return teacherSpecialties.any(
+          (specialty) => (specialty.name?.toLowerCase() ?? '').contains(trackLower) ||
+                   trackLower.contains(specialty.name?.toLowerCase() ?? ''),
+        );
+      }).toList();
+    }
+    if (!isClosed) emit(GetFeaturedTeachersSuccess(featuredTeachers));
+  }
+
   PackageSummary? packageSummary;
   BookingModel? nextSession;
   bool isHomeDataLoaded = false;
@@ -52,7 +86,7 @@ class HomeCubit extends Cubit<HomeState> {
       final secondaryResults = await Future.wait([
         _homeRepo.getUserPackages(1, 5),
         _homeRepo.getFeaturedTeachers(),
-        _homeRepo.getMyBookings(1, 1),
+        _homeRepo.getMyBookings(1, 15),
       ]);
 
       if (isClosed) return;
@@ -65,15 +99,12 @@ class HomeCubit extends Cubit<HomeState> {
         packageSummary = packagesResult.data.summary;
       }
       if (featuredResult is Success<TeachersResponse>) {
-        featuredTeachers = featuredResult.data.data?.teachers ?? [];
+        _allFeaturedTeachersMaster.clear();
+        _allFeaturedTeachersMaster.addAll(featuredResult.data.data?.teachers ?? []);
+        _applyFeaturedTrackFilter();
       }
       if (bookingsResult is Success<BookingResponse>) {
-        final sessions = bookingsResult.data.data?.upcoming ?? [];
-        if (sessions.isNotEmpty) {
-          nextSession = sessions.first;
-        } else {
-          nextSession = null;
-        }
+        _processNextSession(bookingsResult.data.data?.upcoming ?? []);
       }
 
       isHomeDataLoaded = true;
@@ -96,8 +127,9 @@ class HomeCubit extends Cubit<HomeState> {
     
     switch (result) {
       case Success(data: final response):
-        featuredTeachers = response.data?.teachers ?? [];
-        emit(GetFeaturedTeachersSuccess(featuredTeachers));
+        _allFeaturedTeachersMaster.clear();
+        _allFeaturedTeachersMaster.addAll(response.data?.teachers ?? []);
+        _applyFeaturedTrackFilter();
       case Failure(error: final error):
         emit(GetFeaturedTeachersFailure(error));
     }
@@ -215,6 +247,54 @@ class HomeCubit extends Cubit<HomeState> {
         about: t.about,
       );
       emit(GetFeaturedTeachersSuccess(List.from(featuredTeachers)));
+    }
+  }
+
+  Future<void> getNextSession() async {
+    final result = await _homeRepo.getMyBookings(1, 15);
+    if (isClosed) return;
+
+    if (result is Success<BookingResponse>) {
+      _processNextSession(result.data.data?.upcoming ?? []);
+      if (!isClosed) emit(GetNextSessionSuccess(nextSession));
+    }
+  }
+
+  void _processNextSession(List<BookingModel> upcoming) {
+    if (upcoming.isEmpty) {
+      nextSession = null;
+      return;
+    }
+
+    final validSessions = List<BookingModel>.from(upcoming);
+    // Sort upcoming: Closest first (Ascending)
+    validSessions.sort((a, b) {
+      final timeA = _parseDateTime(a);
+      final timeB = _parseDateTime(b);
+      if (timeA == null) return 1;
+      if (timeB == null) return -1;
+      return timeA.compareTo(timeB);
+    });
+
+    // Prefer future or ongoing sessions (session end usually 60 mins after start)
+    final now = DateTime.now();
+    final futureSessions = validSessions.where((s) {
+      final dt = _parseDateTime(s);
+      if (dt == null) return true;
+      return dt.add(const Duration(minutes: 60)).isAfter(now);
+    }).toList();
+
+    nextSession = futureSessions.isNotEmpty ? futureSessions.first : validSessions.first;
+  }
+
+  DateTime? _parseDateTime(BookingModel session) {
+    final date = session.slotDetails?.date;
+    final time = session.slotDetails?.startTime;
+    if (date == null || time == null) return null;
+    try {
+      return DateTime.parse('$date $time');
+    } catch (_) {
+      return null;
     }
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wrattel/core/di/dependency_injection.dart';
 import 'package:wrattel/core/networking/api_result.dart';
 import 'package:wrattel/features/booking/data/models/booking_response.dart';
+import 'package:wrattel/features/home/logic/home_cubit.dart';
 import '../data/repo/booking_repo.dart';
 import 'booking_state.dart';
 
@@ -97,6 +99,7 @@ class BookingCubit extends Cubit<BookingState> {
         emit(BookSlotSuccess(data));
         // Refresh the bookings list after a successful booking
         await getBookings(isRefresh: true);
+        getIt<HomeCubit>().getNextSession();
       case Failure(:final error):
         emit(BookingError(error));
     }
@@ -149,6 +152,7 @@ class BookingCubit extends Cubit<BookingState> {
         emit(CancelBookingSuccess(data));
         // Refresh the bookings list after a successful cancellation
         await getBookings(isRefresh: true);
+        getIt<HomeCubit>().getNextSession();
       case Failure(:final error):
         emit(BookingError(error));
     }

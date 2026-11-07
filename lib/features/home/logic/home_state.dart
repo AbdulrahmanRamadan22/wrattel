@@ -1,5 +1,6 @@
 import 'package:wrattel/features/packages/data/models/user_packages_response.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
+import 'package:wrattel/features/booking/data/models/booking_response.dart';
 import '../../../../core/networking/api_error_model.dart';
 import '../data/models/ads_response.dart';
 import '../data/models/tracks_response.dart';
@@ -110,4 +111,10 @@ final class GetFeaturedTeachersSuccess extends HomeState {
 final class GetFeaturedTeachersFailure extends HomeState {
   final ApiErrorModel error;
   const GetFeaturedTeachersFailure(this.error);
+}
+
+// ── Next Session ─────────────────────────────────────────────────────────────
+final class GetNextSessionSuccess extends HomeState {
+  final BookingModel? nextSession;
+  const GetNextSessionSuccess(this.nextSession);
 }

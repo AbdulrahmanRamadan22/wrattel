@@ -18,9 +18,14 @@ import 'package:wrattel/features/my_sessions/logic/calls_cubit.dart';
 import 'package:wrattel/features/notifications/logic/notifications_cubit.dart';
 import 'package:wrattel/features/notifications/logic/notifications_state.dart';
 import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
+import 'package:wrattel/features/profile/logic/profile_cubit.dart';
+import 'package:wrattel/features/profile/logic/profile_state.dart' hide NotificationsState;
 import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/custom_app_bar.dart';
+import '../../Followers/ui/screens/followers_screen.dart';
+import '../../Followers/logic/follower_cubit.dart';
+import '../../Followers/logic/follower_state.dart';
 import '../../home/ui/home_screen.dart';
 import '../data/nav_item_model.dart';
 import 'widgets/drawer/student_drawer.dart';
@@ -48,6 +53,12 @@ class _LayoutScreenState extends State<LayoutScreen> {
     final userId = getIt<UserGlobalCubit>().state.userId;
     getIt<TeacherCubit>().initPusher(userId);
 
+    // Load the student's profile to get their readingTrack and filter teachers.
+    getIt<ProfileCubit>().getProfile();
+
+    // Also pre-load followers for dependents data.
+    getIt<FollowerCubit>().getFollowers();
+
     if (_selectedIndex == 0) {
       getIt<HomeCubit>().initHomeData();
       final quranCubit = getIt<QuranRecitationCubit>();
@@ -62,6 +73,8 @@ class _LayoutScreenState extends State<LayoutScreen> {
       getIt<QuranRecitationCubit>().getSessions();
     } else if (_selectedIndex == 4) {
       getIt<CallsCubit>().getCalls(isRefresh: true);
+    } else if (_selectedIndex == 5) {
+      getIt<FollowerCubit>().getFollowers();
     }
 
     // Always fetch notifications for the unread count badge after initial frame
@@ -81,6 +94,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
     BookingScreen(key: PageStorageKey('bookings')),
     QuranRecitationScreen(key: PageStorageKey('quran_recitation')),
     MySessionsScreen(key: PageStorageKey('my_sessions')),
+    FollowersScreen(key: PageStorageKey('followers'))
   ];
 
   // ─── Nav Items ───────────────────────────────────────────
@@ -90,6 +104,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
     NavItemModel(icon: Icons.book_online_rounded, label: 'الحجوزات'),
     NavItemModel(icon: Icons.mic_external_on_rounded, label: 'المقرأة'),
     NavItemModel(icon: Icons.video_call_rounded, label: 'جلساتي'),
+    NavItemModel(icon: Icons.group_rounded, label: 'التابعين'),
     // NavItemModel(icon: Icons.group_rounded,          label: 'التابعين'),
   ];
 
@@ -102,6 +117,7 @@ class _LayoutScreenState extends State<LayoutScreen> {
     // Lazy load data for the selected tab
     if (index == 0) {
       final homeCubit = getIt<HomeCubit>();
+      homeCubit.getNextSession();
       if (!homeCubit.isHomeDataLoaded) {
         homeCubit.initHomeData();
       }
@@ -129,6 +145,11 @@ class _LayoutScreenState extends State<LayoutScreen> {
       if (callsCubit.allSessions.isEmpty) {
         callsCubit.getCalls(isRefresh: true);
       }
+    } else if (index == 5) {
+      final followerCubit = getIt<FollowerCubit>();
+      if (!followerCubit.isLoaded) {
+        followerCubit.getFollowers();
+      }
     }
   }
 
@@ -143,6 +164,8 @@ class _LayoutScreenState extends State<LayoutScreen> {
         BlocProvider.value(value: getIt<QuranRecitationCubit>()),
         BlocProvider.value(value: getIt<CallsCubit>()),
         BlocProvider.value(value: getIt<NotificationsCubit>()),
+        BlocProvider.value(value: getIt<FollowerCubit>()),
+        BlocProvider.value(value: getIt<ProfileCubit>()),
       ],
       child: Builder(
         // Added Builder to get context with providers
@@ -306,6 +329,33 @@ class _LayoutScreenState extends State<LayoutScreen> {
                         duration: const Duration(seconds: 3),
                       ),
                     );
+                  }
+                },
+              ),
+              BlocListener<ProfileCubit, ProfileState>(
+                listener: (context, state) {
+                  String? studentTrack;
+                  if (state is ProfileSuccess) {
+                    // When the student's profile loads, use their readingTrack
+                    // to filter the teachers list so only teachers who teach
+                    // that track are shown.
+                    studentTrack = state.profile.student.readingTrack;
+                  } else if (state is UpdateProfileSuccess) {
+                    // Re-apply filter if the student updated their reading track.
+                    studentTrack = state.profile.student.readingTrack;
+                  }
+                  if (studentTrack != null || state is ProfileSuccess) {
+                    getIt<TeacherCubit>().setStudentTrack(studentTrack);
+                    getIt<HomeCubit>().setStudentTrack(studentTrack);
+                  }
+                },
+              ),
+              BlocListener<FollowerCubit, FollowerState>(
+                listener: (context, state) {
+                  if (state is AddFollowerSuccess ||
+                      state is DeleteFollowerSuccess) {
+                    // After adding or deleting a follower, refresh the list
+                    getIt<FollowerCubit>().getFollowers(isRefresh: true);
                   }
                 },
               ),

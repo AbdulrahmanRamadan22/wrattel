@@ -131,14 +131,15 @@ class NextSessionCard extends StatelessWidget {
       final dateTime = DateTime.parse('$date $time');
       final now = DateTime.now();
 
+      final tomorrow = now.add(const Duration(days: 1));
       String dayStr;
       if (dateTime.year == now.year &&
           dateTime.month == now.month &&
           dateTime.day == now.day) {
         dayStr = 'اليوم';
-      } else if (dateTime.year == now.year &&
-          dateTime.month == now.month &&
-          dateTime.day == now.day + 1) {
+      } else if (dateTime.year == tomorrow.year &&
+          dateTime.month == tomorrow.month &&
+          dateTime.day == tomorrow.day) {
         dayStr = 'غداً';
       } else {
         dayStr = '${dateTime.day}/${dateTime.month}/${dateTime.year}';

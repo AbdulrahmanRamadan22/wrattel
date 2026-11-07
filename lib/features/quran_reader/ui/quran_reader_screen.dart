@@ -209,7 +209,7 @@ class _QuranReaderViewState extends State<_QuranReaderView> {
                   child: PageView.builder(
                     controller: _pageController,
                     itemCount: totalPages,
-                    reverse: true,
+                    reverse: false,
                     onPageChanged: (index) => cubit.changePage(index + 1),
                     itemBuilder: (_, index) => QuranPageView(page: index + 1),
                   ),

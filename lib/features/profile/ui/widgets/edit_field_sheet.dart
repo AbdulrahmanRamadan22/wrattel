@@ -9,7 +9,7 @@ class EditFieldSheet extends StatefulWidget {
   final IconData icon;
   final TextInputType? keyboardType;
   final List<String>? options; // For dropdown
-  final Function(String) onSave;
+  final Future<void> Function(String) onSave;
 
   const EditFieldSheet({
     super.key,
@@ -28,6 +28,7 @@ class EditFieldSheet extends StatefulWidget {
 class _EditFieldSheetState extends State<EditFieldSheet> {
   late TextEditingController _controller;
   String? _selectedOption;
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -165,29 +166,38 @@ class _EditFieldSheetState extends State<EditFieldSheet> {
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    onTap: _handleSave,
+                    onTap: _isLoading ? null : _handleSave,
                     borderRadius: BorderRadius.circular(14.r),
                     child: Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.check_circle_rounded,
-                            color: Colors.white,
-                            size: 22.sp,
-                          ),
-                          SizedBox(width: 10.w),
-                          Text(
-                            'حفظ التعديلات',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              letterSpacing: 0.3,
+                      child: _isLoading
+                          ? SizedBox(
+                              width: 24.w,
+                              height: 24.w,
+                              child: const CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  color: Colors.white,
+                                  size: 22.sp,
+                                ),
+                                SizedBox(width: 10.w),
+                                Text(
+                                  'حفظ التعديلات',
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
-                      ),
                     ),
                   ),
                 ),
@@ -278,9 +288,22 @@ class _EditFieldSheetState extends State<EditFieldSheet> {
     );
   }
 
-  void _handleSave() {
+  Future<void> _handleSave() async {
     final value = widget.options == null ? _controller.text : _selectedOption!;
-    widget.onSave(value);
-    Navigator.pop(context);
+    setState(() {
+      _isLoading = true;
+    });
+    try {
+      await widget.onSave(value);
+      if (mounted) {
+        Navigator.pop(context);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 }

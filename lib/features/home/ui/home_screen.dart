@@ -6,6 +6,8 @@ import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/core/theme/app_dimensions.dart';
 import 'package:wrattel/core/widgets/app_shimmer.dart';
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.dart';
+import 'package:wrattel/features/booking/logic/booking_cubit.dart';
+import 'package:wrattel/features/booking/logic/booking_state.dart';
 import '../../../core/routing/routes_name.dart';
 import '../logic/home_cubit.dart';
 import '../logic/home_state.dart';
@@ -43,6 +45,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _homeCubit = context.read<HomeCubit>();
     if (!_homeCubit.isHomeDataLoaded) {
       _homeCubit.initHomeData();
+    } else {
+      _homeCubit.getNextSession();
     }
     final quranCubit = context.read<QuranRecitationCubit>();
     if (!quranCubit.isLoaded) {
@@ -84,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _homeCubit.getTracks(),
       _homeCubit.getUserPackages(),
       _homeCubit.getFeaturedTeachers(),
+      _homeCubit.getNextSession(),
     ]);
     if (mounted) setState(() => _isRefreshing = false);
   }
@@ -101,6 +106,25 @@ class _HomeScreenState extends State<HomeScreen> {
             BlocListener<HomeCubit, HomeState>(
               listener: (context, state) {
                 // Home specific listeners if any
+              },
+            ),
+            BlocListener<BookingCubit, BookingState>(
+              listener: (context, state) {
+                if (state is JoinCallSuccess) {
+                  Navigator.pushNamed(
+                    context,
+                    RoutesName.voiceSessionScreen,
+                    arguments: {
+                      'joinResponse': state.response.toJoinSessionResponse(),
+                      'sessionId': state.bookingId ?? 0,
+                      'teacherId': state.teacherId,
+                      'teacherName': state.teacherName,
+                      'teacherAvatar': state.teacherAvatar,
+                      'targetType': 'slot',
+                      'isPrivateCall': false,
+                    },
+                  );
+                }
               },
             ),
           ],
@@ -149,8 +173,14 @@ class _HomeScreenState extends State<HomeScreen> {
               session: _homeCubit.nextSession,
               isLoading: isAnyLoading && _homeCubit.nextSession == null,
               onJoin: () {
-                if (_homeCubit.nextSession?.callDetails?.id != null) {
-                  // Navigate to call session or perform join action
+                final session = _homeCubit.nextSession;
+                if (session?.bookingId != null) {
+                  context.read<BookingCubit>().joinScheduledCall(
+                        callSessionId: session!.bookingId!,
+                        teacherId: session.teacher?.id,
+                        teacherName: session.teacher?.name,
+                        teacherAvatar: session.teacher?.photo,
+                      );
                 }
               },
             ),
@@ -189,15 +219,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const EducationalTracksList(),
-              SectionHeader(
-                title: 'المعلمون المتميزون',
-                actionText: 'عرض الكل',
-                onActionTap: () => Navigator.pushNamed(
-                  context,
-                  RoutesName.featuredTeachersScreen,
+              if (_homeCubit.featuredTeachers.isNotEmpty) ...[
+                SectionHeader(
+                  title: 'المعلمون المتميزون',
+                  actionText: 'عرض الكل',
+                  onActionTap: () => Navigator.pushNamed(
+                    context,
+                    RoutesName.featuredTeachersScreen,
+                  ),
                 ),
-              ),
-              EliteTeachersList(teachers: _homeCubit.featuredTeachers),
+                EliteTeachersList(teachers: _homeCubit.featuredTeachers),
+              ],
               SizedBox(height: 24.h),
             ],
           ),
