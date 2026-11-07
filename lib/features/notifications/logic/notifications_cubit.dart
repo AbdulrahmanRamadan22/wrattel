@@ -77,7 +77,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         if (hasMore) {
           currentPage++;
         }
-      case Failure(error: final error):
+      case Failure():
         // Silently fail for load more
         break;
     }
@@ -136,6 +136,107 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         hasMore: state is NotificationsSuccess ? (state as NotificationsSuccess).hasMore : false,
         unreadCount: 0,
       ));
+    }
+  }
+
+  Future<({bool success, String message})> deleteNotification(
+      String notificationId) async {
+    final index = allNotifications.indexWhere((n) => n.id == notificationId);
+    if (index == -1) {
+      return (success: false, message: 'الإشعار غير موجود');
+    }
+
+    final removedNotification = allNotifications[index];
+    final bool wasUnread = !(removedNotification.isRead ?? false);
+
+    // Optimistically remove from list
+    allNotifications.removeAt(index);
+    if (wasUnread && unreadCount > 0) {
+      unreadCount--;
+    }
+    emit(NotificationsSuccess(
+      List.from(allNotifications),
+      hasMore: state is NotificationsSuccess
+          ? (state as NotificationsSuccess).hasMore
+          : false,
+      unreadCount: unreadCount,
+    ));
+
+    final result = await _notificationsRepo.deleteNotification(notificationId);
+    switch (result) {
+      case Success(data: final response):
+        if (response.data?.unreadCount != null) {
+          unreadCount = response.data!.unreadCount!;
+          emit(NotificationsSuccess(
+            List.from(allNotifications),
+            hasMore: state is NotificationsSuccess
+                ? (state as NotificationsSuccess).hasMore
+                : false,
+            unreadCount: unreadCount,
+          ));
+        }
+        return (
+          success: true,
+          message: response.message ?? 'تم حذف الإشعار بنجاح.',
+        );
+
+      case Failure(error: final error):
+        // Rollback on failure
+        allNotifications.insert(index, removedNotification);
+        if (wasUnread) {
+          unreadCount++;
+        }
+        emit(NotificationsSuccess(
+          List.from(allNotifications),
+          hasMore: state is NotificationsSuccess
+              ? (state as NotificationsSuccess).hasMore
+              : false,
+          unreadCount: unreadCount,
+        ));
+        return (
+          success: false,
+          message: error.message ?? 'فشل حذف الإشعار، يرجى المحاولة لاحقاً',
+        );
+    }
+  }
+
+  Future<({bool success, String message})> deleteAllNotifications() async {
+    if (allNotifications.isEmpty) {
+      return (success: false, message: 'لا توجد إشعارات لحذفها');
+    }
+
+    final backupNotifications = List<NotificationModel>.from(allNotifications);
+    final backupUnreadCount = unreadCount;
+
+    allNotifications.clear();
+    unreadCount = 0;
+    emit(const NotificationsSuccess(
+      [],
+      hasMore: false,
+      unreadCount: 0,
+    ));
+
+    final result = await _notificationsRepo.deleteAllNotifications();
+    switch (result) {
+      case Success(data: final response):
+        return (
+          success: true,
+          message: response.message ?? 'تم حذف جميع الإشعارات بنجاح.',
+        );
+
+      case Failure(error: final error):
+        // Rollback
+        allNotifications = backupNotifications;
+        unreadCount = backupUnreadCount;
+        emit(NotificationsSuccess(
+          List.from(allNotifications),
+          hasMore: false,
+          unreadCount: unreadCount,
+        ));
+        return (
+          success: false,
+          message: error.message ?? 'فشل حذف الإشعارات، يرجى المحاولة لاحقاً',
+        );
     }
   }
 

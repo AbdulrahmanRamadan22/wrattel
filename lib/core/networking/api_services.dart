@@ -342,4 +342,11 @@ abstract class ApiServices {
   /// Delete (unfollow) a dependent by ID
   @DELETE(ApiConstant.deleteFollower)
   Future<void> deleteFollower(@Path('id') int id);
+  @POST(ApiConstant.deleteNotification)
+  Future<DeleteNotificationResponse> deleteNotification(
+    @Body() Map<String, dynamic> body,
+  );
+
+  @POST(ApiConstant.deleteAllNotifications)
+  Future<DeleteNotificationResponse> deleteAllNotifications();
 }

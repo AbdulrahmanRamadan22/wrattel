@@ -66,4 +66,6 @@ class ApiConstant {
   static const String deleteFollower = 'student/dependents/{id}';
   static const String sendFollowerOtp = 'student/dependents/send-otp';
   static const String checkFollowerOtp = 'student/dependents/check-otp';
+  static const String deleteNotification = 'notifications/delete';
+  static const String deleteAllNotifications = 'notifications/delete-all';
 }
