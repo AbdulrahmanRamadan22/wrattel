@@ -11,7 +11,7 @@ import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/wrattel_app.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'core/localization/localization_manager.dart';
-import 'core/helpers/local_notification_service.dart';
+
 
 //finish
 void main() async {
@@ -22,7 +22,6 @@ void main() async {
 
   await setupGetIt();
   await EasyLocalization.ensureInitialized();
-  await LocalNotificationService.init();
   // To fix texts being hidden bug in flutter_screenutil in release mode.
   await ScreenUtil.ensureScreenSize();
 
