@@ -22,6 +22,10 @@ class StudentStats extends StatelessWidget {
         final int remainingMins = (summary?.totalRemainingMinutes ?? 0).toInt();
         final int originalMins = (summary?.totalOriginalMinutes ?? 0).toInt();
         final int learningMins = originalMins - remainingMins;
+        final int  totalActiveRemainingMinutes =  (summary?.totalActiveRemainingMinutes ?? 0).toInt();
+              
+
+
 
         return AppShimmer(
           isLoading: isLoading && summary == null,
@@ -45,7 +49,7 @@ class StudentStats extends StatelessWidget {
                 Expanded(
                   child: StatItem(
                     label: 'الرصيد المتبقي',
-                    value: '$remainingMins دقيقة',
+                    value: '$totalActiveRemainingMinutes دقيقة',
                     icon: Icons.timer_rounded,
                     bg: const Color(0xFFFFF8E1), // Light Amber
                     color: const Color(0xFFFFC107), // Amber
