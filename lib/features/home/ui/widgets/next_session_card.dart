@@ -13,11 +13,13 @@ class NextSessionCard extends StatelessWidget {
     this.session,
     this.onJoin,
     this.isLoading = false,
+    this.isJoining = false,
   });
 
   final BookingModel? session;
   final VoidCallback? onJoin;
   final bool isLoading;
+  final bool isJoining;
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +103,10 @@ class NextSessionCard extends StatelessWidget {
                 SizedBox(width: 8.w),
                 AppButton(
                   buttonText: 'دخول الآن',
-                  onPressed: (session?.callDetails?.canJoin ?? false) ? onJoin : null,
+                  isLoading: isJoining,
+                  onPressed: (!isJoining && (session?.callDetails?.canJoin ?? false))
+                      ? onJoin
+                      : null,
                   backgroundColor: (session?.callDetails?.canJoin ?? false)
                       ? Colors.white
                       : Colors.grey.withValues(alpha: 0.3),

@@ -40,6 +40,8 @@ class _BookingScreenState extends State<BookingScreen>
     if (state is BookingSuccess) {
       _bookings = state.upcoming;
       _isFirstLoad = false;
+    } else {
+      context.read<BookingCubit>().getBookings();
     }
   }
 
@@ -247,7 +249,7 @@ class _BookingScreenState extends State<BookingScreen>
               },
               child: BlocBuilder<BookingCubit, BookingState>(
                 builder: (context, state) {
-                  if (_isFirstLoad && state is BookingLoading) {
+                  if (_isFirstLoad && (state is BookingLoading || state is BookingInitial)) {
                     return const Center(child: CircularProgressIndicator());
                   }
 

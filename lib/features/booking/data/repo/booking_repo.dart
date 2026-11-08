@@ -11,12 +11,24 @@ class BookingRepo {
 
   BookingRepo(this._apiServices);
 
-  Future<ApiResult<BookingResponse>> getMyBookings({
+  Future<ApiResult<BookingUpcomingResponse>> getUpcomingBookings({
     int page = 1,
     int perPage = 15,
   }) async {
     try {
-      final response = await _apiServices.getMyBookings(page, perPage);
+      final response = await _apiServices.getUpcomingBookings(page, perPage);
+      return Success(response);
+    } catch (error) {
+      return Failure(ApiErrorHandler.handle(error));
+    }
+  }
+
+  Future<ApiResult<BookingHistoryResponse>> getBookingHistory({
+    int page = 1,
+    int perPage = 15,
+  }) async {
+    try {
+      final response = await _apiServices.getBookingHistory(page, perPage);
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

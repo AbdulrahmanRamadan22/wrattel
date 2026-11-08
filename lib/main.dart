@@ -7,6 +7,7 @@ import 'package:wrattel/core/cache/shared_pref.dart';
 import 'package:wrattel/core/cache/shared_pref_keys.dart';
 import 'package:wrattel/core/di/dependency_injection.dart';
 import 'package:wrattel/core/helpers/bloc_observer.dart';
+import 'package:wrattel/core/helpers/local_notification_service.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/wrattel_app.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -53,6 +54,9 @@ void main() async {
   // Initialize shared preferences
   await SharedPrefHelper.init();
   await handleInitialRoute();
+
+  // Initialize local notification service (system status-bar banners)
+  await LocalNotificationService.init(RoutesName.navigatorKey);
 
   // Initialize bloc
   Bloc.observer = MyBlocObserver();

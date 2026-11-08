@@ -68,9 +68,9 @@ class HomeRepo {
     }
   }
 
-  Future<ApiResult<BookingResponse>> getMyBookings(int page, int perPage) async {
+  Future<ApiResult<BookingUpcomingResponse>> getUpcomingBookings(int page, int perPage) async {
     try {
-      final response = await _apiServices.getMyBookings(page, perPage);
+      final response = await _apiServices.getUpcomingBookings(page, perPage);
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

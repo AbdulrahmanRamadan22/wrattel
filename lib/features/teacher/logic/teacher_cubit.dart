@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
+import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:wrattel/core/config/env_config.dart';
+import 'package:wrattel/core/helpers/local_notification_service.dart';
 import 'package:wrattel/core/networking/api_error_model.dart';
 import 'package:wrattel/core/networking/api_result.dart';
 import 'package:wrattel/core/networking/pusher_service.dart';
+import 'package:wrattel/core/services/call_keepalive_service.dart';
 import 'package:wrattel/features/notifications/logic/notifications_cubit.dart';
 import 'package:wrattel/features/notifications/data/models/notifications_response.dart';
 import 'package:wrattel/features/home/logic/home_cubit.dart';
@@ -55,38 +59,185 @@ class TeacherCubit extends Cubit<TeacherState> {
   }
 
   bool isLoaded = false;
+  bool _isPusherInitialized = false;
+  int? _currentSubscribedUserId;
 
   void initPusher(int userId) {
+    if (_isPusherInitialized) {
+      if (userId != 0 && _currentSubscribedUserId != userId) {
+        _currentSubscribedUserId = userId;
+        _pusherService.subscribeToChannel('private-App.Models.User.$userId');
+        _pusherService.subscribeToChannel('private-student.$userId');
+      }
+      return;
+    }
+
+    _isPusherInitialized = true;
+    _currentSubscribedUserId = userId != 0 ? userId : null;
+
     _pusherService.initPusher(
-      apiKey: EnvConfig.pusherKey, 
+      apiKey: EnvConfig.pusherKey,
       cluster: EnvConfig.pusherCluster,
+      // ── Called once when WebSocket handshake succeeds ──────────────────
+      onConnected: () {
+        // Start the Android foreground service to keep the WS alive
+        // in background / Doze Mode
+        CallKeepaliveService.start();
+      },
       onEvent: (channel, event, data) {
+        debugPrint('📡 Pusher raw event [$channel] -> $event : $data');
+
+        // ── 1. Teacher online-status update ─────────────────────────────
         if (event == EnvConfig.pusherTeacherStatusEvent) {
-           try {
-             final teacherId = data['teacherId'] as int?;
-             final isOnline = data['isOnline'] as bool?;
-             if (teacherId != null && isOnline != null) {
-               updateOnlineStatus(teacherId, isOnline);
-             }
-           } catch (e) {
-             debugPrint("Error parsing Pusher status event: $e");
-           }
-        } else if (event == 'notification.received') {
           try {
-            final notificationData = data['notification'];
-            if (notificationData != null) {
-              final notification = NotificationModel.fromJson(notificationData);
-              getIt<NotificationsCubit>().addNewNotification(notification);
+            final teacherId = data['teacherId'] as int?;
+            final isOnline  = data['isOnline']  as bool?;
+            if (teacherId != null && isOnline != null) {
+              updateOnlineStatus(teacherId, isOnline);
             }
           } catch (e) {
-            debugPrint("Error parsing Pusher notification event: $e");
+            debugPrint('Error parsing Pusher status event: $e');
           }
+
+        // ── 2. Admin Broadcast (admin_broadcast) ─────────────────────────
+        } else if (event == 'AdminBroadcast' || event == 'AdminBroadcastEvent' || event == 'admin.broadcast') {
+          try {
+            final title = (data is Map && data['title'] != null)
+                ? data['title'].toString()
+                : 'تنبيه إداري';
+            final message = (data is Map && data['message'] != null)
+                ? data['message'].toString()
+                : (data is Map && data['body'] != null ? data['body'].toString() : '');
+            final id = (data is Map && data['id'] != null)
+                ? data['id'].toString()
+                : DateTime.now().millisecondsSinceEpoch.toString();
+
+            final notification = NotificationModel(
+              id: id,
+              title: title,
+              message: message,
+              type: 'admin_broadcast',
+              isRead: false,
+              createdAt: 'الآن',
+            );
+
+            // 1. Add to in-memory list + increment unread badge
+            getIt<NotificationsCubit>().addNewNotification(notification);
+
+            // 2. Show system status-bar banner
+            LocalNotificationService.showNotification(
+              id: id.hashCode,
+              title: title,
+              body: message,
+              payload: id,
+            );
+          } catch (e) {
+            debugPrint('Error parsing AdminBroadcast event: $e');
+          }
+
+        // ── 3. Dynamic User Notification ────────────────────────────────
+        } else if (event == 'Illuminate\\Notifications\\Events\\BroadcastNotificationCreated' ||
+                   event == 'notification.received' ||
+                   event == 'DynamicNotification') {
+          try {
+            final notificationMap = (data is Map && data['notification'] != null)
+                ? data['notification']
+                : data;
+            if (notificationMap is Map) {
+              final title = notificationMap['title']?.toString() ?? 'ورتل';
+              final message = notificationMap['body']?.toString() ??
+                  notificationMap['message']?.toString() ?? '';
+              final id = notificationMap['id']?.toString() ??
+                  DateTime.now().millisecondsSinceEpoch.toString();
+
+              final notification = NotificationModel(
+                id: id,
+                title: title,
+                message: message,
+                type: notificationMap['type']?.toString(),
+                payload: notificationMap['extraData'] is Map
+                    ? Map<String, dynamic>.from(notificationMap['extraData'])
+                    : null,
+                isRead: false,
+                createdAt: 'الآن',
+              );
+
+              // 1. Add to in-memory list + increment unread badge
+              getIt<NotificationsCubit>().addNewNotification(notification);
+
+              // 2. Show system status-bar banner
+              LocalNotificationService.showNotification(
+                id: id.hashCode,
+                title: title,
+                body: message,
+                payload: id,
+              );
+            }
+          } catch (e) {
+            debugPrint('Error parsing Pusher notification event: $e');
+          }
+
+        // ── 4. Incoming Private Call ────────────────────────────────────
+        } else if (event == 'incoming.call' || event == 'IncomingPrivateCall' || event == 'call') {
+          try {
+            debugPrint('📞 Incoming call event detected via Pusher: $data');
+            final callId = (data is Map && data['call_id'] != null)
+                ? data['call_id'].toString()
+                : 'call_${DateTime.now().millisecondsSinceEpoch}';
+            final callerName = (data is Map && data['caller_name'] != null)
+                ? data['caller_name'].toString()
+                : 'مكالمة واردة';
+            final avatar = (data is Map && data['avatar'] != null)
+                ? data['avatar'].toString()
+                : null;
+
+            final params = CallKitParams(
+              id: callId,
+              nameCaller: callerName,
+              appName: 'ورتل',
+              avatar: avatar,
+              type: 0,
+              duration: 30000,
+              android: const AndroidParams(
+                isCustomNotification: true,
+                isShowLogo: false,
+                ringtonePath: 'system_ringtone_default',
+                backgroundColor: '#024F57',
+                actionColor: '#4CAF50',
+                textAccept: 'قبول',
+                textDecline: 'رفض',
+              ),
+              ios: const IOSParams(
+                iconName: 'CallKitLogo',
+                handleType: 'generic',
+                supportsVideo: false,
+                maximumCallsPerCallGroup: 1,
+              ),
+              extra: data is Map<String, dynamic> ? data : null,
+            );
+
+            FlutterCallkitIncoming.showCallkitIncoming(params);
+          } catch (e) {
+            debugPrint('Error handling incoming call: $e');
+          }
+
+        // ── 5. Call Ended / Cancelled by peer ───────────────────────────
+        } else if (event == 'teacher.session.ended' ||
+                   event == 'end' ||
+                   event == 'cancel' ||
+                   event == 'reject') {
+          FlutterCallkitIncoming.endAllCalls();
         }
-      }
+      },
     );
     _pusherService.subscribeToChannel(EnvConfig.pusherTeacherStatusChannel);
+    // Group channels from backend spec
+    _pusherService.subscribeToChannel('private-group.students');
+    _pusherService.subscribeToChannel('private-group.general');
+    
     if (userId != 0) {
       _pusherService.subscribeToChannel('private-App.Models.User.$userId');
+      _pusherService.subscribeToChannel('private-student.$userId');
     }
   }
 
