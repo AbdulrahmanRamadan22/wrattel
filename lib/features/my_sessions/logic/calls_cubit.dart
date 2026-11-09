@@ -38,7 +38,7 @@ class CallsCubit extends Cubit<CallsState> {
 
     // Launch fetches in parallel without blocking each other
     _callsRepo.getCalls(currentCallsPage).then(_handleCallsResponse);
-    _bookingRepo.getMyBookings(page: 1, perPage: 20).then(_handleBookingsResponse);
+    _bookingRepo.getBookingHistory(page: 1, perPage: 20).then(_handleBookingsResponse);
     _quranRepo.getSessionHistory(currentMaqraPage).then(_handleMaqraResponse);
   }
 
@@ -64,17 +64,17 @@ class CallsCubit extends Cubit<CallsState> {
     }
   }
 
-  void _handleBookingsResponse(ApiResult<BookingResponse> result) {
-    if (result is Success<BookingResponse>) {
-      final history = result.data.data?.history ?? [];
+  void _handleBookingsResponse(ApiResult<BookingHistoryResponse> result) {
+    if (result is Success<BookingHistoryResponse>) {
+      final history = result.data.data?.data ?? [];
       final List<UnifiedSession> sessions = history.map<UnifiedSession>((b) => UnifiedSession(
         id: 'b_${b.bookingId}',
         title: 'حجز موعد',
-        teacherName: b.teacher?.name,
-        teacherPhoto: b.teacher?.photo,
-        date: '${b.slotDetails?.date} ${b.slotDetails?.startTime}',
-        duration: 30,
-        recordingUrl: _normalizeUrl(b.sessionRecord?.recordingUrl),
+        teacherName: b.teacherName ?? b.teacher?.name,
+        teacherPhoto: b.teacherPhoto ?? b.teacherImageUrl ?? b.teacher?.photo,
+        date: '${b.date ?? b.slotDetails?.date ?? ''} ${b.time ?? b.slotDetails?.startTime ?? ''}',
+        duration: b.duration is int ? b.duration as int : (int.tryParse(b.duration?.toString() ?? '') ?? 30),
+        recordingUrl: _normalizeUrl(b.recordingUrl ?? b.sessionRecord?.recordingUrl),
         type: SessionType.booked,
         status: b.status,
       )).toList();

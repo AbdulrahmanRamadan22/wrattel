@@ -36,6 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentPromoPage = 0;
   late final HomeCubit _homeCubit;
   bool _isRefreshing = false;
+  bool _isJoiningCall = false;
 
   int get _bannerCount => _homeCubit.ads.isEmpty ? 3 : _homeCubit.ads.length;
 
@@ -43,15 +44,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _homeCubit = context.read<HomeCubit>();
-    if (!_homeCubit.isHomeDataLoaded) {
-      _homeCubit.initHomeData();
-    } else {
-      _homeCubit.getNextSession();
-    }
-    final quranCubit = context.read<QuranRecitationCubit>();
-    if (!quranCubit.isLoaded) {
-      quranCubit.getSessions();
-    }
+    // Data loading is managed by LayoutScreen._loadDataForTab(0).
+    // HomeScreen only sets up its own UI controllers here.
     _promoPageController = PageController(
       viewportFraction: 1.0,
       initialPage: 300,
@@ -110,7 +104,46 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             BlocListener<BookingCubit, BookingState>(
               listener: (context, state) {
-                if (state is JoinCallSuccess) {
+                if (state is JoinCallLoading) {
+                  setState(() => _isJoiningCall = true);
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Row(
+                        children: [
+                          SizedBox(
+                            width: 20.w,
+                            height: 20.w,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.white,
+                            ),
+                          ),
+                          SizedBox(width: 14.w),
+                          Expanded(
+                            child: Text(
+                              'جاري الاتصال وتجهيز الجلسة، يرجى الانتظار...',
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      backgroundColor: AppColors.primaryColor,
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      duration: const Duration(seconds: 15),
+                    ),
+                  );
+                } else if (state is JoinCallSuccess) {
+                  setState(() => _isJoiningCall = false);
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
                   Navigator.pushNamed(
                     context,
                     RoutesName.voiceSessionScreen,
@@ -124,6 +157,41 @@ class _HomeScreenState extends State<HomeScreen> {
                       'isPrivateCall': false,
                     },
                   );
+                } else if (state is BookingError) {
+                  if (_isJoiningCall) {
+                    setState(() => _isJoiningCall = false);
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              color: Colors.white,
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: Text(
+                                state.errorModel.getErrorMessage(),
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        backgroundColor: AppColors.errorColor,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        duration: const Duration(seconds: 4),
+                      ),
+                    );
+                  }
                 }
               },
             ),
@@ -172,6 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
             NextSessionCard(
               session: _homeCubit.nextSession,
               isLoading: isAnyLoading && _homeCubit.nextSession == null,
+              isJoining: _isJoiningCall,
               onJoin: () {
                 final session = _homeCubit.nextSession;
                 if (session?.bookingId != null) {

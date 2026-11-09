@@ -39,43 +39,26 @@ class LayoutScreen extends StatefulWidget {
   State<LayoutScreen> createState() => _LayoutScreenState();
 }
 
-class _LayoutScreenState extends State<LayoutScreen> {
+class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late int _selectedIndex;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _selectedIndex = widget.initialIndex;
     _visitedTabs.add(_selectedIndex);
 
-    // Initial data load for specific tabs
+    // Initial essential data: pusher, profile and notifications
     final userId = getIt<UserGlobalCubit>().state.userId;
     getIt<TeacherCubit>().initPusher(userId);
 
-    // Load the student's profile to get their readingTrack and filter teachers.
+    // Load student profile (needed for username, photo, and track)
     getIt<ProfileCubit>().getProfile();
 
-    // Also pre-load followers for dependents data.
-    getIt<FollowerCubit>().getFollowers();
-
-    if (_selectedIndex == 0) {
-      getIt<HomeCubit>().initHomeData();
-      final quranCubit = getIt<QuranRecitationCubit>();
-      if (!quranCubit.isLoaded) {
-        quranCubit.getSessions();
-      }
-    } else if (_selectedIndex == 1) {
-      getIt<TeacherCubit>().getTeachers();
-    } else if (_selectedIndex == 2) {
-      getIt<BookingCubit>().getBookings(isRefresh: true);
-    } else if (_selectedIndex == 3) {
-      getIt<QuranRecitationCubit>().getSessions();
-    } else if (_selectedIndex == 4) {
-      getIt<CallsCubit>().getCalls(isRefresh: true);
-    } else if (_selectedIndex == 5) {
-      getIt<FollowerCubit>().getFollowers();
-    }
+    // Trigger data load only for the currently selected tab
+    _loadDataForTab(_selectedIndex);
 
     // Always fetch notifications for the unread count badge after initial frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -85,17 +68,47 @@ class _LayoutScreenState extends State<LayoutScreen> {
     });
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Whenever the app is resumed or brought back to foreground, check for any new notifications
+      getIt<NotificationsCubit>().getNotifications(isRefresh: true);
+    }
+  }
+
   // Tracks which tabs have been visited (lazy loading)
   final Set<int> _visitedTabs = {};
+  final Map<int, Widget> _instantiatedScreens = {};
 
-  static const List<Widget> _screens = [
-    HomeScreen(key: PageStorageKey('home')),
-    TeachersScreen(key: PageStorageKey('teachers')),
-    BookingScreen(key: PageStorageKey('bookings')),
-    QuranRecitationScreen(key: PageStorageKey('quran_recitation')),
-    MySessionsScreen(key: PageStorageKey('my_sessions')),
-    FollowersScreen(key: PageStorageKey('followers'))
-  ];
+  Widget _getScreen(int index) {
+    return _instantiatedScreens.putIfAbsent(index, () {
+      switch (index) {
+        case 0:
+          return const HomeScreen(key: PageStorageKey('home'));
+        case 1:
+          return const TeachersScreen(key: PageStorageKey('teachers'));
+        case 2:
+          return const BookingScreen(key: PageStorageKey('bookings'));
+        case 3:
+          return const QuranRecitationScreen(key: PageStorageKey('quran_recitation'));
+        case 4:
+          return BlocProvider.value(
+            value: getIt<CallsCubit>(),
+            child: const MySessionsScreen(key: PageStorageKey('my_sessions')),
+          );
+        case 5:
+          return const FollowersScreen(key: PageStorageKey('followers'));
+        default:
+          return const SizedBox.shrink();
+      }
+    });
+  }
 
   // ─── Nav Items ───────────────────────────────────────────
   static const List<NavItemModel> _navItems = [
@@ -114,12 +127,18 @@ class _LayoutScreenState extends State<LayoutScreen> {
       _visitedTabs.add(index);
     });
 
-    // Lazy load data for the selected tab
+    _loadDataForTab(index);
+  }
+
+  void _loadDataForTab(int index) {
     if (index == 0) {
       final homeCubit = getIt<HomeCubit>();
-      homeCubit.getNextSession();
       if (!homeCubit.isHomeDataLoaded) {
+        // initHomeData already fetches next session internally — no need to call getNextSession()
         homeCubit.initHomeData();
+      } else {
+        // Already loaded before: only refresh the next session card
+        homeCubit.getNextSession();
       }
       final quranCubit = getIt<QuranRecitationCubit>();
       if (!quranCubit.isLoaded) {
@@ -157,15 +176,16 @@ class _LayoutScreenState extends State<LayoutScreen> {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
+        // ── Always-needed cubits ──────────────────────────────────────────
         BlocProvider.value(value: getIt<AuthCubit>()),
         BlocProvider.value(value: getIt<HomeCubit>()),
         BlocProvider.value(value: getIt<TeacherCubit>()),
-        BlocProvider.value(value: getIt<BookingCubit>()),
+        BlocProvider.value(value: getIt<BookingCubit>()),   // used in HomeScreen too
         BlocProvider.value(value: getIt<QuranRecitationCubit>()),
-        BlocProvider.value(value: getIt<CallsCubit>()),
         BlocProvider.value(value: getIt<NotificationsCubit>()),
-        BlocProvider.value(value: getIt<FollowerCubit>()),
+        BlocProvider.value(value: getIt<FollowerCubit>()),  // BlocListener below needs it
         BlocProvider.value(value: getIt<ProfileCubit>()),
+        // CallsCubit is provided lazily inside _getScreen(4) → MySessionsScreen
       ],
       child: Builder(
         // Added Builder to get context with providers
@@ -187,10 +207,16 @@ class _LayoutScreenState extends State<LayoutScreen> {
                   isHome: _selectedIndex == 0,
                   onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
                   notificationCount: count,
-                  onNotificationTap: () => Navigator.pushNamed(
-                    context,
-                    RoutesName.notificationsScreen,
-                  ),
+                  onNotificationTap: () async {
+                    await Navigator.pushNamed(
+                      context,
+                      RoutesName.notificationsScreen,
+                    );
+                    // Refresh unreadCount upon returning from notifications screen
+                    if (context.mounted) {
+                      getIt<NotificationsCubit>().getNotifications(isRefresh: true);
+                    }
+                  },
                 );
               },
             ),
@@ -348,6 +374,10 @@ class _LayoutScreenState extends State<LayoutScreen> {
                     getIt<TeacherCubit>().setStudentTrack(studentTrack);
                     getIt<HomeCubit>().setStudentTrack(studentTrack);
                   }
+                  if (state is ProfileSuccess) {
+                    // Ensure Pusher & KeepAlive are connected with the actual user ID
+                    getIt<TeacherCubit>().initPusher(state.profile.id);
+                  }
                 },
               ),
               BlocListener<FollowerCubit, FollowerState>(
@@ -360,7 +390,16 @@ class _LayoutScreenState extends State<LayoutScreen> {
                 },
               ),
             ],
-            child: IndexedStack(index: _selectedIndex, children: _screens),
+            child: Stack(
+              children: List.generate(6, (i) {
+                // Only build/mount a screen once visited; keep it alive via Offstage
+                if (!_visitedTabs.contains(i)) return const SizedBox.shrink();
+                return Offstage(
+                  offstage: _selectedIndex != i,
+                  child: _getScreen(i),
+                );
+              }),
+            ),
           ),
           bottomNavigationBar: BottomNavBar(
             selectedIndex: _selectedIndex,

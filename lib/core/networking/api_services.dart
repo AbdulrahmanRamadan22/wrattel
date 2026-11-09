@@ -199,9 +199,16 @@ abstract class ApiServices {
     @Query('page') int page,
     @Query('per_page') int perPage,
   );
-  /// Get student's bookings
-  @GET(ApiConstant.myBookings)
-  Future<BookingResponse> getMyBookings(
+  /// Get student's upcoming bookings
+  @GET(ApiConstant.myUpcomingBookings)
+  Future<BookingUpcomingResponse> getUpcomingBookings(
+    @Query('page') int page,
+    @Query('per_page') int perPage,
+  );
+
+  /// Get student's booking history
+  @GET(ApiConstant.myBookingHistory)
+  Future<BookingHistoryResponse> getBookingHistory(
     @Query('page') int page,
     @Query('per_page') int perPage,
   );

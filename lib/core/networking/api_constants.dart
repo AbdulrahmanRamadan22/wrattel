@@ -37,11 +37,12 @@ class ApiConstant {
   static const String toggleFavorite = 'student/favorites/toggle';
   static const String getFavorites = 'student/favorites';
   static const String userPackages = 'student/user-packages';
-  static const String myBookings = 'student/my-bookings';
+  static const String myUpcomingBookings = 'student/my-bookings/upcoming';
+  static const String myBookingHistory = 'student/my-bookings/history';
   static const String teacherAvailableSlots = 'student/{id}/available-slots';
   static const String bookSlot = 'student/book-slot';
   static const String joinScheduledCall = 'student/bookings/join';
-  static const String leaveScheduledCall = 'student/leave';
+  static const String leaveScheduledCall = 'student/bookings/leave';
   static const String startCall = 'student/call/start';
   static const String endCall = 'student/call/{id}/end';
    static const String featuredTeachers = 'student/featured';

@@ -40,6 +40,8 @@ class ProfileCubit extends Cubit<ProfileState> {
         : photo;
     await SharedPrefHelper.saveData(key: SharedPrefKeys.userName, value: data.name);
     await SharedPrefHelper.saveData(key: SharedPrefKeys.userPhoto, value: fullPhotoUrl);
+    await SharedPrefHelper.saveData(key: SharedPrefKeys.userId, value: data.id);
+    await SharedPrefHelper.saveData(key: SharedPrefKeys.userGender, value: data.student.gender ?? '');
     
     // Notify the global cubit to immediately show the new picture across the app
     getIt<UserGlobalCubit>().initUser();

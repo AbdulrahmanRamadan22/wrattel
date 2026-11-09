@@ -82,18 +82,18 @@ class HomeCubit extends Cubit<HomeState> {
       }
       emit(GetAdsSuccess(ads));
 
-      // 2. Fetch Secondary Data (Packages, Featured Teachers, Bookings)
+      // 2. Fetch Secondary Data (Packages, Featured Teachers, Upcoming Bookings)
       final secondaryResults = await Future.wait([
         _homeRepo.getUserPackages(1, 5),
         _homeRepo.getFeaturedTeachers(),
-        _homeRepo.getMyBookings(1, 15),
+        _homeRepo.getUpcomingBookings(1, 5),
       ]);
 
       if (isClosed) return;
 
       final packagesResult = secondaryResults[0] as ApiResult<UserPackagesResponse>;
       final featuredResult = secondaryResults[1] as ApiResult<TeachersResponse>;
-      final bookingsResult = secondaryResults[2] as ApiResult<BookingResponse>;
+      final bookingsResult = secondaryResults[2] as ApiResult<BookingUpcomingResponse>;
 
       if (packagesResult is Success<UserPackagesResponse>) {
         packageSummary = packagesResult.data.summary;
@@ -103,8 +103,8 @@ class HomeCubit extends Cubit<HomeState> {
         _allFeaturedTeachersMaster.addAll(featuredResult.data.data?.teachers ?? []);
         _applyFeaturedTrackFilter();
       }
-      if (bookingsResult is Success<BookingResponse>) {
-        _processNextSession(bookingsResult.data.data?.upcoming ?? []);
+      if (bookingsResult is Success<BookingUpcomingResponse>) {
+        _processNextSession(bookingsResult.data.data?.data ?? []);
       }
 
       isHomeDataLoaded = true;
@@ -251,11 +251,11 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   Future<void> getNextSession() async {
-    final result = await _homeRepo.getMyBookings(1, 15);
+    final result = await _homeRepo.getUpcomingBookings(1, 5);
     if (isClosed) return;
 
-    if (result is Success<BookingResponse>) {
-      _processNextSession(result.data.data?.upcoming ?? []);
+    if (result is Success<BookingUpcomingResponse>) {
+      _processNextSession(result.data.data?.data ?? []);
       if (!isClosed) emit(GetNextSessionSuccess(nextSession));
     }
   }
@@ -288,8 +288,8 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   DateTime? _parseDateTime(BookingModel session) {
-    final date = session.slotDetails?.date;
-    final time = session.slotDetails?.startTime;
+    final date = session.date ?? session.slotDetails?.date;
+    final time = session.startTime ?? session.slotDetails?.startTime;
     if (date == null || time == null) return null;
     try {
       return DateTime.parse('$date $time');

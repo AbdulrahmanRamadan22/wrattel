@@ -18,49 +18,59 @@ class BookingCubit extends Cubit<BookingState> {
       emit(BookingLoading());
     }
 
-    final result = await _bookingRepo.getMyBookings();
+    final results = await Future.wait([
+      _bookingRepo.getUpcomingBookings(page: 1, perPage: 50),
+      _bookingRepo.getBookingHistory(page: 1, perPage: 50),
+    ]);
 
-    switch (result) {
-      case Success(:final data):
-        final upcoming = data.data?.upcoming ?? [];
-        final history = data.data?.history ?? [];
+    final upcomingResult = results[0] as ApiResult<BookingUpcomingResponse>;
+    final historyResult = results[1] as ApiResult<BookingHistoryResponse>;
 
-        // Sort upcoming: Closest first (Ascending)
-        upcoming.sort((a, b) {
-          final timeA = _parseDateTime(a);
-          final timeB = _parseDateTime(b);
-          if (timeA == null) return 1;
-          if (timeB == null) return -1;
-          return timeA.compareTo(timeB);
-        });
-
-        // Sort history: Most recent first (Descending)
-        history.sort((a, b) {
-          final timeA = _parseDateTime(a);
-          final timeB = _parseDateTime(b);
-          if (timeA == null) return 1;
-          if (timeB == null) return -1;
-          return timeB.compareTo(timeA);
-        });
-
-        isLoaded = true;
-        emit(BookingSuccess(
-          upcoming: upcoming,
-          history: history,
-        ));
-      case Failure(:final error):
-        emit(BookingError(error));
+    if (upcomingResult is Failure && historyResult is Failure) {
+      emit(BookingError((upcomingResult as Failure).error));
+      return;
     }
+
+    final List<BookingModel> upcoming = upcomingResult is Success<BookingUpcomingResponse>
+        ? (upcomingResult.data.data?.data ?? [])
+        : [];
+    final List<BookingModel> history = historyResult is Success<BookingHistoryResponse>
+        ? (historyResult.data.data?.data ?? [])
+        : [];
+
+    // Sort upcoming: Closest first (Ascending)
+    upcoming.sort((a, b) {
+      final timeA = _parseDateTime(a);
+      final timeB = _parseDateTime(b);
+      if (timeA == null) return 1;
+      if (timeB == null) return -1;
+      return timeA.compareTo(timeB);
+    });
+
+    // Sort history: Most recent first (Descending)
+    history.sort((a, b) {
+      final timeA = _parseDateTime(a);
+      final timeB = _parseDateTime(b);
+      if (timeA == null) return 1;
+      if (timeB == null) return -1;
+      return timeB.compareTo(timeA);
+    });
+
+    isLoaded = true;
+    emit(BookingSuccess(
+      upcoming: upcoming,
+      history: history,
+    ));
   }
 
   DateTime? _parseDateTime(BookingModel session) {
-    if (session.slotDetails?.date == null ||
-        session.slotDetails?.startTime == null) {
+    final date = session.date ?? session.slotDetails?.date;
+    final time = session.startTime ?? session.slotDetails?.startTime;
+    if (date == null || time == null) {
       return null;
     }
     try {
-      return DateTime.parse(
-          "${session.slotDetails!.date} ${session.slotDetails!.startTime}");
+      return DateTime.parse("$date $time");
     } catch (e) {
       return null;
     }
