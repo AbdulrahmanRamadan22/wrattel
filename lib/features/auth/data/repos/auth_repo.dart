@@ -211,8 +211,7 @@ class AuthRepo {
   Future<ApiResult<void>> deleteAccount() async {
     try {
       await _apiServices.deleteAccount();
-      await SharedPrefHelper.clearAllData();
-      await SharedPrefHelper.clearAllSecuredData();
+      await SharedPrefHelper.logout();
       return const Success(null);
     } catch (e) {
       return Failure(ApiErrorHandler.handle(e));

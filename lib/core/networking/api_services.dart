@@ -174,7 +174,7 @@ abstract class ApiServices {
   Future<ChangePasswordResponse> changePassword(@Body() ChangePasswordRequest request);
 
   /// Delete current user account
-  @POST(ApiConstant.deleteAccount)
+  @DELETE(ApiConstant.deleteAccount)
   Future<void> deleteAccount();
 
   // ── Favorites ─────────────────────────────────────────────────────────────

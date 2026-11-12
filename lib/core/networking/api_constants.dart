@@ -22,7 +22,7 @@ class ApiConstant {
 
   // ── Account ────────────────────────────────────────────────────────────────
   static const String changePassword = 'student/change-password';
-  static const String deleteAccount  = 'student/delete-account';
+  static const String deleteAccount  = 'account';
 
   static const String packages  = 'student/packages';
   static const String availableSessions  = 'student/sessions/available-sessions';

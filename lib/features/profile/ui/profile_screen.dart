@@ -19,6 +19,10 @@ import 'dart:io';
 import '../../../core/cache/shared_pref.dart';
 import '../../../core/di/dependency_injection.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/show_loading_dialog.dart';
+import '../../../core/widgets/delete_account_bottom_sheet.dart';
+import '../../auth/logic/auth_cubit.dart';
+import '../../auth/logic/auth_state.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -28,65 +32,98 @@ class ProfileScreen extends StatelessWidget {
     final profileCubit = getIt<ProfileCubit>()
       ..getTracks()
       ..initNotifications();
-    return BlocProvider.value(
-      value: profileCubit,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: profileCubit),
+        BlocProvider.value(value: getIt<AuthCubit>()),
+      ],
       child: Scaffold(
         backgroundColor: AppColors.backgroundColor,
-        body: BlocConsumer<ProfileCubit, ProfileState>(
-          listenWhen: (previous, current) =>
-              current is UpdateProfileLoading ||
-              current is UpdateProfileSuccess ||
-              current is UpdateProfileFailure,
-          listener: (context, state) {
-            if (state is UpdateProfileLoading) {
-              // Just show a small subtle indicator or nothing, as image will have its own or we can show a snackbar
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Row(
-                    children: [
-                      SizedBox(
-                        width: 20.w,
-                        height: 20.w,
-                        child: const CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
-                        ),
+        body: MultiBlocListener(
+          listeners: [
+            BlocListener<ProfileCubit, ProfileState>(
+              listenWhen: (previous, current) =>
+                  current is UpdateProfileLoading ||
+                  current is UpdateProfileSuccess ||
+                  current is UpdateProfileFailure,
+              listener: (context, state) {
+                if (state is UpdateProfileLoading) {
+                  // Just show a small subtle indicator or nothing, as image will have its own or we can show a snackbar
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Row(
+                        children: [
+                          SizedBox(
+                            width: 20.w,
+                            height: 20.w,
+                            child: const CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          ),
+                          SizedBox(width: 12.w),
+                          Text(
+                            'جاري تحديث البيانات...',
+                            style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp),
+                          ),
+                        ],
                       ),
-                      SizedBox(width: 12.w),
-                      Text(
-                        'جاري تحديث البيانات...',
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                } else if (state is UpdateProfileSuccess) {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'تم تحديث البيانات بنجاح',
                         style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp),
                       ),
-                    ],
-                  ),
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            } else if (state is UpdateProfileSuccess) {
-              ScaffoldMessenger.of(context).hideCurrentSnackBar();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'تم تحديث البيانات بنجاح',
-                    style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp),
-                  ),
-                  backgroundColor: AppColors.primaryColor,
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            } else if (state is UpdateProfileFailure) {
-              ScaffoldMessenger.of(context).hideCurrentSnackBar();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    state.error.message ?? 'حدث خطأ',
-                    style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp),
-                  ),
-                  backgroundColor: Colors.red,
-                ),
-              );
-            }
-          },
+                      backgroundColor: AppColors.primaryColor,
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                } else if (state is UpdateProfileFailure) {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        state.error.message ?? 'حدث خطأ',
+                        style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp),
+                      ),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              },
+            ),
+            BlocListener<AuthCubit, AuthState>(
+              listener: (context, state) {
+                if (state is DeleteAccountLoading) {
+                  showLoadingDialog(context);
+                } else if (state is DeleteAccountSuccess) {
+                  Navigator.of(context, rootNavigator: true).pop();
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    RoutesName.loginScreen,
+                    (route) => false,
+                  );
+                } else if (state is DeleteAccountFailure) {
+                  Navigator.of(context, rootNavigator: true).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        state.error.message ?? 'فشل حذف الحساب',
+                        style: TextStyle(fontFamily: 'Cairo', fontSize: 14.sp),
+                      ),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              },
+            ),
+          ],
+          child: BlocBuilder<ProfileCubit, ProfileState>(
           buildWhen: (previous, current) =>
               current is ProfileInitial ||
               current is ProfileLoading ||
@@ -492,8 +529,9 @@ class ProfileScreen extends StatelessWidget {
           },
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildStatisticsSection(Statistics stats) {
     return Column(
@@ -986,6 +1024,15 @@ class ProfileScreen extends StatelessWidget {
                 (route) => false,
               );
             }
+          },
+        ),
+        SizedBox(height: 12.h),
+        DeleteAccountButton(
+          onTap: () {
+            showDeleteAccountBottomSheet(
+              context,
+              onConfirm: () => context.read<AuthCubit>().deleteAccount(),
+            );
           },
         ),
       ],

@@ -89,15 +89,55 @@ class PusherService {
     }
   }
 
+  /// Set of locally tracked subscribed channels to avoid duplicate calls
+  final Set<String> _subscribedChannels = {};
+
   Future<void> subscribeToChannel(String channelName) async {
-    await pusher.subscribe(channelName: channelName);
+    if (_subscribedChannels.contains(channelName)) {
+      debugPrint('ℹ️ Pusher: already subscribed locally to $channelName');
+      return;
+    }
+
+    try {
+      final channel = pusher.getChannel(channelName);
+      if (channel != null) {
+        _subscribedChannels.add(channelName);
+        debugPrint('ℹ️ Pusher: channel $channelName already subscribed in client');
+        return;
+      }
+    } catch (_) {
+      // In case getChannel throws on some versions, continue to subscribe
+    }
+
+    try {
+      await pusher.subscribe(channelName: channelName);
+      _subscribedChannels.add(channelName);
+      debugPrint('✅ Pusher: subscribed to $channelName');
+    } catch (e) {
+      if (e.toString().contains('Already subscribed')) {
+        _subscribedChannels.add(channelName);
+        debugPrint('ℹ️ Pusher: already subscribed to $channelName (safe-ignored)');
+      } else {
+        debugPrint('⚠️ Pusher subscribe error on $channelName: $e');
+      }
+    }
   }
 
   Future<void> unsubscribeFromChannel(String channelName) async {
-    await pusher.unsubscribe(channelName: channelName);
+    _subscribedChannels.remove(channelName);
+    try {
+      await pusher.unsubscribe(channelName: channelName);
+    } catch (e) {
+      debugPrint('⚠️ Pusher unsubscribe error on $channelName: $e');
+    }
   }
 
   void disconnect() {
-    pusher.disconnect();
+    _subscribedChannels.clear();
+    try {
+      pusher.disconnect();
+    } catch (e) {
+      debugPrint('⚠️ Pusher disconnect error: $e');
+    }
   }
 }

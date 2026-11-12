@@ -614,10 +614,10 @@ class _ApiServices implements ApiServices {
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<void>(
-      Options(method: 'POST', headers: _headers, extra: _extra)
+      Options(method: 'DELETE', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            'student/delete-account',
+            'account',
             queryParameters: queryParameters,
             data: _data,
           )
@@ -897,7 +897,7 @@ class _ApiServices implements ApiServices {
           )
           .compose(
             _dio.options,
-            'student/leave',
+            'student/bookings/leave',
             queryParameters: queryParameters,
             data: _data,
           )

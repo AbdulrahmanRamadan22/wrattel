@@ -7,6 +7,7 @@ import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/core/widgets/show_error_dialog.dart';
 import 'package:wrattel/core/widgets/show_loading_dialog.dart';
+import 'package:wrattel/core/widgets/delete_account_bottom_sheet.dart';
 import 'package:wrattel/features/auth/logic/auth_cubit.dart';
 import 'package:wrattel/features/auth/logic/auth_state.dart';
 import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
@@ -42,31 +43,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _onDeleteAccountPressed() {
-    showDialog(
-      context: context,
-      builder: (context) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-          title: const Text('حذف الحساب', style: TextStyle(fontWeight: FontWeight.bold)),
-          content: const Text(
-            'هل أنت متأكد أنك تريد حذف حسابك؟ هذا الإجراء نهائي وسيؤدي لمسح كافة بياناتك.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text('إلغاء', style: TextStyle(color: Colors.grey[600])),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                context.read<AuthCubit>().deleteAccount();
-              },
-              child: const Text('حذف الآن', style: TextStyle(color: AppColors.errorColor, fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
-      ),
+    showDeleteAccountBottomSheet(
+      context,
+      onConfirm: () => context.read<AuthCubit>().deleteAccount(),
     );
   }
 
@@ -158,6 +137,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         onTap: () => context.pushNamed(RoutesName.privacyPolicyScreen),
                       ),
                     ]),
+                    SizedBox(height: 24.h),
+                    DeleteAccountButton(onTap: _onDeleteAccountPressed),
                   ],
                 ),
               ),
@@ -229,7 +210,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildSection(List<Widget> tiles) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
         borderRadius: BorderRadius.circular(24.r),
         boxShadow: [
           BoxShadow(
@@ -239,7 +219,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
-      child: Column(children: tiles),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24.r),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: tiles),
+      ),
     );
   }
 

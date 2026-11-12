@@ -9,10 +9,10 @@ import 'email_field.dart';
 import 'forgot_password_button.dart';
 import 'or_divider.dart';
 import 'password_field.dart';
-import 'password_strength_indicator.dart';
 import 'app_bottom_row.dart';
 
-class LoginFormCard extends StatefulWidget {
+/// LoginFormCard — StatelessWidget لتفادي أي rebuild يمسح بيانات الحقول
+class LoginFormCard extends StatelessWidget {
   const LoginFormCard({
     super.key,
     required this.formKey,
@@ -33,16 +33,6 @@ class LoginFormCard extends StatefulWidget {
   final bool isLoading;
 
   @override
-  State<LoginFormCard> createState() => _LoginFormCardState();
-}
-
-class _LoginFormCardState extends State<LoginFormCard> {
-  String _passwordValue = '';
-
-  void _onPasswordChanged(String? value) =>
-      setState(() => _passwordValue = value ?? '');
-
-  @override
   Widget build(BuildContext context) {
     return Expanded(
       child: DecoratedBox(
@@ -53,26 +43,25 @@ class _LoginFormCardState extends State<LoginFormCard> {
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(16.w, 50.h, 16.w, 24.h),
           child: Form(
-            key: widget.formKey,
+            key: formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                EmailField(controller: widget.emailController),
+                EmailField(controller: emailController),
                 SizedBox(height: 24.h),
                 PasswordField(
-                  controller: widget.passwordController,
-                  isPasswordVisible: widget.isPasswordVisible,
-                  onTogglePassword: widget.onTogglePassword,
-                  onChanged: _onPasswordChanged,
+                  controller: passwordController,
+                  isPasswordVisible: isPasswordVisible,
+                  onTogglePassword: onTogglePassword,
+                  onChanged: (_) {},
                 ),
-                PasswordStrengthIndicator(password: _passwordValue),
                 SizedBox(height: 8.h),
                 const ForgotPasswordButton(),
                 SizedBox(height: 8.h),
                 AppButton(
                   buttonText: 'تسجيل الدخول',
-                  onPressed: widget.onLogin,
-                  isLoading: widget.isLoading,
+                  onPressed: onLogin,
+                  isLoading: isLoading,
                 ),
                 SizedBox(height: 32.h),
                 const OrDivider(),
