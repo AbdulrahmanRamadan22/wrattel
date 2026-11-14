@@ -33,6 +33,8 @@ import '../../features/notifications/data/repo/notifications_repo.dart';
 import '../../features/notifications/logic/notifications_cubit.dart';
 import '../../features/Followers/data/repos/follower_repo.dart';
 import '../../features/Followers/logic/follower_cubit.dart';
+import '../../features/reports/data/repo/reports_repo.dart';
+import '../../features/reports/logic/report_cubit.dart';
 
 final getIt = GetIt.instance;
 Future<void> setupGetIt() async {
@@ -93,4 +95,8 @@ Future<void> setupGetIt() async {
   // followers
   getIt.registerLazySingleton<FollowerRepo>(() => FollowerRepo(getIt()));
   getIt.registerLazySingleton<FollowerCubit>(() => FollowerCubit(getIt()));
+
+  // reports
+  getIt.registerLazySingleton<ReportsRepo>(() => ReportsRepo(getIt()));
+  getIt.registerFactory<ReportCubit>(() => ReportCubit(getIt()));
 }

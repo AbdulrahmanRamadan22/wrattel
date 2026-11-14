@@ -14,7 +14,18 @@ class TimeSlotsWidget extends StatelessWidget {
   });
 
   String _formatTime(String time) {
-    // 10:00:00 -> 10:00
+    if (time.isEmpty) return '';
+    try {
+      final parts = time.split(':');
+      if (parts.length >= 2) {
+        int hour = int.parse(parts[0]);
+        final minute = parts[1];
+        final period = hour >= 12 ? 'م' : 'ص';
+        hour = hour % 12;
+        if (hour == 0) hour = 12;
+        return '$hour:$minute $period';
+      }
+    } catch (_) {}
     if (time.length >= 5) {
       return time.substring(0, 5);
     }

@@ -2,6 +2,7 @@ enum SessionType { private, booked, maqra }
 
 class UnifiedSession {
   final String id;
+  final int? rawId;
   final String title;
   final String? teacherName;
   final String? teacherPhoto;
@@ -13,9 +14,11 @@ class UnifiedSession {
   final bool isRated;
   final int? rating;
   final String? status;
+  final bool isReported;
 
   UnifiedSession({
     required this.id,
+    this.rawId,
     required this.title,
     this.teacherName,
     this.teacherPhoto,
@@ -27,5 +30,6 @@ class UnifiedSession {
     this.isRated = false,
     this.rating,
     this.status,
+    this.isReported = false,
   });
 }

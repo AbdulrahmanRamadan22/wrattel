@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
+import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/call_connecting_dialog.dart';
 import 'package:wrattel/features/teacher/ui/widgets/teacher_profile_shimmer.dart';
 import '../data/models/teachers_response.dart';
 import '../../home/logic/home_cubit.dart';
+import '../../home/logic/home_state.dart';
 import 'teacher_bookings_tab.dart';
 
 class TeacherProfileScreen extends StatefulWidget {
@@ -27,6 +30,8 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   late ScrollController _scrollController;
+  late final TeacherCubit _teacherCubit;
+  bool _isConnectingDialogOpen = false;
 
   // ────────────────────────────────────────────────────────────────────
   // Lifecycle
@@ -34,7 +39,8 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
   @override
   void initState() {
     super.initState();
-    context.read<TeacherCubit>().getTeacherProfile(widget.teacherId);
+    _teacherCubit = context.read<TeacherCubit>();
+    _teacherCubit.getTeacherProfile(widget.teacherId);
 
     _tabController = TabController(
       length: 2,
@@ -59,6 +65,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
 
   @override
   void dispose() {
+    _teacherCubit.clearCurrentTeacherProfile();
     _tabController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -70,8 +77,51 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
   // ────────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+    return BlocListener<HomeCubit, HomeState>(
+      listener: (context, state) {
+        if (state is StartCallLoading) {
+          _isConnectingDialogOpen = true;
+          showCallConnectingDialog(context);
+        } else if (state is StartCallSuccess) {
+          _isConnectingDialogOpen = false;
+          Navigator.of(context, rootNavigator: true).pop();
+          Navigator.pushNamed(
+            context,
+            RoutesName.voiceSessionScreen,
+            arguments: {
+              'joinResponse': state.response.toJoinSessionResponse(),
+              'sessionId': state.response.data?.callId ?? 0,
+              'teacherId': state.teacherId,
+              'teacherName': state.teacherName,
+              'teacherAvatar': state.teacherPhoto,
+              'targetType': 'call',
+              'isVideo': state.isVideo,
+              'isPrivateCall': true,
+              'teacher': state.teacherName,
+              'slotDetails': null,
+            },
+          );
+        } else if (state is StartCallFailure) {
+          _isConnectingDialogOpen = false;
+          Navigator.of(context, rootNavigator: true).pop();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                state.error.getErrorMessage(),
+                style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+              ),
+              backgroundColor: AppColors.errorColor,
+            ),
+          );
+        } else if (state is EndCallSuccess || state is EndCallFailure) {
+          if (_isConnectingDialogOpen) {
+            _isConnectingDialogOpen = false;
+            Navigator.of(context, rootNavigator: true).pop();
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
         body: BlocBuilder<TeacherCubit, TeacherState>(
           buildWhen: (previous, current) =>
               current is GetTeacherProfileLoading ||
@@ -149,8 +199,9 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen>
           return const SizedBox.shrink();
         },
       ),
-    );
-  }
+    ),
+  );
+}
 
   // ────────────────────────────────────────────────────────────────────
   // Header & Tab bar  (unchanged from original)
@@ -1295,8 +1346,5 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(_SliverAppBarDelegate old) =>
-      maxHeight != old.maxHeight ||
-      minHeight != old.minHeight ||
-      child != old.child;
+  bool shouldRebuild(_SliverAppBarDelegate old) => true;
 }

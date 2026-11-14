@@ -1,7 +1,6 @@
 import '../../../../core/networking/api_error_handler.dart';
 import '../../../../core/networking/api_result.dart';
 import '../../../../core/networking/api_services.dart';
-import '../../../home/data/models/ads_response.dart';
 import '../models/coupon_response.dart';
 import '../models/package_plan.dart';
 import '../models/buy_package_response.dart';

@@ -49,7 +49,8 @@ UserPackagesData _$UserPackagesDataFromJson(Map<String, dynamic> json) =>
     UserPackagesData(
       currentPage: (json['current_page'] as num?)?.toInt(),
       data: (json['data'] as List<dynamic>?)
-          ?.map((e) => UserPackageItem.fromJson(e as Map<String, dynamic>))
+          ?.whereType<Map<String, dynamic>>()
+          .map((e) => UserPackageItem.fromJson(e))
           .toList(),
     );
 
@@ -65,6 +66,9 @@ UserPackageItem _$UserPackageItemFromJson(Map<String, dynamic> json) =>
       remainingMinutes: json['remaining_minutes'],
       expiresAt: json['expires_at'] as String?,
       status: json['status'] as String?,
+      purchaseDate: json['purchase_date'] as String?,
+      purchaseTime: json['purchase_time'] as String?,
+      purchaseDatetime: json['purchase_datetime'] as String?,
       package: json['package'] == null
           ? null
           : PackageDetail.fromJson(json['package'] as Map<String, dynamic>),
@@ -76,6 +80,9 @@ Map<String, dynamic> _$UserPackageItemToJson(UserPackageItem instance) =>
       'remaining_minutes': instance.remainingMinutes,
       'expires_at': instance.expiresAt,
       'status': instance.status,
+      'purchase_date': instance.purchaseDate,
+      'purchase_time': instance.purchaseTime,
+      'purchase_datetime': instance.purchaseDatetime,
       'package': instance.package,
     };
 
@@ -83,26 +90,42 @@ PackageDetail _$PackageDetailFromJson(Map<String, dynamic> json) =>
     PackageDetail(
       id: (json['id'] as num?)?.toInt(),
       name: json['name'] as String?,
-      priceUsd: json['price_usd'] as String?,
-      priceLocal: json['price_local'],
-      currency: json['currency'] as String?,
-      currencySymbol: json['currency_symbol'] as String?,
       baseMinutes: (json['base_minutes'] as num?)?.toInt(),
-      bonusMinutes: (json['bonus_minutes'] as num?)?.toInt(),
+      bonusMinutes: json['bonus_minutes'],
       validityDays: (json['validity_days'] as num?)?.toInt(),
       description: json['description'] as String?,
+      discountPercent: json['discount_percent'] as num?,
+      hasDiscount: json['has_discount'] as bool?,
+      localOriginalPrice: json['local_original_price'] as num?,
+      localFinalPrice: json['local_final_price'] as num?,
+      originalPriceUsd: json['original_price_usd'] as num?,
+      finalPriceUsd: json['final_price_usd'] as num?,
+      currency: json['currency'] as String?,
+      currencySymbol: json['currency_symbol'] as String?,
+      displayOriginalPrice: json['display_original_price'] as String?,
+      displayFinalPrice: json['display_final_price'] as String?,
+      priceUsd: json['price_usd'],
+      priceLocal: json['price_local'],
     );
 
 Map<String, dynamic> _$PackageDetailToJson(PackageDetail instance) =>
     <String, dynamic>{
       'id': instance.id,
       'name': instance.name,
-      'price_usd': instance.priceUsd,
-      'price_local': instance.priceLocal,
-      'currency': instance.currency,
-      'currency_symbol': instance.currencySymbol,
       'base_minutes': instance.baseMinutes,
       'bonus_minutes': instance.bonusMinutes,
       'validity_days': instance.validityDays,
       'description': instance.description,
+      'discount_percent': instance.discountPercent,
+      'has_discount': instance.hasDiscount,
+      'local_original_price': instance.localOriginalPrice,
+      'local_final_price': instance.localFinalPrice,
+      'original_price_usd': instance.originalPriceUsd,
+      'final_price_usd': instance.finalPriceUsd,
+      'currency': instance.currency,
+      'currency_symbol': instance.currencySymbol,
+      'display_original_price': instance.displayOriginalPrice,
+      'display_final_price': instance.displayFinalPrice,
+      'price_usd': instance.priceUsd,
+      'price_local': instance.priceLocal,
     };

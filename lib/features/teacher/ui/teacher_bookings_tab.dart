@@ -43,6 +43,25 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
     );
   }
 
+  String _formatTime12(String time) {
+    if (time.isEmpty) return '';
+    try {
+      final parts = time.split(':');
+      if (parts.length >= 2) {
+        int hour = int.parse(parts[0]);
+        final minute = parts[1];
+        final period = hour >= 12 ? 'م' : 'ص';
+        hour = hour % 12;
+        if (hour == 0) hour = 12;
+        return '$hour:$minute $period';
+      }
+    } catch (_) {}
+    if (time.length >= 5) {
+      return time.substring(0, 5);
+    }
+    return time;
+  }
+
   DateTime _normalize(DateTime d) => DateTime.utc(d.year, d.month, d.day);
 
   @override
@@ -189,7 +208,7 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
                         context,
                         Icons.access_time_rounded,
                         'الموعد',
-                        'من ${slot.startTime.substring(0, 5)} إلى ${slot.endTime.substring(0, 5)}',
+                        'من ${_formatTime12(slot.startTime)} إلى ${_formatTime12(slot.endTime)}',
                       ),
                     ],
                   ),

@@ -47,6 +47,7 @@ class CallsCubit extends Cubit<CallsState> {
       final data = result.data.data?.data ?? [];
       final List<UnifiedSession> sessions = data.map<UnifiedSession>((c) => UnifiedSession(
         id: 'c_${c.id}',
+        rawId: c.id,
         title: 'جلسة خاصة',
         teacherName: c.teacherName,
         date: c.startedAt ?? c.createdAt,
@@ -56,6 +57,7 @@ class CallsCubit extends Cubit<CallsState> {
         isRated: c.isRated ?? false,
         rating: c.ratingStars,
         status: c.status,
+        isReported: c.isReported ?? false,
       )).toList();
       
       _updateUnifiedSessions(sessions);
@@ -69,6 +71,7 @@ class CallsCubit extends Cubit<CallsState> {
       final history = result.data.data?.data ?? [];
       final List<UnifiedSession> sessions = history.map<UnifiedSession>((b) => UnifiedSession(
         id: 'b_${b.bookingId}',
+        rawId: b.bookingId,
         title: 'حجز موعد',
         teacherName: b.teacherName ?? b.teacher?.name,
         teacherPhoto: b.teacherPhoto ?? b.teacherImageUrl ?? b.teacher?.photo,
@@ -77,6 +80,7 @@ class CallsCubit extends Cubit<CallsState> {
         recordingUrl: _normalizeUrl(b.recordingUrl ?? b.sessionRecord?.recordingUrl),
         type: SessionType.booked,
         status: b.status,
+        isReported: b.isReported ?? false,
       )).toList();
 
       _updateUnifiedSessions(sessions);
@@ -89,7 +93,8 @@ class CallsCubit extends Cubit<CallsState> {
       final history = result.data.data?.data ?? [];
       final List<UnifiedSession> sessions = history.map<UnifiedSession>((s) => UnifiedSession(
         id: 's_${s.id}',
-        title: s.title ?? 'مقراة جماعية',
+        rawId: s.id,
+        title: s.title ?? 'مقرأة جماعية',
         teacherName: s.teacherName,
         teacherPhoto: s.teacherAvatar,
         date: s.startAt,

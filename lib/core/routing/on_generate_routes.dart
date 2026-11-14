@@ -54,6 +54,8 @@ import '../../features/notifications/logic/notifications_cubit.dart';
 import '../../features/packages/data/models/payment_result_model.dart';
 import '../../features/packages/ui/payment_result_screen.dart';
 import '../../features/packages/ui/payment_webview_screen.dart';
+import '../../features/reports/logic/report_cubit.dart';
+import '../../features/reports/ui/call_report_screen.dart';
 
 Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
@@ -187,6 +189,7 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
             BlocProvider.value(value: getIt<HomeCubit>()),
             BlocProvider.value(value: getIt<QuranRecitationCubit>()),
             BlocProvider.value(value: getIt<BookingCubit>()),
+            BlocProvider.value(value: getIt<TeacherCubit>()),
             BlocProvider(create: (context) => getIt<TeacherRatingCubit>()),
           ],
           child: VoiceSessionScreen(
@@ -300,6 +303,22 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
         builder: (_) => BlocProvider.value(
           value: getIt<FollowerCubit>(),
           child: EditFollowerScreen(follower: follower),
+        ),
+      );
+    case RoutesName.callReportScreen:
+      final args = settings.arguments as Map<String, dynamic>;
+      final id = (args['id'] ?? args['callId'] ?? args['bookingId']) as int;
+      final type = args['type'] as ReportType? ?? ReportType.booking;
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (_) => getIt<ReportCubit>(),
+          child: CallReportScreen(
+            id: id,
+            type: type,
+            teacherName: args['teacherName'] as String?,
+            teacherPhoto: args['teacherPhoto'] as String?,
+            sessionDate: args['sessionDate'] as String?,
+          ),
         ),
       );
     default:

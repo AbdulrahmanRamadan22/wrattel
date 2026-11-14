@@ -9,6 +9,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../data/models/booking_response.dart';
 import '../../../../core/routing/routes_name.dart';
 import 'package:intl/intl.dart';
+import '../../reports/ui/call_report_screen.dart';
 
 class BookingScreen extends StatefulWidget {
   const BookingScreen({super.key});
@@ -36,12 +37,13 @@ class _BookingScreenState extends State<BookingScreen>
     _dateScrollController = ScrollController();
     _dateScrollController.addListener(_onScroll);
 
-    final state = context.read<BookingCubit>().state;
+    final cubit = context.read<BookingCubit>();
+    final state = cubit.state;
     if (state is BookingSuccess) {
       _bookings = state.upcoming;
       _isFirstLoad = false;
-    } else {
-      context.read<BookingCubit>().getBookings();
+    } else if (!cubit.isLoaded && state is! BookingLoading) {
+      cubit.getUpcomingBookings();
     }
   }
 
@@ -233,7 +235,7 @@ class _BookingScreenState extends State<BookingScreen>
                     Navigator.pop(context);
                   }
                   // Refresh the bookings list to reflect the cancellation
-                  context.read<BookingCubit>().getBookings(isRefresh: true);
+                  context.read<BookingCubit>().getUpcomingBookings(isRefresh: true);
                 } else if (state is BookingError) {
                   _isFirstLoad = false;
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -264,7 +266,7 @@ class _BookingScreenState extends State<BookingScreen>
                   }
 
                   return RefreshIndicator(
-                    onRefresh: () => context.read<BookingCubit>().getBookings(
+                    onRefresh: () => context.read<BookingCubit>().getUpcomingBookings(
                       isRefresh: true,
                     ),
                     color: AppColors.primaryColor,
@@ -282,7 +284,9 @@ class _BookingScreenState extends State<BookingScreen>
                             itemCount: bookings
                                 .where(
                                   (b) =>
-                                      (b.status == 'scheduled' ||
+                                      // New API: status is null, treat as upcoming if not explicitly past
+                                      (b.status == null ||
+                                          b.status == 'scheduled' ||
                                           b.status == 'ongoing') &&
                                       b.isPast != true,
                                 )
@@ -291,7 +295,8 @@ class _BookingScreenState extends State<BookingScreen>
                               final filtered = bookings
                                   .where(
                                     (b) =>
-                                        (b.status == 'scheduled' ||
+                                        (b.status == null ||
+                                            b.status == 'scheduled' ||
                                             b.status == 'ongoing') &&
                                         b.isPast != true,
                                   )
@@ -892,6 +897,61 @@ class _SessionCard extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
+                          if (session.isReported == true) ...[
+                            ElevatedButton(
+                              onPressed: () {
+                                final bookingId = session.bookingId ??
+                                    (session.callId is int
+                                        ? session.callId as int
+                                        : (session.callId != null
+                                            ? int.tryParse(session.callId.toString())
+                                            : session.callDetails?.id));
+                                if (bookingId != null) {
+                                  Navigator.pushNamed(
+                                    context,
+                                    RoutesName.callReportScreen,
+                                    arguments: {
+                                      'id': bookingId,
+                                      'type': ReportType.booking,
+                                      'teacherName': session.teacher?.name,
+                                      'teacherPhoto': session.teacher?.photo,
+                                      'sessionDate': session.slotDetails?.date,
+                                    },
+                                  );
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF0D9488),
+                                foregroundColor: Colors.white,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 14.w,
+                                  vertical: 8.h,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12.r),
+                                ),
+                                elevation: 0,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.assignment_turned_in_rounded, size: 15.sp),
+                                  SizedBox(width: 5.w),
+                                  Text(
+                                    'عرض التقرير',
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Cairo',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                          ],
                           if (isActive) ...[
                             ElevatedButton(
                               onPressed: () {

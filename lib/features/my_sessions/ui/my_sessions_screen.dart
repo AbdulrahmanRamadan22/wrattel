@@ -12,6 +12,7 @@ import 'package:intl/intl.dart' as intl;
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/routing/routes_name.dart';
+import '../../reports/ui/call_report_screen.dart';
 import '../logic/calls_cubit.dart';
 import '../logic/calls_state.dart';
 import '../data/models/unified_session.dart';
@@ -597,6 +598,55 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
                   ),
                 ],
               ],
+            ),
+          ],
+          if (session.isReported && session.rawId != null) ...[
+            SizedBox(height: 12.h),
+            SizedBox(
+              width: double.infinity,
+              height: 40.h,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  final reportType = session.type == SessionType.booked
+                      ? ReportType.booking
+                      : ReportType.call;
+                  Navigator.pushNamed(
+                    context,
+                    RoutesName.callReportScreen,
+                    arguments: {
+                      'id': session.rawId!,
+                      'type': reportType,
+                      'teacherName': session.teacherName,
+                      'teacherPhoto': session.teacherPhoto,
+                      'sessionDate': session.date,
+                    },
+                  );
+                },
+                icon: Icon(
+                  Icons.assignment_turned_in_rounded,
+                  size: 16.sp,
+                  color: Colors.white,
+                ),
+                label: Text(
+                  session.type == SessionType.booked
+                      ? 'عرض تقرير الحجز'
+                      : 'عرض تقرير الجلسة',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                    color: Colors.white,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0D9488),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  elevation: 0,
+                ),
+              ),
             ),
           ],
         ],

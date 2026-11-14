@@ -24,6 +24,9 @@ class JoinCallResponse {
         channelName: data!.channelName,
         appId: data!.appId,
         uid: data!.uid,
+        maxMinutesAllowed: data!.maxMinutesAllowed ?? 30,
+        teacherName: data!.teacherName,
+        teacherImage: data!.teacherImage,
       ) : null,
     );
   }
@@ -40,6 +43,12 @@ class JoinCallData {
   @JsonKey(name: 'app_id')
   final String? appId;
   final int? uid;
+  @JsonKey(name: 'max_minutes_allowed')
+  final int? maxMinutesAllowed;
+  @JsonKey(name: 'teacher_name')
+  final String? teacherName;
+  @JsonKey(name: 'teacher_image')
+  final String? teacherImage;
 
   JoinCallData({
     this.callSessionId,
@@ -47,6 +56,9 @@ class JoinCallData {
     this.agoraToken,
     this.appId,
     this.uid,
+    this.maxMinutesAllowed,
+    this.teacherName,
+    this.teacherImage,
   });
 
   factory JoinCallData.fromJson(Map<String, dynamic> json) =>

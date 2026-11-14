@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import '../../home/data/models/ads_response.dart';
 import '../data/models/package_plan.dart';
 import '../../../../core/networking/api_error_model.dart';
 

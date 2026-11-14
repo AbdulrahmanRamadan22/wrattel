@@ -22,6 +22,7 @@ import 'package:wrattel/features/profile/logic/profile_cubit.dart';
 import 'package:wrattel/features/profile/logic/profile_state.dart' hide NotificationsState;
 import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/call_connecting_dialog.dart';
 import '../../../core/widgets/custom_app_bar.dart';
 import '../../Followers/ui/screens/followers_screen.dart';
 import '../../Followers/logic/follower_cubit.dart';
@@ -42,6 +43,7 @@ class LayoutScreen extends StatefulWidget {
 class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late int _selectedIndex;
+  bool _isConnectingDialogOpen = false;
 
   @override
   void initState() {
@@ -152,7 +154,7 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
     } else if (index == 2) {
       final bookingCubit = getIt<BookingCubit>();
       if (!bookingCubit.isLoaded) {
-        bookingCubit.getBookings(isRefresh: true);
+        bookingCubit.getUpcomingBookings();
       }
     } else if (index == 3) {
       final quranCubit = getIt<QuranRecitationCubit>();
@@ -228,7 +230,12 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
             listeners: [
               BlocListener<HomeCubit, HomeState>(
                 listener: (context, state) {
-                  if (state is StartCallSuccess) {
+                  if (state is StartCallLoading) {
+                    _isConnectingDialogOpen = true;
+                    showCallConnectingDialog(context);
+                  } else if (state is StartCallSuccess) {
+                    _isConnectingDialogOpen = false;
+                    Navigator.of(context, rootNavigator: true).pop(); // إغلاق ديالوج الاتصال
                     Navigator.pushNamed(
                       context,
                       RoutesName.voiceSessionScreen,
@@ -241,18 +248,27 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
                         'targetType': 'call',
                         'isVideo': state.isVideo,
                         'isPrivateCall': true,
+                        'teacher': state.teacherName,
+                        'slotDetails': null,
                       },
                     );
                   } else if (state is StartCallFailure) {
+                    _isConnectingDialogOpen = false;
+                    Navigator.of(context, rootNavigator: true).pop(); // إغلاق ديالوج الاتصال
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
                           state.error.getErrorMessage(),
-                          style: const TextStyle(color: Colors.white),
+                          style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
                         ),
                         backgroundColor: AppColors.errorColor,
                       ),
                     );
+                  } else if (state is EndCallSuccess || state is EndCallFailure) {
+                    if (_isConnectingDialogOpen) {
+                      _isConnectingDialogOpen = false;
+                      Navigator.of(context, rootNavigator: true).pop();
+                    }
                   }
                 },
               ),

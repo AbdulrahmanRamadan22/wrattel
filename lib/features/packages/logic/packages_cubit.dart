@@ -1,7 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/core/networking/api_result.dart';
-import 'package:wrattel/features/home/data/models/ads_response.dart';
-import 'package:wrattel/features/packages/data/models/package_plan.dart';
 import '../data/repos/packages_repo.dart';
 import 'packages_state.dart';
 

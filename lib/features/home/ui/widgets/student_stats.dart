@@ -20,10 +20,9 @@ class StudentStats extends StatelessWidget {
         final bool isLoading = state is GetUserPackagesLoading;
         
         final int remainingMins = (summary?.totalRemainingMinutes ?? 0).toInt();
-        final int activeRemainingMins = (summary?.totalActiveRemainingMinutes ?? 0).toInt();
         final int originalMins = (summary?.totalOriginalMinutes ?? 0).toInt();
         final int learningMins = originalMins - remainingMins;
-        final int  totalActiveRemainingMinutes =  (summary?.totalActiveRemainingMinutes ?? 0).toInt();
+        final int totalActiveRemainingMinutes = (summary?.totalActiveRemainingMinutes ?? 0).toInt();
               
 
 

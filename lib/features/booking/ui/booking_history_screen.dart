@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_state.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../data/models/booking_response.dart';
+import '../../reports/ui/call_report_screen.dart';
 
 class BookingHistoryScreen extends StatefulWidget {
   const BookingHistoryScreen({super.key});
@@ -159,7 +161,24 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
           ),
         ),
       ),
-      body: BlocBuilder<BookingCubit, BookingState>(
+      body: BlocConsumer<BookingCubit, BookingState>(
+        listener: (context, state) {
+          if (state is JoinCallSuccess) {
+            Navigator.pushNamed(
+              context,
+              RoutesName.voiceSessionScreen,
+              arguments: {
+                'joinResponse': state.response.toJoinSessionResponse(),
+                'sessionId': state.bookingId ?? 0,
+                'teacherId': state.teacherId,
+                'teacherName': state.teacherName,
+                'teacherAvatar': state.teacherAvatar,
+                'targetType': 'slot',
+                'isPrivateCall': false,
+              },
+            );
+          }
+        },
         builder: (context, state) {
           if (state is BookingLoading || state is BookingInitial) {
             return Skeletonizer(
@@ -394,6 +413,60 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
           SizedBox(height: 16.h),
           Row(
             children: [
+              if (session.isReported == true)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(left: 8.w),
+                    child: SizedBox(
+                      height: 44.h,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          final bookingId = session.bookingId ??
+                              (session.callId is int
+                                  ? session.callId as int
+                                  : (session.callId != null
+                                      ? int.tryParse(session.callId.toString())
+                                      : session.callDetails?.id));
+                          if (bookingId != null) {
+                            Navigator.pushNamed(
+                              context,
+                              RoutesName.callReportScreen,
+                              arguments: {
+                                'id': bookingId,
+                                'type': ReportType.booking,
+                                'teacherName': session.teacher?.name,
+                                'teacherPhoto': session.teacher?.photo,
+                                'sessionDate': session.slotDetails?.date,
+                              },
+                            );
+                          }
+                        },
+                        icon: Icon(
+                          Icons.assignment_turned_in_rounded,
+                          size: 18.sp,
+                          color: Colors.white,
+                        ),
+                        label: Text(
+                          'عرض التقرير',
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0D9488),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          elevation: 0,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               if (session.callDetails?.canJoin == true)
                 Expanded(
                   child: Padding(

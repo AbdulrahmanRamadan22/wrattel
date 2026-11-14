@@ -108,7 +108,11 @@ class HomeCubit extends Cubit<HomeState> {
       }
 
       isHomeDataLoaded = true;
-      emit(GetAdsSuccess(ads));
+      if (packagesResult is Success<UserPackagesResponse>) {
+        emit(GetUserPackagesSuccess(packagesResult.data));
+      } else {
+        emit(GetAdsSuccess(ads));
+      }
     } catch (e) {
       isHomeDataLoaded = true;
       emit(GetAdsFailure(ApiErrorHandler.handle(e)));
@@ -230,24 +234,49 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   void updateTeacherStatus(int teacherId, bool isOnline) {
-    final index = featuredTeachers.indexWhere((t) => t.id == teacherId);
-    if (index != -1) {
-      final t = featuredTeachers[index];
-      featuredTeachers[index] = TeacherModelPublic(
+    // 1. Update in master list
+    final masterIndex = _allFeaturedTeachersMaster.indexWhere((t) => t.id == teacherId);
+    if (masterIndex != -1) {
+      final t = _allFeaturedTeachersMaster[masterIndex];
+      _allFeaturedTeachersMaster[masterIndex] = TeacherModelPublic(
         id: t.id,
         applicationId: t.applicationId,
         name: t.name,
         photoUrl: t.photoUrl,
         isOnline: isOnline,
+        rating: t.rating,
+        reviewsCount: t.reviewsCount,
+        studentsCount: t.studentsCount,
+        callsCount: t.callsCount,
+        slotsCount: t.slotsCount,
+        sessionsCount: t.sessionsCount,
         qualification: t.qualification,
         country: t.country,
         languages: t.languages,
         specialties: t.specialties,
         experienceYears: t.experienceYears,
         about: t.about,
+        gender: t.gender,
+        email: t.email,
+        phone: t.phone,
+        residenceLocation: t.residenceLocation,
+        workHours: t.workHours,
+        onlineExperience: t.onlineExperience,
+        internetQuality: t.internetQuality,
+        techSkills: t.techSkills,
+        cvPdfUrl: t.cvPdfUrl,
+        applicationStatus: t.applicationStatus,
+        ijazasText: t.ijazasText,
+        userData: t.userData,
+        profileData: t.profileData,
+        applicationData: t.applicationData,
+        reviewsDetails: t.reviewsDetails,
+        tracks: t.tracks,
       );
-      emit(GetFeaturedTeachersSuccess(List.from(featuredTeachers)));
     }
+
+    // 2. Re-apply filter or update visible list directly
+    _applyFeaturedTrackFilter();
   }
 
   Future<void> getNextSession() async {

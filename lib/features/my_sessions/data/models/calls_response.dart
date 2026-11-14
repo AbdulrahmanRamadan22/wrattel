@@ -76,6 +76,8 @@ class CallModel {
   final bool? isRated;
   @JsonKey(name: 'rating_stars')
   final int? ratingStars;
+  @JsonKey(name: 'is_reported')
+  final bool? isReported;
 
   CallModel({
     this.id,
@@ -88,6 +90,7 @@ class CallModel {
     this.recordingUrl,
     this.isRated,
     this.ratingStars,
+    this.isReported,
   });
 
   factory CallModel.fromJson(Map<String, dynamic> json) =>

@@ -64,6 +64,7 @@ CallModel _$CallModelFromJson(Map<String, dynamic> json) => CallModel(
   recordingUrl: json['recording_url'] as String?,
   isRated: json['is_rated'] as bool?,
   ratingStars: (json['rating_stars'] as num?)?.toInt(),
+  isReported: json['is_reported'] as bool?,
 );
 
 Map<String, dynamic> _$CallModelToJson(CallModel instance) => <String, dynamic>{
@@ -77,6 +78,7 @@ Map<String, dynamic> _$CallModelToJson(CallModel instance) => <String, dynamic>{
   'recording_url': instance.recordingUrl,
   'is_rated': instance.isRated,
   'rating_stars': instance.ratingStars,
+  'is_reported': instance.isReported,
 };
 
 PaginationLink _$PaginationLinkFromJson(Map<String, dynamic> json) =>

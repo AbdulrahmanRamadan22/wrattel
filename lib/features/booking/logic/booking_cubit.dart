@@ -12,6 +12,79 @@ class BookingCubit extends Cubit<BookingState> {
   BookingCubit(this._bookingRepo) : super(BookingInitial());
 
   bool isLoaded = false;
+  List<BookingModel> _upcoming = [];
+  List<BookingModel> _history = [];
+
+  List<BookingModel> get upcoming => _upcoming;
+  List<BookingModel> get history => _history;
+
+  bool _isFetchingUpcoming = false;
+  bool _isFetchingHistory = false;
+
+  Future<void> getUpcomingBookings({bool isRefresh = false}) async {
+    if (_isFetchingUpcoming) return;
+    _isFetchingUpcoming = true;
+
+    if (isRefresh || _upcoming.isEmpty) {
+      emit(BookingLoading());
+    }
+
+    final result = await _bookingRepo.getUpcomingBookings(page: 1, perPage: 50);
+    _isFetchingUpcoming = false;
+
+    switch (result) {
+      case Success(:final data):
+        _upcoming = data.data?.data ?? [];
+        _upcoming.sort((a, b) {
+          final timeA = _parseDateTime(a);
+          final timeB = _parseDateTime(b);
+          if (timeA == null) return 1;
+          if (timeB == null) return -1;
+          return timeA.compareTo(timeB);
+        });
+        isLoaded = true;
+        emit(BookingSuccess(
+          upcoming: _upcoming,
+          history: _history,
+        ));
+      case Failure(:final error):
+        if (_upcoming.isEmpty) {
+          emit(BookingError(error));
+        }
+    }
+  }
+
+  Future<void> getBookingHistory({bool isRefresh = false}) async {
+    if (_isFetchingHistory) return;
+    _isFetchingHistory = true;
+
+    if (isRefresh || _history.isEmpty) {
+      emit(BookingLoading());
+    }
+
+    final result = await _bookingRepo.getBookingHistory(page: 1, perPage: 50);
+    _isFetchingHistory = false;
+
+    switch (result) {
+      case Success(:final data):
+        _history = data.data?.data ?? [];
+        _history.sort((a, b) {
+          final timeA = _parseDateTime(a);
+          final timeB = _parseDateTime(b);
+          if (timeA == null) return 1;
+          if (timeB == null) return -1;
+          return timeB.compareTo(timeA);
+        });
+        emit(BookingSuccess(
+          upcoming: _upcoming,
+          history: _history,
+        ));
+      case Failure(:final error):
+        if (_history.isEmpty) {
+          emit(BookingError(error));
+        }
+    }
+  }
 
   Future<void> getBookings({bool isRefresh = false}) async {
     if (isRefresh) {
@@ -31,35 +104,32 @@ class BookingCubit extends Cubit<BookingState> {
       return;
     }
 
-    final List<BookingModel> upcoming = upcomingResult is Success<BookingUpcomingResponse>
-        ? (upcomingResult.data.data?.data ?? [])
-        : [];
-    final List<BookingModel> history = historyResult is Success<BookingHistoryResponse>
-        ? (historyResult.data.data?.data ?? [])
-        : [];
+    if (upcomingResult is Success<BookingUpcomingResponse>) {
+      _upcoming = upcomingResult.data.data?.data ?? [];
+      _upcoming.sort((a, b) {
+        final timeA = _parseDateTime(a);
+        final timeB = _parseDateTime(b);
+        if (timeA == null) return 1;
+        if (timeB == null) return -1;
+        return timeA.compareTo(timeB);
+      });
+    }
 
-    // Sort upcoming: Closest first (Ascending)
-    upcoming.sort((a, b) {
-      final timeA = _parseDateTime(a);
-      final timeB = _parseDateTime(b);
-      if (timeA == null) return 1;
-      if (timeB == null) return -1;
-      return timeA.compareTo(timeB);
-    });
-
-    // Sort history: Most recent first (Descending)
-    history.sort((a, b) {
-      final timeA = _parseDateTime(a);
-      final timeB = _parseDateTime(b);
-      if (timeA == null) return 1;
-      if (timeB == null) return -1;
-      return timeB.compareTo(timeA);
-    });
+    if (historyResult is Success<BookingHistoryResponse>) {
+      _history = historyResult.data.data?.data ?? [];
+      _history.sort((a, b) {
+        final timeA = _parseDateTime(a);
+        final timeB = _parseDateTime(b);
+        if (timeA == null) return 1;
+        if (timeB == null) return -1;
+        return timeB.compareTo(timeA);
+      });
+    }
 
     isLoaded = true;
     emit(BookingSuccess(
-      upcoming: upcoming,
-      history: history,
+      upcoming: _upcoming,
+      history: _history,
     ));
   }
 
@@ -108,7 +178,7 @@ class BookingCubit extends Cubit<BookingState> {
       case Success(:final data):
         emit(BookSlotSuccess(data));
         // Refresh the bookings list after a successful booking
-        await getBookings(isRefresh: true);
+        await getUpcomingBookings(isRefresh: true);
         getIt<HomeCubit>().getNextSession();
       case Failure(:final error):
         emit(BookingError(error));
@@ -161,7 +231,7 @@ class BookingCubit extends Cubit<BookingState> {
       case Success(:final data):
         emit(CancelBookingSuccess(data));
         // Refresh the bookings list after a successful cancellation
-        await getBookings(isRefresh: true);
+        await getUpcomingBookings(isRefresh: true);
         getIt<HomeCubit>().getNextSession();
       case Failure(:final error):
         emit(BookingError(error));

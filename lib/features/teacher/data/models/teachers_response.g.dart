@@ -85,6 +85,9 @@ TeacherModelPublic _$TeacherModelPublicFromJson(Map<String, dynamic> json) =>
       reviewsDetails: (json['reviews_details'] as List<dynamic>?)
           ?.map((e) => ReviewDetail.fromJson(e as Map<String, dynamic>))
           .toList(),
+      tracks: (json['tracks'] as List<dynamic>?)
+          ?.map((e) => Track.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
 
 Map<String, dynamic> _$TeacherModelPublicToJson(TeacherModelPublic instance) =>
@@ -121,6 +124,7 @@ Map<String, dynamic> _$TeacherModelPublicToJson(TeacherModelPublic instance) =>
       'profile_data': instance.profileData,
       'application_data': instance.applicationData,
       'reviews_details': instance.reviewsDetails,
+      'tracks': instance.tracks,
     };
 
 UserData _$UserDataFromJson(Map<String, dynamic> json) => UserData(
@@ -152,6 +156,8 @@ ProfileData _$ProfileDataFromJson(Map<String, dynamic> json) => ProfileData(
   isOnline: (json['is_online'] as num?)?.toInt(),
   createdAt: json['created_at'] as String?,
   updatedAt: json['updated_at'] as String?,
+  categoryId: (json['category_id'] as num?)?.toInt(),
+  balance: json['balance'] as String?,
   ratingsAvgRating: json['ratings_avg_rating'],
   ratingsCount: (json['ratings_count'] as num?)?.toInt(),
   averageRating: json['average_rating'] as num?,
@@ -174,6 +180,8 @@ Map<String, dynamic> _$ProfileDataToJson(ProfileData instance) =>
       'is_online': instance.isOnline,
       'created_at': instance.createdAt,
       'updated_at': instance.updatedAt,
+      'category_id': instance.categoryId,
+      'balance': instance.balance,
       'ratings_avg_rating': instance.ratingsAvgRating,
       'ratings_count': instance.ratingsCount,
       'average_rating': instance.averageRating,

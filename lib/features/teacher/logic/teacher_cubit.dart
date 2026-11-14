@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
@@ -54,6 +55,9 @@ class TeacherCubit extends Cubit<TeacherState> {
   final PusherService _pusherService;
   final HomeCubit _homeCubit;
 
+  /// كول باك يُستدعى عند إنهاء أو إلغاء أو رفض المكالمة من طرف المعلم/الخادم
+  void Function(int callId)? onCallEndedByPeer;
+
   TeacherCubit(this._teacherRepo, this._pusherService, this._homeCubit) : super(TeacherInitial()) {
     _favoriteIds = _teacherRepo.getLocalFavoriteIds();
   }
@@ -88,12 +92,42 @@ class TeacherCubit extends Cubit<TeacherState> {
         debugPrint('📡 Pusher raw event [$channel] -> $event : $data');
 
         // ── 1. Teacher online-status update ─────────────────────────────
-        if (event == EnvConfig.pusherTeacherStatusEvent) {
+        if (event == EnvConfig.pusherTeacherStatusEvent ||
+            event == '.${EnvConfig.pusherTeacherStatusEvent}' ||
+            event == 'status.changed' ||
+            event == 'teacher.status' ||
+            event == 'TeacherStatusChanged') {
           try {
-            final teacherId = data['teacherId'] as int?;
-            final isOnline  = data['isOnline']  as bool?;
-            if (teacherId != null && isOnline != null) {
-              updateOnlineStatus(teacherId, isOnline);
+            dynamic parsedData = data;
+            if (data is String) {
+              try {
+                parsedData = jsonDecode(data);
+              } catch (_) {}
+            }
+
+            if (parsedData is Map) {
+              final rawId = parsedData['teacher_id'] ??
+                  parsedData['teacherId'] ??
+                  parsedData['id'] ??
+                  parsedData['user_id'];
+              final teacherId = rawId != null ? int.tryParse(rawId.toString()) : null;
+
+              final rawOnline = parsedData['is_online'] ??
+                  parsedData['isOnline'] ??
+                  parsedData['online'] ??
+                  parsedData['status'];
+
+              bool? isOnline;
+              if (rawOnline is bool) {
+                isOnline = rawOnline;
+              } else if (rawOnline != null) {
+                final str = rawOnline.toString().toLowerCase();
+                isOnline = str == '1' || str == 'true' || str == 'online';
+              }
+
+              if (teacherId != null && isOnline != null) {
+                updateOnlineStatus(teacherId, isOnline);
+              }
             }
           } catch (e) {
             debugPrint('Error parsing Pusher status event: $e');
@@ -225,8 +259,16 @@ class TeacherCubit extends Cubit<TeacherState> {
         } else if (event == 'teacher.session.ended' ||
                    event == 'end' ||
                    event == 'cancel' ||
-                   event == 'reject') {
+                   event == 'reject' ||
+                   event == 'call.ended' ||
+                   event == 'call.rejected' ||
+                   event == 'call.timeout') {
           FlutterCallkitIncoming.endAllCalls();
+          int callId = 0;
+          if (data is Map) {
+            callId = int.tryParse(data['call_id']?.toString() ?? data['id']?.toString() ?? '0') ?? 0;
+          }
+          onCallEndedByPeer?.call(callId);
         }
       },
     );
@@ -446,25 +488,51 @@ class TeacherCubit extends Cubit<TeacherState> {
     _applyLocalFilters();
   }
 
+  TeacherModelPublic? _currentTeacherProfile;
+  TeacherModelPublic? get currentTeacherProfile => _currentTeacherProfile;
+
+  void clearCurrentTeacherProfile() {
+    _currentTeacherProfile = null;
+    if (_allTeachersMaster.isNotEmpty) {
+      _applyLocalFilters();
+    }
+  }
+
+  bool _matchesTeacherId(TeacherModelPublic teacher, int targetId) {
+    return teacher.id == targetId ||
+        teacher.userData?.id == targetId ||
+        teacher.profileData?.userId == targetId ||
+        teacher.applicationId == targetId;
+  }
+
   void updateOnlineStatus(int teacherId, bool isOnline) {
-    // Update in master list
-    final index = _allTeachersMaster.indexWhere((t) => t.id == teacherId);
+    debugPrint('📡 TeacherCubit: Received online status update for teacher ID: $teacherId -> isOnline: $isOnline');
+
+    // 1. Update in master list
+    final index = _allTeachersMaster.indexWhere((t) => _matchesTeacherId(t, teacherId));
     if (index != -1) {
-      final t = _allTeachersMaster[index];
-      _allTeachersMaster[index] = TeacherModelPublic(
-        id: t.id,
-        applicationId: t.applicationId,
-        name: t.name,
-        photoUrl: t.photoUrl,
-        isOnline: isOnline,
-        qualification: t.qualification,
-        country: t.country,
-        languages: t.languages,
-        specialties: t.specialties,
-        experienceYears: t.experienceYears,
-        about: t.about,
-      );
-      _homeCubit.updateTeacherStatus(teacherId, isOnline);
+      _allTeachersMaster[index] = _allTeachersMaster[index].copyWith(isOnline: isOnline);
+    }
+
+    // 2. Notify HomeCubit
+    _homeCubit.updateTeacherStatus(teacherId, isOnline);
+
+    // 3. Handle currently viewed teacher profile
+    final currentProfile = _currentTeacherProfile ??
+        (state is GetTeacherProfileSuccess
+            ? (state as GetTeacherProfileSuccess).teacher
+            : null);
+
+    final isMatchingCurrentProfile =
+        currentProfile != null && _matchesTeacherId(currentProfile, teacherId);
+
+    if (isMatchingCurrentProfile) {
+      _currentTeacherProfile = currentProfile.copyWith(isOnline: isOnline);
+      debugPrint('📡 TeacherCubit: Emitting updated GetTeacherProfileSuccess for teacher ID: $teacherId (isOnline: $isOnline)');
+      emit(GetTeacherProfileSuccess(teacher: _currentTeacherProfile!));
+    } else if (state is GetTeacherProfileSuccess || _currentTeacherProfile != null) {
+      debugPrint('📡 TeacherCubit: Currently on profile view; kept profile state intact');
+    } else {
       _applyLocalFilters();
     }
   }
@@ -475,6 +543,7 @@ class TeacherCubit extends Cubit<TeacherState> {
     switch (result) {
       case Success(data: final response):
         if (response.data != null) {
+          _currentTeacherProfile = response.data;
           emit(GetTeacherProfileSuccess(teacher: response.data!));
         } else {
           emit(GetTeacherProfileFailure(

@@ -47,6 +47,7 @@ import '../../features/my_sessions/data/models/calls_response.dart';
 import '../../features/notifications/data/models/notifications_response.dart';
 import '../../features/Followers/data/models/add_follower_response.dart';
 import '../../features/Followers/data/models/followers_response.dart';
+import '../../features/reports/data/models/call_report_response.dart';
 import 'api_constants.dart';
 
 part 'api_services.g.dart';
@@ -356,4 +357,12 @@ abstract class ApiServices {
 
   @POST(ApiConstant.deleteAllNotifications)
   Future<DeleteNotificationResponse> deleteAllNotifications();
+
+  /// Get call session report
+  @GET(ApiConstant.callReport)
+  Future<CallReportResponse> getCallReport(@Path('id') int callId);
+
+  /// Get booking report
+  @GET(ApiConstant.bookingReport)
+  Future<CallReportResponse> getBookingReport(@Path('id') int bookingId);
 }

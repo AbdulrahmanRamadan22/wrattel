@@ -50,4 +50,5 @@ class RoutesName {
   static const String addFollowerScreen = "/addFollowerScreen";
   static const String followerReportScreen = "/followerReportScreen";
   static const String editFollowerScreen = "/editFollowerScreen";
+  static const String callReportScreen = "/callReportScreen";
 }

@@ -28,6 +28,9 @@ JoinCallData _$JoinCallDataFromJson(Map<String, dynamic> json) => JoinCallData(
   agoraToken: json['agora_token'] as String?,
   appId: json['app_id'] as String?,
   uid: (json['uid'] as num?)?.toInt(),
+  maxMinutesAllowed: (json['max_minutes_allowed'] as num?)?.toInt(),
+  teacherName: json['teacher_name'] as String?,
+  teacherImage: json['teacher_image'] as String?,
 );
 
 Map<String, dynamic> _$JoinCallDataToJson(JoinCallData instance) =>
@@ -37,4 +40,7 @@ Map<String, dynamic> _$JoinCallDataToJson(JoinCallData instance) =>
       'agora_token': instance.agoraToken,
       'app_id': instance.appId,
       'uid': instance.uid,
+      'max_minutes_allowed': instance.maxMinutesAllowed,
+      'teacher_name': instance.teacherName,
+      'teacher_image': instance.teacherImage,
     };

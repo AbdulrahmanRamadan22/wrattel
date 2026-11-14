@@ -14,6 +14,7 @@ import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.d
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_state.dart';
 import 'package:wrattel/core/config/env_config.dart';
 import 'package:wrattel/features/teacher/logic/teacher_rating_cubit.dart';
+import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 
 import '../../../core/routing/routes_name.dart';
@@ -67,6 +68,9 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   Timer? _timer;
   int _duration = 0;
 
+  // تايمر انتظار رد المعلم (35 ثانية)
+  Timer? _ringingTimeoutTimer;
+
   @override
   void initState() {
     super.initState();
@@ -78,7 +82,67 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     _pulseAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
+
+    // إذا كانت مكالمة مباشرة، نستمع لأحداث إنهاء المكالمة من الطرف الآخر
+    // ونشغل تايمر أقصى مدة للرنين (35 ثانية) لو المعلم ماردش
+    if (widget.isPrivateCall) {
+      _startRingingTimeout();
+      try {
+        context.read<TeacherCubit>().onCallEndedByPeer = (callId) {
+          if (mounted && (callId == 0 || callId == widget.sessionId)) {
+            _handleTeacherNoAnswerOrRejected(
+              message: 'تم إنهاء أو رفض المكالمة من طرف المعلم',
+            );
+          }
+        };
+      } catch (e) {
+        debugPrint('⚠️ VoiceSessionScreen: TeacherCubit listener error: $e');
+      }
+    }
+
     initAgora();
+  }
+
+  void _startRingingTimeout() {
+    _ringingTimeoutTimer?.cancel();
+    _ringingTimeoutTimer = Timer(const Duration(seconds: 35), () {
+      // إذا انقضت 35 ثانية ولم ينضم المعلم بعد (_remoteUid == null)
+      if (mounted && _remoteUid == null && !_isCallEnded) {
+        _handleTeacherNoAnswerOrRejected(
+          message: 'المعلم لم يقم بالرد على المكالمة، يرجى المحاولة لاحقاً.',
+        );
+      }
+    });
+  }
+
+  void _handleTeacherNoAnswerOrRejected({required String message}) {
+    if (!mounted || _isCallEnded) return;
+
+    setState(() {
+      _isCallEnded = true;
+    });
+
+    _ringingTimeoutTimer?.cancel();
+    _stopTimer();
+    _disposeAgora();
+
+    // إرسال إشعار للخادم بإنهاء المكالمة
+    if (widget.isPrivateCall) {
+      context.read<HomeCubit>().endCall(widget.sessionId);
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+        ),
+        backgroundColor: AppColors.errorColor,
+        duration: const Duration(seconds: 3),
+      ),
+    );
+
+    Navigator.of(context).pop();
   }
 
   Future<void> initAgora() async {
@@ -119,6 +183,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             if (mounted) {
               setState(() {
                 _remoteUid = remoteUid;
+                _ringingTimeoutTimer?.cancel(); // ألغِ تايمر الرنين لأن المعلم انضم للمكالمة بنجاح
                 _startTimer();
               });
             }
@@ -178,12 +243,17 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
 
   @override
   void dispose() {
+    _ringingTimeoutTimer?.cancel();
+    try {
+      context.read<TeacherCubit>().onCallEndedByPeer = null;
+    } catch (_) {}
     _pulseController.dispose();
     _disposeAgora();
     super.dispose();
   }
 
   Future<void> _disposeAgora() async {
+    _ringingTimeoutTimer?.cancel();
     _stopTimer();
     if (!_engineInitialized) return;
     await _engine.leaveChannel();

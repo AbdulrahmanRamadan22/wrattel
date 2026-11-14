@@ -329,16 +329,17 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
     String currentSelection;
     if (title == 'الجنسية') {
       currentSelection = selectedNationality ?? 'الكل';
-    } else if (title == 'لغة المعلم')
+    } else if (title == 'لغة المعلم') {
       currentSelection = selectedLanguage ?? 'الكل';
-    else if (title == 'حالة المعلم')
+    } else if (title == 'حالة المعلم') {
       currentSelection = selectedStatus ?? 'الكل';
-    else if (title == 'الرواية')
+    } else if (title == 'الرواية') {
       currentSelection = selectedRiwaya ?? 'الكل';
-    else if (title == 'التقييم')
+    } else if (title == 'التقييم') {
       currentSelection = (selectedRating?.toString() ?? 'الكل');
-    else
+    } else {
       currentSelection = 'الكل';
+    }
 
     return Padding(
       padding: EdgeInsets.only(bottom: 24.h),

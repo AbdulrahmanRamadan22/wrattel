@@ -546,9 +546,6 @@ class _PackageCheckoutBodyState extends State<PackageCheckoutBody> {
                   final String buttonText = _isCurrentTextApplied
                       ? 'إزالة'
                       : 'تطبيق';
-                  final Color buttonColor = _isCurrentTextApplied
-                      ? AppColors.errorColor
-                      : AppColors.primaryColor;
 
                   return SizedBox(
                     width: 90.w,

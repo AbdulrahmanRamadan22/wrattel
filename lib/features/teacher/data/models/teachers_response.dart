@@ -80,6 +80,7 @@ class TeacherModelPublic {
   final ApplicationData? applicationData;
   @JsonKey(name: 'reviews_details')
   final List<ReviewDetail>? reviewsDetails;
+  final List<Track>? tracks;
 
   TeacherModelPublic({
     this.id,
@@ -114,7 +115,80 @@ class TeacherModelPublic {
     this.profileData,
     this.applicationData,
     this.reviewsDetails,
+    this.tracks,
   });
+
+  TeacherModelPublic copyWith({
+    int? id,
+    int? applicationId,
+    String? name,
+    String? photoUrl,
+    bool? isOnline,
+    num? rating,
+    int? reviewsCount,
+    int? studentsCount,
+    int? callsCount,
+    int? slotsCount,
+    int? sessionsCount,
+    String? qualification,
+    String? country,
+    List<String>? languages,
+    List<Specialty>? specialties,
+    int? experienceYears,
+    String? about,
+    String? gender,
+    String? email,
+    String? phone,
+    String? residenceLocation,
+    int? workHours,
+    String? onlineExperience,
+    String? internetQuality,
+    String? techSkills,
+    String? cvPdfUrl,
+    String? applicationStatus,
+    String? ijazasText,
+    UserData? userData,
+    ProfileData? profileData,
+    ApplicationData? applicationData,
+    List<ReviewDetail>? reviewsDetails,
+    List<Track>? tracks,
+  }) {
+    return TeacherModelPublic(
+      id: id ?? this.id,
+      applicationId: applicationId ?? this.applicationId,
+      name: name ?? this.name,
+      photoUrl: photoUrl ?? this.photoUrl,
+      isOnline: isOnline ?? this.isOnline,
+      rating: rating ?? this.rating,
+      reviewsCount: reviewsCount ?? this.reviewsCount,
+      studentsCount: studentsCount ?? this.studentsCount,
+      callsCount: callsCount ?? this.callsCount,
+      slotsCount: slotsCount ?? this.slotsCount,
+      sessionsCount: sessionsCount ?? this.sessionsCount,
+      qualification: qualification ?? this.qualification,
+      country: country ?? this.country,
+      languages: languages ?? this.languages,
+      specialties: specialties ?? this.specialties,
+      experienceYears: experienceYears ?? this.experienceYears,
+      about: about ?? this.about,
+      gender: gender ?? this.gender,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      residenceLocation: residenceLocation ?? this.residenceLocation,
+      workHours: workHours ?? this.workHours,
+      onlineExperience: onlineExperience ?? this.onlineExperience,
+      internetQuality: internetQuality ?? this.internetQuality,
+      techSkills: techSkills ?? this.techSkills,
+      cvPdfUrl: cvPdfUrl ?? this.cvPdfUrl,
+      applicationStatus: applicationStatus ?? this.applicationStatus,
+      ijazasText: ijazasText ?? this.ijazasText,
+      userData: userData ?? this.userData,
+      profileData: profileData ?? this.profileData,
+      applicationData: applicationData ?? this.applicationData,
+      reviewsDetails: reviewsDetails ?? this.reviewsDetails,
+      tracks: tracks ?? this.tracks,
+    );
+  }
 
   factory TeacherModelPublic.fromJson(Map<String, dynamic> json) =>
       _$TeacherModelPublicFromJson(json);
@@ -162,6 +236,9 @@ class ProfileData {
   final String? createdAt;
   @JsonKey(name: 'updated_at')
   final String? updatedAt;
+  @JsonKey(name: 'category_id')
+  final int? categoryId;
+  final String? balance;
   @JsonKey(name: 'ratings_avg_rating')
   final dynamic ratingsAvgRating;
   @JsonKey(name: 'ratings_count')
@@ -173,6 +250,9 @@ class ProfileData {
   final List<Rating>? ratings;
   final UserData? user;
 
+  /// هل المعلم متاح الآن؟ (يرجع true إذا كانت القيمة 1)
+  bool get isOnlineBool => isOnline == 1;
+
   ProfileData({
     this.id,
     this.userId,
@@ -182,6 +262,8 @@ class ProfileData {
     this.isOnline,
     this.createdAt,
     this.updatedAt,
+    this.categoryId,
+    this.balance,
     this.ratingsAvgRating,
     this.ratingsCount,
     this.averageRating,
