@@ -138,15 +138,19 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
 
       try {
         void handlePeerEnd(int callId, [String status = '']) {
-          debugPrint('📞 VoiceSessionScreen: Received onCallEndedByPeer ($callId, status=$status), current sessionId: ${widget.sessionId}');
+          debugPrint('📞 VoiceSessionScreen: Received onCallEndedByPeer ($callId, status=$status), current sessionId: ${widget.sessionId}, remoteUid: $_remoteUid');
           if (mounted && !_isCallEnded && !_isDisposed) {
-            if (status == 'ended') {
-              _handleEndCall(notifyBackend: false);
-            } else {
+            // إذا لم ينضم المعلم بعد، فهذا يعني أنه لم يرد أو رفض المكالمة
+            if (_remoteUid == null ||
+                status == 'rejected' ||
+                status == 'declined' ||
+                status == 'cancelled') {
               _handleTeacherNoAnswerOrRejected(
                 message: 'تم رفض المكالمة من قِبل المعلم',
                 notifyBackend: false,
               );
+            } else {
+              _handleEndCall(notifyBackend: false);
             }
           }
         }
@@ -380,7 +384,8 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         if (callId == 0 || callId == widget.sessionId) {
           final status = parsedData['status']?.toString().toLowerCase().trim();
           debugPrint('📡 VoiceSessionScreen: Pusher event ($event, status=$status, callId=$callId)');
-          if (status == 'rejected' ||
+          if (_remoteUid == null ||
+              status == 'rejected' ||
               status == 'declined' ||
               status == 'cancelled' ||
               clean.contains('reject') ||
@@ -477,6 +482,8 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   void _handleEndCall({bool notifyBackend = true}) {
     if (!mounted || _isCallEnded || _isDisposed) return;
 
+    final bool callWasConnected = _remoteUid != null && _duration > 0;
+
     setState(() {
       _isCallEnded = true;
     });
@@ -501,6 +508,24 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       } else {
         context.read<QuranRecitationCubit>().leaveSession(sessionId);
       }
+    }
+
+    // إذا لم ينضم المعلم أصلاً للمكالمة، لا نعرض تقييم المعلم بل نغلق فوراً
+    if (!callWasConnected) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'تم رفض أو إنهاء المكالمة من قِبل المعلم',
+            style: TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+          ),
+          backgroundColor: AppColors.errorColor,
+          duration: Duration(seconds: 3),
+        ),
+      );
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+      return;
     }
 
     if (teacherId != null && teacherName != null) {
