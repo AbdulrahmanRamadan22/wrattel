@@ -56,7 +56,7 @@ class TeacherCubit extends Cubit<TeacherState> {
   final HomeCubit _homeCubit;
 
   /// كول باك يُستدعى عند إنهاء أو إلغاء أو رفض المكالمة من طرف المعلم/الخادم
-  void Function(int callId)? onCallEndedByPeer;
+  void Function(int callId, String status)? onCallEndedByPeer;
 
   TeacherCubit(this._teacherRepo, this._pusherService, this._homeCubit) : super(TeacherInitial()) {
     _favoriteIds = _teacherRepo.getLocalFavoriteIds();
@@ -72,6 +72,8 @@ class TeacherCubit extends Cubit<TeacherState> {
         _currentSubscribedUserId = userId;
         _pusherService.subscribeToChannel('private-App.Models.User.$userId');
         _pusherService.subscribeToChannel('private-student.$userId');
+        _pusherService.subscribeToChannel('user.$userId');
+        _pusherService.subscribeToChannel('student.$userId');
       }
       return;
     }
@@ -255,32 +257,70 @@ class TeacherCubit extends Cubit<TeacherState> {
             debugPrint('Error handling incoming call: $e');
           }
 
-        // ── 5. Call Ended / Cancelled by peer ───────────────────────────
-        } else if (event == 'teacher.session.ended' ||
-                   event == 'end' ||
-                   event == 'cancel' ||
-                   event == 'reject' ||
-                   event == 'call.ended' ||
-                   event == 'call.rejected' ||
-                   event == 'call.timeout') {
-          FlutterCallkitIncoming.endAllCalls();
-          int callId = 0;
-          if (data is Map) {
-            callId = int.tryParse(data['call_id']?.toString() ?? data['id']?.toString() ?? '0') ?? 0;
+        // ── 5. Call Ended / Cancelled / Rejected by peer ───────────────
+        } else if (_isCallEndedOrRejectedEvent(event)) {
+          dynamic parsedData = data;
+          if (data is String) {
+            try {
+              parsedData = jsonDecode(data);
+            } catch (_) {}
           }
-          onCallEndedByPeer?.call(callId);
+          final status = (parsedData is Map && parsedData['status'] != null)
+              ? parsedData['status'].toString().toLowerCase().trim()
+              : '';
+          if (status.isEmpty ||
+              status == 'rejected' ||
+              status == 'ended' ||
+              status == 'declined' ||
+              status == 'cancelled') {
+            FlutterCallkitIncoming.endAllCalls();
+            int callId = 0;
+            if (parsedData is Map) {
+              final rawCallId = parsedData['call_id'] ??
+                  parsedData['callId'] ??
+                  parsedData['id'] ??
+                  parsedData['session_id'] ??
+                  parsedData['sessionId'] ??
+                  (parsedData['call'] is Map ? parsedData['call']['id'] : null);
+              callId = int.tryParse(rawCallId?.toString() ?? '0') ?? 0;
+            }
+            debugPrint('📞 TeacherCubit: Received call ended/rejected event ($event, status=$status) with callId=$callId');
+            onCallEndedByPeer?.call(callId, status);
+          }
         }
       },
     );
     _pusherService.subscribeToChannel(EnvConfig.pusherTeacherStatusChannel);
     // Group channels from backend spec
     _pusherService.subscribeToChannel('private-group.students');
-    _pusherService.subscribeToChannel('private-group.general');
     
     if (userId != 0) {
       _pusherService.subscribeToChannel('private-App.Models.User.$userId');
       _pusherService.subscribeToChannel('private-student.$userId');
+      _pusherService.subscribeToChannel('user.$userId');
+      _pusherService.subscribeToChannel('student.$userId');
     }
+  }
+
+  bool _isCallEndedOrRejectedEvent(String eventName) {
+    final clean = eventName
+        .toLowerCase()
+        .replaceAll('.', '')
+        .replaceAll('_', '')
+        .replaceAll('-', '')
+        .replaceAll('\\', '')
+        .replaceAll('/', '');
+    return clean.contains('reject') ||
+           clean.contains('cancel') ||
+           clean.contains('decline') ||
+           clean.contains('callend') ||
+           clean.contains('sessionend') ||
+           clean.contains('callstatusupdated') ||
+           clean.contains('timeout') ||
+           clean == 'end' ||
+           clean.endsWith('callrejected') ||
+           clean.endsWith('callended') ||
+           clean.endsWith('callcancelled');
   }
 
   final List<TeacherModelPublic> _allTeachersMaster = [];

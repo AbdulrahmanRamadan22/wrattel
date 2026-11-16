@@ -43,7 +43,6 @@ class LayoutScreen extends StatefulWidget {
 class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late int _selectedIndex;
-  bool _isConnectingDialogOpen = false;
 
   @override
   void initState() {
@@ -231,11 +230,9 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
               BlocListener<HomeCubit, HomeState>(
                 listener: (context, state) {
                   if (state is StartCallLoading) {
-                    _isConnectingDialogOpen = true;
                     showCallConnectingDialog(context);
                   } else if (state is StartCallSuccess) {
-                    _isConnectingDialogOpen = false;
-                    Navigator.of(context, rootNavigator: true).pop(); // إغلاق ديالوج الاتصال
+                    hideCallConnectingDialog(context); // إغلاق ديالوج الاتصال
                     Navigator.pushNamed(
                       context,
                       RoutesName.voiceSessionScreen,
@@ -253,8 +250,7 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
                       },
                     );
                   } else if (state is StartCallFailure) {
-                    _isConnectingDialogOpen = false;
-                    Navigator.of(context, rootNavigator: true).pop(); // إغلاق ديالوج الاتصال
+                    hideCallConnectingDialog(context); // إغلاق ديالوج الاتصال
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
@@ -265,10 +261,7 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
                       ),
                     );
                   } else if (state is EndCallSuccess || state is EndCallFailure) {
-                    if (_isConnectingDialogOpen) {
-                      _isConnectingDialogOpen = false;
-                      Navigator.of(context, rootNavigator: true).pop();
-                    }
+                    hideCallConnectingDialog(context);
                   }
                 },
               ),

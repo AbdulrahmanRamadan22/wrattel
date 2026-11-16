@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
@@ -33,7 +34,7 @@ class CallService {
   /// Callback invoked when the peer ends/rejects the call while the
   /// voice-session screen is open — the screen can subscribe to this
   /// to close itself cleanly.
-  void Function(String callId)? onCallEndedByPeer;
+  void Function(String callId, [String status])? onCallEndedByPeer;
 
   // ─────────────────────────────────────────────────────────────────────────
   // Public API
@@ -76,7 +77,7 @@ class CallService {
     _pusherService.subscribeToChannel(EnvConfig.pusherTeacherStatusChannel);
     if (userId != 0) {
       _pusherService.subscribeToChannel('private-App.Models.User.$userId');
-      _pusherService.subscribeToChannel('private-user.$userId');
+      _pusherService.subscribeToChannel('private-student.$userId');
     }
   }
 
@@ -87,25 +88,22 @@ class CallService {
   void _onPusherEvent(String channel, String event, dynamic data) {
     debugPrint('📡 Pusher event [$channel] $event');
 
-    switch (event) {
-      // ── Incoming call ────────────────────────────────────────────────────
-      case 'call':
-      case 'incoming':
-        _handleIncomingCall(data);
-        break;
+    final clean = event.toLowerCase().replaceAll('.', '').replaceAll('_', '').replaceAll('-', '');
 
-      // ── Call ended by peer ───────────────────────────────────────────────
-      case 'end':
-      case 'cancel':
-      case 'reject':
-      case 'finish':
-        _handleCallEnded(data);
-        break;
-
-      // ── Regular notification ─────────────────────────────────────────────
-      case 'notification.received':
-        _handleNotification(data);
-        break;
+    if (clean.contains('call') && (clean.contains('incoming') || clean == 'call')) {
+      _handleIncomingCall(data);
+    } else if (clean.contains('reject') ||
+               clean.contains('cancel') ||
+               clean.contains('decline') ||
+               clean.contains('callend') ||
+               clean.contains('sessionend') ||
+               clean.contains('callstatusupdated') ||
+               clean.contains('timeout') ||
+               clean == 'end' ||
+               clean == 'finish') {
+      _handleCallEnded(data);
+    } else if (clean.contains('notification')) {
+      _handleNotification(data);
     }
   }
 
@@ -164,10 +162,19 @@ class CallService {
 
   Future<void> _handleCallEnded(dynamic data) async {
     try {
-      final callId = data['call_id'] as String? ?? '';
+      dynamic parsed = data;
+      if (data is String) {
+        try {
+          parsed = jsonDecode(data);
+        } catch (_) {}
+      }
+      final callId = (parsed is Map
+          ? (parsed['call_id'] ?? parsed['callId'] ?? parsed['id'] ?? '')
+          : '').toString();
+      final status = (parsed is Map ? (parsed['status'] ?? '') : '').toString().toLowerCase().trim();
       await FlutterCallkitIncoming.endAllCalls();
-      debugPrint('📞 CallService: Call ended by peer (id=$callId)');
-      onCallEndedByPeer?.call(callId);
+      debugPrint('📞 CallService: Call ended by peer (id=$callId, status=$status)');
+      onCallEndedByPeer?.call(callId, status);
     } catch (e) {
       debugPrint('⚠️ CallService._handleCallEnded error: $e');
     }

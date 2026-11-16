@@ -478,8 +478,8 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen>
                           context.read<BookingCubit>().joinScheduledCall(
                                 callSessionId: session.callDetails!.id!,
                                 teacherId: session.teacher?.id,
-                                teacherName: session.teacher?.name,
-                                teacherAvatar: session.teacher?.photo,
+                                teacherName: session.teacher?.name ?? session.teacherName,
+                                teacherAvatar: session.teacherImageUrl ?? session.teacherPhoto ?? session.teacher?.photo,
                               );
                         },
                         style: ElevatedButton.styleFrom(
@@ -802,8 +802,8 @@ class _BookingDetailsSheet extends StatelessWidget {
                         context.read<BookingCubit>().joinScheduledCall(
                               callSessionId: session.callDetails!.id!,
                               teacherId: session.teacher?.id,
-                              teacherName: session.teacher?.name,
-                              teacherAvatar: session.teacher?.photo,
+                              teacherName: session.teacher?.name ?? session.teacherName,
+                              teacherAvatar: session.teacherImageUrl ?? session.teacherPhoto ?? session.teacher?.photo,
                             );
                       },
                       style: ElevatedButton.styleFrom(

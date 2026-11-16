@@ -25,6 +25,18 @@ class PusherService {
   /// Optional callback fired once after a successful Pusher connection.
   void Function()? onConnected;
 
+  final List<Function(String channelName, String eventName, dynamic data)> _eventHandlers = [];
+
+  void addEventHandler(Function(String channelName, String eventName, dynamic data) handler) {
+    if (!_eventHandlers.contains(handler)) {
+      _eventHandlers.add(handler);
+    }
+  }
+
+  void removeEventHandler(Function(String channelName, String eventName, dynamic data) handler) {
+    _eventHandlers.remove(handler);
+  }
+
   // ─────────────────────────────────────────────────────────────────────────
   // Public API
   // ─────────────────────────────────────────────────────────────────────────
@@ -36,6 +48,7 @@ class PusherService {
     void Function()? onConnected,
   }) async {
     this.onConnected = onConnected;
+    addEventHandler(onEvent);
 
     try {
       await pusher.init(
@@ -53,7 +66,13 @@ class PusherService {
           debugPrint('Pusher error: $message (code=$code)');
         },
         onEvent: (event) {
-          onEvent(event.channelName, event.eventName, event.data);
+          for (final handler in List.from(_eventHandlers)) {
+            try {
+              handler(event.channelName, event.eventName, event.data);
+            } catch (e) {
+              debugPrint('Pusher handler error: $e');
+            }
+          }
         },
         onAuthorizer: (channelName, socketId, options) async {
           final token = await SharedPrefHelper.getSecuredString(
@@ -75,9 +94,10 @@ class PusherService {
                 },
               ),
             );
+            debugPrint('🔑 Pusher Auth Success for [$channelName] -> status: ${response.statusCode}');
             return response.data;
           } catch (e) {
-            debugPrint('Pusher Auth Error: $e');
+            debugPrint('⚠️ Pusher Auth Error on [$channelName]: $e');
             return null;
           }
         },

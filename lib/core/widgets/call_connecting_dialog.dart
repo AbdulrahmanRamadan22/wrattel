@@ -4,8 +4,16 @@ import 'package:lottie/lottie.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
+bool _isCallConnectingDialogOpen = false;
+
+/// هل ديالوج الاتصال مفتوح حالياً؟
+bool get isCallConnectingDialogOpen => _isCallConnectingDialogOpen;
+
 /// يعرض ديالوج أنيق ومعبّر أثناء تهيئة المكالمة والاتصال بالمعلم
 void showCallConnectingDialog(BuildContext context, {String? teacherName}) {
+  if (_isCallConnectingDialogOpen) return;
+  _isCallConnectingDialogOpen = true;
+
   showDialog(
     context: context,
     barrierDismissible: false,
@@ -92,6 +100,17 @@ void showCallConnectingDialog(BuildContext context, {String? teacherName}) {
         ),
       ),
     ),
-  );
+  ).then((_) {
+    _isCallConnectingDialogOpen = false;
+  });
 }
 
+/// إغلاق ديالوج الاتصال بأمان إذا كان مفتوحاً
+void hideCallConnectingDialog(BuildContext context) {
+  if (_isCallConnectingDialogOpen) {
+    _isCallConnectingDialogOpen = false;
+    try {
+      Navigator.of(context, rootNavigator: true).pop();
+    } catch (_) {}
+  }
+}

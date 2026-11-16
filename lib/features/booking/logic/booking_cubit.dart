@@ -201,8 +201,8 @@ class BookingCubit extends Cubit<BookingState> {
           response: data,
           bookingId: callSessionId,
           teacherId: teacherId,
-          teacherName: teacherName,
-          teacherAvatar: teacherAvatar,
+          teacherName: teacherName ?? data.data?.teacherName,
+          teacherAvatar: teacherAvatar ?? data.data?.teacherImage,
         ));
       case Failure(:final error):
         emit(BookingError(error));

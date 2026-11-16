@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ui';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -18,6 +19,9 @@ import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 
 import '../../../core/routing/routes_name.dart';
+import '../../../core/widgets/call_connecting_dialog.dart';
+import '../../../core/networking/pusher_service.dart';
+import '../../../core/services/call_service.dart';
 import '../../teacher/ui/widgets/rating_dialog.dart';
 
 const String kAgoraAppId = EnvConfig.agoraAppId;
@@ -63,6 +67,27 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   
   // Flag to track if the call has technically ended (for UI/Timer)
   bool _isCallEnded = false;
+  bool _isDisposed = false;
+  TeacherCubit? _teacherCubit;
+
+  String? get _effectiveAvatar {
+    final avatar = widget.teacherAvatar ?? widget.joinResponse.data?.teacherImage;
+    if (avatar != null && avatar.isNotEmpty && !avatar.contains('default-avatar')) {
+      if (!avatar.startsWith('http')) {
+        return 'https://wartil.com$avatar';
+      }
+      return avatar;
+    }
+    return null;
+  }
+
+  String get _effectiveTeacherName {
+    final name = widget.teacherName ?? widget.joinResponse.data?.teacherName;
+    if (name != null && name.trim().isNotEmpty) {
+      return name;
+    }
+    return 'معلم ورتل';
+  }
 
   // Timer for call duration
   Timer? _timer;
@@ -84,19 +109,56 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     );
 
     // إذا كانت مكالمة مباشرة، نستمع لأحداث إنهاء المكالمة من الطرف الآخر
-    // ونشغل تايمر أقصى مدة للرنين (35 ثانية) لو المعلم ماردش
+    // ونشغل تايمر أقصى مدة للرنين (35 ثانية)
     if (widget.isPrivateCall) {
       _startRingingTimeout();
+
+      // الاشتراك في قنوات بوشر الخاصة بالمكالمة والمعلم والاستماع لحدث call.status.updated
       try {
-        context.read<TeacherCubit>().onCallEndedByPeer = (callId) {
-          if (mounted && (callId == 0 || callId == widget.sessionId)) {
-            _handleTeacherNoAnswerOrRejected(
-              message: 'تم إنهاء أو رفض المكالمة من طرف المعلم',
-            );
+        final pusher = PusherService();
+        pusher.addEventHandler(_onPusherEvent);
+
+        final studentUid = widget.joinResponse.data?.uid;
+        if (studentUid != null && studentUid != 0) {
+          pusher.subscribeToChannel('private-student.$studentUid');
+          pusher.subscribeToChannel('student.$studentUid');
+        }
+
+        pusher.subscribeToChannel('call.${widget.sessionId}');
+        if (widget.teacherId != null) {
+          pusher.subscribeToChannel('teacher.${widget.teacherId}');
+        }
+        final chanName = widget.joinResponse.data?.channelName;
+        if (chanName != null && chanName.isNotEmpty) {
+          pusher.subscribeToChannel(chanName);
+        }
+      } catch (e) {
+        debugPrint('⚠️ VoiceSessionScreen: Pusher subscription error: $e');
+      }
+
+      try {
+        void handlePeerEnd(int callId, [String status = '']) {
+          debugPrint('📞 VoiceSessionScreen: Received onCallEndedByPeer ($callId, status=$status), current sessionId: ${widget.sessionId}');
+          if (mounted && !_isCallEnded && !_isDisposed) {
+            if (status == 'ended') {
+              _handleEndCall(notifyBackend: false);
+            } else {
+              _handleTeacherNoAnswerOrRejected(
+                message: 'تم رفض المكالمة من قِبل المعلم',
+                notifyBackend: false,
+              );
+            }
           }
+        }
+
+        _teacherCubit = context.read<TeacherCubit>();
+        _teacherCubit?.onCallEndedByPeer = (id, st) => handlePeerEnd(id, st);
+        CallService.instance.onCallEndedByPeer = (strId, [st = '']) {
+          final id = int.tryParse(strId) ?? 0;
+          handlePeerEnd(id, st);
         };
       } catch (e) {
-        debugPrint('⚠️ VoiceSessionScreen: TeacherCubit listener error: $e');
+        debugPrint('⚠️ VoiceSessionScreen: onCallEndedByPeer listener error: $e');
       }
     }
 
@@ -107,7 +169,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     _ringingTimeoutTimer?.cancel();
     _ringingTimeoutTimer = Timer(const Duration(seconds: 35), () {
       // إذا انقضت 35 ثانية ولم ينضم المعلم بعد (_remoteUid == null)
-      if (mounted && _remoteUid == null && !_isCallEnded) {
+      if (mounted && _remoteUid == null && !_isCallEnded && !_isDisposed) {
         _handleTeacherNoAnswerOrRejected(
           message: 'المعلم لم يقم بالرد على المكالمة، يرجى المحاولة لاحقاً.',
         );
@@ -115,19 +177,24 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     });
   }
 
-  void _handleTeacherNoAnswerOrRejected({required String message}) {
-    if (!mounted || _isCallEnded) return;
+  void _handleTeacherNoAnswerOrRejected({
+    required String message,
+    bool notifyBackend = true,
+  }) {
+    if (!mounted || _isCallEnded || _isDisposed) return;
+
+    _ringingTimeoutTimer?.cancel();
 
     setState(() {
       _isCallEnded = true;
     });
 
-    _ringingTimeoutTimer?.cancel();
     _stopTimer();
     _disposeAgora();
+    hideCallConnectingDialog(context);
 
-    // إرسال إشعار للخادم بإنهاء المكالمة
-    if (widget.isPrivateCall) {
+    // إرسال إشعار للخادم بإنهاء المكالمة فقط إذا لم تكن منتهية مسبقاً من السيرفر
+    if (widget.isPrivateCall && notifyBackend) {
       context.read<HomeCubit>().endCall(widget.sessionId);
     }
 
@@ -142,10 +209,15 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       ),
     );
 
-    Navigator.of(context).pop();
+    hideCallConnectingDialog(context);
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
   }
 
   Future<void> initAgora() async {
+    if (_isDisposed || _isCallEnded || !mounted) return;
+
     try {
       String appId = (widget.joinResponse.data?.appId ?? kAgoraAppId).trim();
       if (appId.isEmpty) {
@@ -159,6 +231,10 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         await [Permission.microphone].request();
       }
 
+      if (_isDisposed || _isCallEnded || !mounted) {
+        return;
+      }
+
       // create the engine
       _engine = createAgoraRtcEngine();
       await _engine.initialize(RtcEngineContext(
@@ -168,50 +244,78 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             : ChannelProfileType.channelProfileLiveBroadcasting,
         audioScenario: AudioScenarioType.audioScenarioDefault,
       ));
+
+      if (_isDisposed || _isCallEnded || !mounted) {
+        try {
+          await _engine.release();
+        } catch (_) {}
+        return;
+      }
+
       _engineInitialized = true;
 
       _engine.registerEventHandler(
         RtcEngineEventHandler(
           onJoinChannelSuccess: (RtcConnection connection, int elapsed) {
-            if (mounted) {
+            if (mounted && !_isCallEnded && !_isDisposed) {
               setState(() {
                 _localUserJoined = true;
               });
             }
           },
           onUserJoined: (RtcConnection connection, int remoteUid, int elapsed) {
-            if (mounted) {
+            if (mounted && !_isCallEnded && !_isDisposed) {
               setState(() {
                 _remoteUid = remoteUid;
-                _ringingTimeoutTimer?.cancel(); // ألغِ تايمر الرنين لأن المعلم انضم للمكالمة بنجاح
+                _ringingTimeoutTimer?.cancel();
                 _startTimer();
               });
             }
           },
           onUserEnableVideo: (RtcConnection connection, int remoteUid, bool enabled) {
-            if (mounted && _remoteUid == remoteUid) {
+            if (mounted && _remoteUid == remoteUid && !enabled && !_isCallEnded && !_isDisposed) {
               setState(() {
-                _remoteVideoEnabled = enabled;
+                _remoteVideoEnabled = false;
               });
             }
           },
-          onUserEnableLocalVideo: (RtcConnection connection, int remoteUid, bool enabled) {
-            if (mounted && _remoteUid == remoteUid) {
+          onUserMuteVideo: (RtcConnection connection, int remoteUid, bool muted) {
+            if (mounted && _remoteUid == remoteUid && muted && !_isCallEnded && !_isDisposed) {
               setState(() {
-                _remoteVideoEnabled = enabled;
+                _remoteVideoEnabled = false;
+              });
+            }
+          },
+          onRemoteVideoStateChanged: (RtcConnection connection, int remoteUid,
+              RemoteVideoState state, RemoteVideoStateReason reason, int elapsed) {
+            if (mounted && _remoteUid == remoteUid && !_isCallEnded && !_isDisposed) {
+              setState(() {
+                if (reason == RemoteVideoStateReason.remoteVideoStateReasonRemoteMuted ||
+                    state == RemoteVideoState.remoteVideoStateStopped ||
+                    state == RemoteVideoState.remoteVideoStateFailed ||
+                    state == RemoteVideoState.remoteVideoStateFrozen) {
+                  _remoteVideoEnabled = false;
+                } else if (state == RemoteVideoState.remoteVideoStateDecoding) {
+                  _remoteVideoEnabled = true;
+                }
               });
             }
           },
           onUserOffline: (RtcConnection connection, int remoteUid,
               UserOfflineReasonType reason) {
-            if (mounted && _remoteUid == remoteUid) {
-              _handleEndCall();
+            if (mounted && _remoteUid == remoteUid && !_isCallEnded && !_isDisposed) {
+              _handleEndCall(notifyBackend: true);
             }
           },
         ),
       );
 
       await _engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
+
+      if (_isDisposed || _isCallEnded || !mounted) {
+        await _disposeAgora();
+        return;
+      }
 
       // Enable video module so we can at least receive remote video
       if (widget.targetType != 'session' || widget.isVideo) {
@@ -220,6 +324,11 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
 
       if (widget.isVideo) {
         await _engine.startPreview();
+      }
+
+      if (_isDisposed || _isCallEnded || !mounted) {
+        await _disposeAgora();
+        return;
       }
 
       await _engine.joinChannel(
@@ -235,17 +344,89 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         ),
       );
     } catch (e) {
-      if (mounted) {
+      debugPrint('⚠️ VoiceSessionScreen: Agora init error: $e');
+      if (mounted && !_isCallEnded && !_isDisposed) {
         Navigator.of(context).pop();
+      }
+    }
+  }
+
+  void _onPusherEvent(String channel, String event, dynamic data) {
+    final clean = event
+        .toLowerCase()
+        .replaceAll('.', '')
+        .replaceAll('_', '')
+        .replaceAll('-', '')
+        .replaceAll('\\', '')
+        .replaceAll('/', '');
+
+    if (clean.contains('callstatusupdated') ||
+        clean.contains('callrejected') ||
+        clean.contains('callended') ||
+        clean.contains('sessionended') ||
+        clean.contains('teachersessionended')) {
+      dynamic parsedData = data;
+      if (data is String) {
+        try {
+          parsedData = jsonDecode(data);
+        } catch (_) {}
+      }
+      if (parsedData is Map) {
+        final rawCallId = parsedData['call_id'] ??
+            parsedData['callId'] ??
+            parsedData['id'] ??
+            parsedData['session_id'];
+        final callId = int.tryParse(rawCallId?.toString() ?? '0') ?? 0;
+        if (callId == 0 || callId == widget.sessionId) {
+          final status = parsedData['status']?.toString().toLowerCase().trim();
+          debugPrint('📡 VoiceSessionScreen: Pusher event ($event, status=$status, callId=$callId)');
+          if (status == 'rejected' ||
+              status == 'declined' ||
+              status == 'cancelled' ||
+              clean.contains('reject') ||
+              clean.contains('decline') ||
+              clean.contains('cancel')) {
+            if (mounted && !_isCallEnded && !_isDisposed) {
+              _handleTeacherNoAnswerOrRejected(
+                message: 'تم رفض المكالمة من قِبل المعلم',
+                notifyBackend: false,
+              );
+            }
+          } else if (status == 'ended' || clean.contains('end')) {
+            if (mounted && !_isCallEnded && !_isDisposed) {
+              _handleEndCall(notifyBackend: false);
+            }
+          }
+        }
       }
     }
   }
 
   @override
   void dispose() {
+    _isDisposed = true;
     _ringingTimeoutTimer?.cancel();
+    _teacherCubit?.onCallEndedByPeer = null;
+    _teacherCubit = null;
     try {
-      context.read<TeacherCubit>().onCallEndedByPeer = null;
+      CallService.instance.onCallEndedByPeer = null;
+    } catch (_) {}
+    try {
+      final pusher = PusherService();
+      pusher.removeEventHandler(_onPusherEvent);
+      final studentUid = widget.joinResponse.data?.uid;
+      if (studentUid != null && studentUid != 0) {
+        pusher.unsubscribeFromChannel('private-student.$studentUid');
+        pusher.unsubscribeFromChannel('student.$studentUid');
+      }
+      pusher.unsubscribeFromChannel('call.${widget.sessionId}');
+      if (widget.teacherId != null) {
+        pusher.unsubscribeFromChannel('teacher.${widget.teacherId}');
+      }
+      final chanName = widget.joinResponse.data?.channelName;
+      if (chanName != null && chanName.isNotEmpty) {
+        pusher.unsubscribeFromChannel(chanName);
+      }
     } catch (_) {}
     _pulseController.dispose();
     _disposeAgora();
@@ -256,8 +437,17 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     _ringingTimeoutTimer?.cancel();
     _stopTimer();
     if (!_engineInitialized) return;
-    await _engine.leaveChannel();
-    await _engine.release();
+    _engineInitialized = false;
+    try {
+      await _engine.leaveChannel();
+    } catch (e) {
+      debugPrint('⚠️ Agora leaveChannel error: $e');
+    }
+    try {
+      await _engine.release();
+    } catch (e) {
+      debugPrint('⚠️ Agora release error: $e');
+    }
   }
 
   void _startTimer() {
@@ -284,15 +474,17 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     _timer = null;
   }
 
-  void _handleEndCall() {
-    if (!mounted || _isCallEnded) return;
+  void _handleEndCall({bool notifyBackend = true}) {
+    if (!mounted || _isCallEnded || _isDisposed) return;
 
     setState(() {
       _isCallEnded = true;
     });
 
+    _ringingTimeoutTimer?.cancel();
     _stopTimer();
     _disposeAgora();
+    hideCallConnectingDialog(context);
     
     final currentContext = context;
     final teacherId = widget.teacherId;
@@ -301,12 +493,14 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     final sessionId = widget.sessionId;
     final isPrivateCall = widget.isPrivateCall;
 
-    if (widget.targetType == 'slot') {
-      context.read<BookingCubit>().leaveScheduledCall(sessionId);
-    } else if (isPrivateCall) {
-      context.read<HomeCubit>().endCall(sessionId);
-    } else {
-      context.read<QuranRecitationCubit>().leaveSession(sessionId);
+    if (notifyBackend) {
+      if (widget.targetType == 'slot') {
+        context.read<BookingCubit>().leaveScheduledCall(sessionId);
+      } else if (isPrivateCall) {
+        context.read<HomeCubit>().endCall(sessionId);
+      } else {
+        context.read<QuranRecitationCubit>().leaveSession(sessionId);
+      }
     }
 
     if (teacherId != null && teacherName != null) {
@@ -325,7 +519,9 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         }
       });
     } else {
-      Navigator.of(context).pop();
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
     }
   }
 
@@ -397,44 +593,119 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         backgroundColor: Colors.black,
         body: Stack(
           children: [
-            // 1. Background Layer (Remote Video or Blurred Avatar)
+            // 1. Background Layer (Remote Video or Luxurious Audio Background)
             _buildBackground(),
 
-            // 2. Dark Overlay
-            Container(
-              color: Colors.black.withValues(alpha: 0.4),
-            ),
-
-            // 3. Audio Avatar & Info
+            // 2. Audio Avatar & Info (Shown whenever camera is not broadcasting)
             if (!_remoteVideoEnabled || _remoteUid == null)
               Align(
                 alignment: Alignment.center,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildAudioAvatar(),
-                    SizedBox(height: 32.h),
-                    Text(
-                      widget.teacherName ?? 'مقرأة الفجر المباشرة',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 24.sp,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Cairo',
-                      ),
-                    ),
-                    if (_remoteUid == null) ...[
-                      SizedBox(height: 8.h),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24.w),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildAudioAvatar(),
+                      SizedBox(height: 28.h),
                       Text(
-                        _isVideoEnabled ? "جاري الاتصال فيديو..." : "جاري الاتصال الصوتي...",
+                        _effectiveTeacherName,
                         style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 16.sp,
+                          color: Colors.white,
+                          fontSize: 22.sp,
+                          fontWeight: FontWeight.w800,
                           fontFamily: 'Cairo',
+                          shadows: [
+                            Shadow(
+                              color: Colors.black.withValues(alpha: 0.6),
+                              blurRadius: 12,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
+                        textAlign: TextAlign.center,
                       ),
+                      SizedBox(height: 10.h),
+                      if (_remoteUid != null)
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF10B981).withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(20.r),
+                            border: Border.all(
+                              color: const Color(0xFF10B981).withValues(alpha: 0.4),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8.w,
+                                height: 8.w,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF10B981),
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Color(0xFF10B981),
+                                      blurRadius: 8,
+                                      spreadRadius: 1.5,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              SizedBox(width: 8.w),
+                              Text(
+                                widget.targetType == 'slot'
+                                    ? 'جلسة حجز مجدولة • متصل الآن'
+                                    : 'مكالمة مباشرة • متصل الآن',
+                                style: TextStyle(
+                                  color: const Color(0xFF34D399),
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w700,
+                                  fontFamily: 'Cairo',
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(20.r),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.15),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 12.w,
+                                height: 12.w,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
+                                ),
+                              ),
+                              SizedBox(width: 8.w),
+                              Text(
+                                _isVideoEnabled ? "جاري الاتصال فيديو..." : "جاري الاتصال الصوتي...",
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12.sp,
+                                  fontFamily: 'Cairo',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
               
@@ -446,19 +717,44 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                 right: 0,
                 child: Center(
                   child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 7.h),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(20.r),
-                    ),
-                    child: Text(
-                      _formatDuration(_duration),
-                      style: TextStyle(
-                        color: AppColors.primaryColor,
-                        fontSize: 20.sp,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Cairo',
+                      color: Colors.black.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(24.r),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        width: 1,
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.3),
+                          blurRadius: 10,
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8.w,
+                          height: 8.w,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF10B981),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        SizedBox(width: 8.w),
+                        Text(
+                          _formatDuration(_duration),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Cairo',
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -615,33 +911,67 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       );
     }
     
-    if (widget.teacherAvatar != null && widget.teacherAvatar!.isNotEmpty) {
-      return SizedBox.expand(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            CachedNetworkImage(
-              imageUrl: widget.teacherAvatar!,
-              fit: BoxFit.cover,
-              placeholder: (context, url) => Container(color: Colors.black45),
-              errorWidget: (context, url, error) => Container(color: Colors.black45),
+    // Luxurious spiritual gradient background
+    return SizedBox.expand(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // 1. Deep emerald-night base gradient
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFF041710), // Rich dark emerald
+                  Color(0xFF07241A),
+                  Color(0xFF051811),
+                  Color(0xFF020906),
+                ],
+                stops: [0.0, 0.35, 0.7, 1.0],
+              ),
             ),
-            BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
-              child: Container(color: Colors.black45),
-            ),
-          ],
-        ),
-      );
-    }
+          ),
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.primaryColor.withValues(alpha: 0.8), AppColors.textPrimaryColor],
-        ),
+          // 2. Ambient blurred teacher avatar glow (if available)
+          if (_effectiveAvatar != null)
+            Opacity(
+              opacity: 0.22,
+              child: CachedNetworkImage(
+                imageUrl: _effectiveAvatar!,
+                fit: BoxFit.cover,
+                placeholder: (_, __) => const SizedBox(),
+                errorWidget: (_, __, ___) => const SizedBox(),
+              ),
+            ),
+
+          if (_effectiveAvatar != null)
+            BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 60, sigmaY: 60),
+              child: Container(
+                color: Colors.black.withValues(alpha: 0.35),
+              ),
+            ),
+
+          // 3. Radial ambient glow around the center
+          Center(
+            child: Container(
+              width: 320.w,
+              height: 320.w,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.primaryColor.withValues(alpha: 0.18),
+                    AppColors.primaryColor.withValues(alpha: 0.05),
+                    Colors.transparent,
+                  ],
+                  stops: const [0.0, 0.5, 1.0],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -653,38 +983,94 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         return Stack(
           alignment: Alignment.center,
           children: [
-            if (_remoteUid == null) ...[
-              Container(
-                width: (160 + 40 * _pulseAnimation.value).w,
-                height: (160 + 40 * _pulseAnimation.value).w,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.primaryColor.withValues(alpha: 0.08 * (1 - _pulseAnimation.value)),
-                ),
-              ),
-            ],
+            // Outermost soft glowing breathing ring
             Container(
-              width: 160.w,
-              height: 160.w,
+              width: (170 + 35 * _pulseAnimation.value).w,
+              height: (170 + 35 * _pulseAnimation.value).w,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white10,
-                border: Border.all(color: Colors.white30, width: 2),
-              ),
-              padding: EdgeInsets.all(12.w),
-              child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  image: widget.teacherAvatar != null && widget.teacherAvatar!.isNotEmpty
-                      ? DecorationImage(
-                          image: CachedNetworkImageProvider(widget.teacherAvatar!),
-                          fit: BoxFit.cover,
-                        )
-                      : null,
+                border: Border.all(
+                  color: AppColors.primaryColor.withValues(alpha: 0.25 * (1 - _pulseAnimation.value)),
+                  width: 1.5,
                 ),
-                child: widget.teacherAvatar == null || widget.teacherAvatar!.isEmpty
-                    ? Center(child: Icon(Icons.person_rounded, color: Colors.white, size: 60.sp))
-                    : null,
+                color: AppColors.primaryColor.withValues(alpha: 0.05 * (1 - _pulseAnimation.value)),
+              ),
+            ),
+
+            // Middle pulsing ring
+            Container(
+              width: (150 + 15 * _pulseAnimation.value).w,
+              height: (150 + 15 * _pulseAnimation.value).w,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.primaryColor.withValues(alpha: 0.35),
+                  width: 2,
+                ),
+              ),
+            ),
+
+            // Inner avatar with rich emerald gradient border & glow
+            Container(
+              width: 136.w,
+              height: 136.w,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF34D399),
+                    AppColors.primaryColor,
+                    Color(0xFF047857),
+                  ],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primaryColor.withValues(alpha: 0.45),
+                    blurRadius: 26,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+              padding: EdgeInsets.all(3.5.w),
+              child: ClipOval(
+                child: Container(
+                  color: const Color(0xFF0A2217),
+                  child: _effectiveAvatar != null
+                      ? CachedNetworkImage(
+                          imageUrl: _effectiveAvatar!,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => Center(
+                            child: SizedBox(
+                              width: 24.w,
+                              height: 24.w,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
+                              ),
+                            ),
+                          ),
+                          errorWidget: (context, url, error) => Image.asset(
+                            'assets/images/default_avatar.jpg',
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Icon(
+                              Icons.person_rounded,
+                              color: Colors.white70,
+                              size: 58.sp,
+                            ),
+                          ),
+                        )
+                      : Image.asset(
+                          'assets/images/default_avatar.jpg',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Icon(
+                            Icons.person_rounded,
+                            color: Colors.white70,
+                            size: 58.sp,
+                          ),
+                        ),
+                ),
               ),
             ),
           ],

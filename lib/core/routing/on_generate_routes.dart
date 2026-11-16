@@ -56,6 +56,8 @@ import '../../features/packages/ui/payment_result_screen.dart';
 import '../../features/packages/ui/payment_webview_screen.dart';
 import '../../features/reports/logic/report_cubit.dart';
 import '../../features/reports/ui/call_report_screen.dart';
+import '../../features/my_sessions/logic/calls_cubit.dart';
+import '../../features/my_sessions/ui/my_sessions_screen.dart';
 
 Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
   switch (settings.name) {
@@ -319,6 +321,13 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
             teacherPhoto: args['teacherPhoto'] as String?,
             sessionDate: args['sessionDate'] as String?,
           ),
+        ),
+      );
+    case RoutesName.mySessionsScreen:
+      return MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: getIt<CallsCubit>()..getCalls(),
+          child: const MySessionsScreen(),
         ),
       );
     default:

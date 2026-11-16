@@ -11,7 +11,6 @@ import '../../../../core/widgets/app_text_form_field.dart';
 import 'package:wrattel/features/Followers/data/models/add_follower_request.dart';
 import 'package:wrattel/features/Followers/logic/follower_cubit.dart';
 import 'package:wrattel/features/Followers/logic/follower_state.dart';
-import '../../../../core/routing/routes_name.dart';
 import '../widgets/age_group_selector.dart';
 import '../widgets/avatar_selection_section.dart';
 import '../widgets/form_label.dart';

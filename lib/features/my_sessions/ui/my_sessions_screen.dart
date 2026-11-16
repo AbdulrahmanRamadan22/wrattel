@@ -200,7 +200,9 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
             ? 0.0
             : ratedSessions.map((s) => (s.rating ?? 0).toDouble()).reduce((a, b) => a + b) / ratedSessions.length;
 
-        return Column(
+        final bool isStandalone = ModalRoute.of(context)?.canPop ?? false;
+
+        final Widget content = Column(
           children: [
             // Tab Bar Area
             Container(
@@ -289,6 +291,36 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
               ),
             ),
           ],
+        );
+
+        if (isStandalone) {
+          return Scaffold(
+            backgroundColor: const Color(0xFFF8FAFC),
+            appBar: AppBar(
+              backgroundColor: Colors.white,
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black87),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              centerTitle: true,
+              title: Text(
+                'سجل الجلسات',
+                style: TextStyle(
+                  color: Colors.black87,
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Cairo',
+                ),
+              ),
+            ),
+            body: SafeArea(child: content),
+          );
+        }
+
+        return Material(
+          color: const Color(0xFFF8FAFC),
+          child: content,
         );
       },
     );
@@ -548,16 +580,18 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
                 SizedBox(width: 8.w),
                 Expanded(
                   flex: 2,
-                  child: InkWell(
-                    onTap: _downloadingIds.contains(session.id) ? null : () => _downloadRecording(session.recordingUrl, session.id!),
-                    borderRadius: BorderRadius.circular(12.r),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(vertical: 8.h),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(12.r),
-                        border: Border.all(color: Colors.grey[100]!),
-                      ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: _downloadingIds.contains(session.id) ? null : () => _downloadRecording(session.recordingUrl, session.id),
+                      borderRadius: BorderRadius.circular(12.r),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(vertical: 8.h),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(color: Colors.grey[100]!),
+                        ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -578,6 +612,7 @@ class _MySessionsScreenState extends State<MySessionsScreen> with SingleTickerPr
                         ],
                       ),
                     ),
+                  ),
                   ),
                 ),
                 if (session.isRated) ...[

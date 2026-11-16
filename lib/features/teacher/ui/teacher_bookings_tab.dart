@@ -9,7 +9,6 @@ import 'package:wrattel/features/booking/logic/booking_state.dart';
 import 'package:wrattel/features/teacher/ui/widgets/booking/calendar_skeleton.dart';
 import 'package:wrattel/features/teacher/ui/widgets/booking/calendar_widget.dart';
 import 'package:wrattel/features/teacher/ui/widgets/booking/time_slots_widget.dart';
-
 import '../../../core/theme/app_colors.dart';
 import '../../../core/routing/routes_name.dart';
 
@@ -446,7 +445,7 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
                   child: TextButton(
                     onPressed: () {
                       Navigator.pop(context);
-                      Navigator.pushNamed(context, RoutesName.mySessionsScreen);
+                      Navigator.pushNamed(context, RoutesName.bookingHistoryScreen);
                     },
                     style: TextButton.styleFrom(
                       padding: EdgeInsets.symmetric(vertical: 12.h),

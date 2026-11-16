@@ -247,8 +247,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   context.read<BookingCubit>().joinScheduledCall(
                         callSessionId: session!.bookingId!,
                         teacherId: session.teacher?.id,
-                        teacherName: session.teacher?.name,
-                        teacherAvatar: session.teacher?.photo,
+                        teacherName: session.teacher?.name ?? session.teacherName,
+                        teacherAvatar: session.teacherImageUrl ?? session.teacherPhoto ?? session.teacher?.photo,
                       );
                 }
               },
