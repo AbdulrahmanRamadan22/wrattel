@@ -1,2 +1,6 @@
-"CFBundleDisplayName" = "wartil";
+"CFBundleDisplayName" = "Wartil";
 "CFBundleName" = "wartil";
+"NSMicrophoneUsageDescription" = "Wrattel needs microphone access for live Quran recitation and voice calls with teachers.";
+"NSCameraUsageDescription" = "Wrattel needs camera access for live video recitation sessions with teachers.";
+"NSPhotoLibraryUsageDescription" = "Wrattel needs photo library access to choose and update your profile picture.";
+"NSPhotoLibraryAddUsageDescription" = "Wrattel needs photo library access to save images.";

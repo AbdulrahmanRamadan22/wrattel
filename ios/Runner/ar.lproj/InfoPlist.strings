@@ -1,2 +1,6 @@
 "CFBundleDisplayName" = "وَرَتِّلْ";
 "CFBundleName" = "wartil";
+"NSMicrophoneUsageDescription" = "نحتاج للوصول للميكروفون للمشاركة في جلسات التسميع والمكالمات الصوتية المباشرة مع المعلمين";
+"NSCameraUsageDescription" = "نحتاج للوصول للكاميرا للمشاركة في الجلسات المرئية المباشرة مع المعلمين";
+"NSPhotoLibraryUsageDescription" = "نحتاج للوصول لمعرض الصور لاختيار وتحديث صورتك الشخصية";
+"NSPhotoLibraryAddUsageDescription" = "نحتاج للوصول لحفظ الصور في المعرض";
