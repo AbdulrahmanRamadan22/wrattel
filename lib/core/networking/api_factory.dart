@@ -81,9 +81,18 @@ class DioFactory {
     dio?.interceptors.add(
       InterceptorsWrapper(
         onError: (DioException e, handler) async {
-          if (e.response?.statusCode == 401 ||
-              (e.response?.data is Map &&
-                  e.response?.data['message'] == 'Unauthenticated.')) {
+          final path = e.requestOptions.path.toLowerCase();
+          final isAuthRequest = path.contains('/login') ||
+              path.contains('/register') ||
+              path.contains('/forgot-password') ||
+              path.contains('/reset-password') ||
+              path.contains('/verify-otp') ||
+              path.contains('/send-otp');
+
+          if (!isAuthRequest &&
+              (e.response?.statusCode == 401 ||
+                  (e.response?.data is Map &&
+                      e.response?.data['message'] == 'Unauthenticated.'))) {
             // Clear token
             await SharedPrefHelper.removeData(key: SharedPrefKeys.token);
             // Redirect to login

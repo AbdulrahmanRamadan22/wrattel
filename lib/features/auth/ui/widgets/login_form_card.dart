@@ -9,6 +9,7 @@ import 'email_field.dart';
 import 'forgot_password_button.dart';
 import 'or_divider.dart';
 import 'password_field.dart';
+import 'password_strength_indicator.dart';
 import 'app_bottom_row.dart';
 
 /// LoginFormCard — StatelessWidget لتفادي أي rebuild يمسح بيانات الحقول
@@ -54,6 +55,12 @@ class LoginFormCard extends StatelessWidget {
                   isPasswordVisible: isPasswordVisible,
                   onTogglePassword: onTogglePassword,
                   onChanged: (_) {},
+                ),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: passwordController,
+                  builder: (context, value, _) {
+                    return PasswordStrengthIndicator(password: value.text);
+                  },
                 ),
                 SizedBox(height: 8.h),
                 const ForgotPasswordButton(),
