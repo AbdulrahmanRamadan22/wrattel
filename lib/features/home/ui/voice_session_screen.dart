@@ -138,12 +138,8 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
 
       try {
         void handlePeerEnd(int callId, [String status = '']) {
-          debugPrint('📞 VoiceSessionScreen: Received onCallEndedByPeer ($callId, status=$status), current sessionId: ${widget.sessionId}');
           debugPrint('📞 VoiceSessionScreen: Received onCallEndedByPeer ($callId, status=$status), current sessionId: ${widget.sessionId}, remoteUid: $_remoteUid');
           if (mounted && !_isCallEnded && !_isDisposed) {
-            if (status == 'ended') {
-              _handleEndCall(notifyBackend: false);
-            } else {
             // إذا لم ينضم المعلم بعد، فهذا يعني أنه لم يرد أو رفض المكالمة
             if (_remoteUid == null ||
                 status == 'rejected' ||
@@ -388,7 +384,6 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         if (callId == 0 || callId == widget.sessionId) {
           final status = parsedData['status']?.toString().toLowerCase().trim();
           debugPrint('📡 VoiceSessionScreen: Pusher event ($event, status=$status, callId=$callId)');
-          if (status == 'rejected' ||
           if (_remoteUid == null ||
               status == 'rejected' ||
               status == 'declined' ||
