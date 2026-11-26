@@ -100,6 +100,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   void initState() {
     super.initState();
     _isVideoEnabled = widget.isVideo;
+    _speakerOn = widget.isVideo;
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
@@ -230,9 +231,35 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
 
       // request permissions
       if (widget.isVideo) {
-        await [Permission.microphone, Permission.camera].request();
+        final statuses = await [Permission.microphone, Permission.camera].request();
+        if (statuses[Permission.microphone] != PermissionStatus.granted && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text(
+                'يرجى السماح بالوصول للميكروفون من إعدادات الجهاز لإتمام المكالمة',
+                style: TextStyle(fontFamily: 'Cairo'),
+              ),
+              action: (statuses[Permission.microphone]?.isPermanentlyDenied ?? false)
+                  ? SnackBarAction(label: 'الإعدادات', onPressed: openAppSettings)
+                  : null,
+            ),
+          );
+        }
       } else {
-        await [Permission.microphone].request();
+        final micStatus = await Permission.microphone.request();
+        if (!micStatus.isGranted && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text(
+                'يرجى السماح بالوصول للميكروفون من إعدادات الجهاز لإتمام المكالمة',
+                style: TextStyle(fontFamily: 'Cairo'),
+              ),
+              action: micStatus.isPermanentlyDenied
+                  ? SnackBarAction(label: 'الإعدادات', onPressed: openAppSettings)
+                  : null,
+            ),
+          );
+        }
       }
 
       if (_isDisposed || _isCallEnded || !mounted) {
@@ -265,6 +292,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
               setState(() {
                 _localUserJoined = true;
               });
+              _engine.setEnableSpeakerphone(_speakerOn);
             }
           },
           onUserJoined: (RtcConnection connection, int remoteUid, int elapsed) {
@@ -315,6 +343,8 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       );
 
       await _engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
+      await _engine.enableAudio();
+      await _engine.setDefaultAudioRouteToSpeakerphone(_speakerOn);
 
       if (_isDisposed || _isCallEnded || !mounted) {
         await _disposeAgora();
@@ -327,7 +357,10 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       }
 
       if (widget.isVideo) {
+        await _engine.enableLocalVideo(true);
         await _engine.startPreview();
+      } else {
+        await _engine.enableLocalVideo(false);
       }
 
       if (_isDisposed || _isCallEnded || !mounted) {
@@ -556,35 +589,58 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     return '$minutes:$remainingSeconds';
   }
 
-  void _onToggleMute() {
+  Future<void> _onToggleMute() async {
     setState(() {
       _muted = !_muted;
     });
-    _engine.muteLocalAudioStream(_muted);
+    if (_engineInitialized) {
+      await _engine.muteLocalAudioStream(_muted);
+    }
   }
 
-  void _onToggleSpeaker() {
+  Future<void> _onToggleSpeaker() async {
     setState(() {
       _speakerOn = !_speakerOn;
     });
-    _engine.setEnableSpeakerphone(_speakerOn);
+    if (_engineInitialized) {
+      await _engine.setEnableSpeakerphone(_speakerOn);
+    }
   }
 
   Future<void> _onToggleVideo() async {
     if (!_isVideoEnabled) {
-      await Permission.camera.request();
+      final status = await Permission.camera.request();
+      if (!status.isGranted) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text(
+                'يرجى السماح بالوصول للكاميرا من إعدادات الجهاز',
+                style: TextStyle(fontFamily: 'Cairo'),
+              ),
+              action: status.isPermanentlyDenied
+                  ? SnackBarAction(label: 'الإعدادات', onPressed: openAppSettings)
+                  : null,
+            ),
+          );
+        }
+        return;
+      }
     }
 
     setState(() {
       _isVideoEnabled = !_isVideoEnabled;
     });
 
+    if (!_engineInitialized) return;
+
     if (_isVideoEnabled) {
       await _engine.enableVideo();
+      await _engine.enableLocalVideo(true);
       await _engine.startPreview();
     } else {
       await _engine.stopPreview();
-      await _engine.disableVideo();
+      await _engine.enableLocalVideo(false);
     }
 
     await _engine.updateChannelMediaOptions(
