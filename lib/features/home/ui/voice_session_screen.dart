@@ -292,7 +292,9 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
               setState(() {
                 _localUserJoined = true;
               });
-              _engine.setEnableSpeakerphone(_speakerOn);
+              try {
+                _engine.setEnableSpeakerphone(_speakerOn);
+              } catch (_) {}
             }
           },
           onUserJoined: (RtcConnection connection, int remoteUid, int elapsed) {
@@ -342,25 +344,29 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         ),
       );
 
-      await _engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
+      if (!widget.isPrivateCall) {
+        await _engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
+      }
       await _engine.enableAudio();
-      await _engine.setDefaultAudioRouteToSpeakerphone(_speakerOn);
+      try {
+        await _engine.setDefaultAudioRouteToSpeakerphone(_speakerOn);
+      } catch (_) {}
 
       if (_isDisposed || _isCallEnded || !mounted) {
         await _disposeAgora();
         return;
       }
 
-      // Enable video module so we can at least receive remote video
-      if (widget.targetType != 'session' || widget.isVideo) {
-        await _engine.enableVideo();
-      }
-
+      // Only enable video module when the call is actually a video call
+      // Calling enableVideo() on iOS without camera permission or on Simulator causes a native crash
       if (widget.isVideo) {
-        await _engine.enableLocalVideo(true);
-        await _engine.startPreview();
-      } else {
-        await _engine.enableLocalVideo(false);
+        try {
+          await _engine.enableVideo();
+          await _engine.enableLocalVideo(true);
+          await _engine.startPreview();
+        } catch (e) {
+          debugPrint('⚠️ VoiceSessionScreen: Video init warning: $e');
+        }
       }
 
       if (_isDisposed || _isCallEnded || !mounted) {
@@ -603,7 +609,11 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       _speakerOn = !_speakerOn;
     });
     if (_engineInitialized) {
-      await _engine.setEnableSpeakerphone(_speakerOn);
+      try {
+        await _engine.setEnableSpeakerphone(_speakerOn);
+      } catch (e) {
+        debugPrint('⚠️ VoiceSessionScreen: setEnableSpeakerphone error: $e');
+      }
     }
   }
 
