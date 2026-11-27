@@ -171,8 +171,10 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   }
 
   void _startRingingTimeout() {
+    debugPrint('⏱️ VoiceSessionScreen: Starting 35s ringing timeout (sessionId=${widget.sessionId})');
     _ringingTimeoutTimer?.cancel();
     _ringingTimeoutTimer = Timer(const Duration(seconds: 35), () {
+      debugPrint('⏰ VoiceSessionScreen: 35s ringing timeout FIRED (mounted=$mounted, remoteUid=$_remoteUid, isCallEnded=$_isCallEnded, isDisposed=$_isDisposed)');
       // إذا انقضت 35 ثانية ولم ينضم المعلم بعد (_remoteUid == null)
       if (mounted && _remoteUid == null && !_isCallEnded && !_isDisposed) {
         _handleTeacherNoAnswerOrRejected(
@@ -186,6 +188,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     required String message,
     bool notifyBackend = true,
   }) {
+    debugPrint('🚫 VoiceSessionScreen._handleTeacherNoAnswerOrRejected(notifyBackend=$notifyBackend, message=$message)');
     if (!mounted || _isCallEnded || _isDisposed) return;
 
     _ringingTimeoutTimer?.cancel();
@@ -287,7 +290,11 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
 
       _engine.registerEventHandler(
         RtcEngineEventHandler(
+          onError: (ErrorCodeType err, String msg) {
+            debugPrint('⚠️ Agora onError: err=$err, msg=$msg');
+          },
           onJoinChannelSuccess: (RtcConnection connection, int elapsed) {
+            debugPrint('✅ Agora onJoinChannelSuccess: channel=${connection.channelId}, uid=${connection.localUid}, elapsed=$elapsed');
             if (mounted && !_isCallEnded && !_isDisposed) {
               setState(() {
                 _localUserJoined = true;
@@ -298,6 +305,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             }
           },
           onUserJoined: (RtcConnection connection, int remoteUid, int elapsed) {
+            debugPrint('👤 Agora onUserJoined: remoteUid=$remoteUid, elapsed=$elapsed');
             if (mounted && !_isCallEnded && !_isDisposed) {
               setState(() {
                 _remoteUid = remoteUid;
@@ -337,6 +345,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           },
           onUserOffline: (RtcConnection connection, int remoteUid,
               UserOfflineReasonType reason) {
+            debugPrint('👋 Agora onUserOffline: remoteUid=$remoteUid, reason=$reason');
             if (mounted && _remoteUid == remoteUid && !_isCallEnded && !_isDisposed) {
               _handleEndCall(notifyBackend: true);
             }
@@ -519,6 +528,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   }
 
   void _handleEndCall({bool notifyBackend = true}) {
+    debugPrint('🛑 VoiceSessionScreen._handleEndCall(notifyBackend=$notifyBackend, remoteUid=$_remoteUid, duration=$_duration) called from:\n${StackTrace.current.toString().split('\n').take(5).join('\n')}');
     if (!mounted || _isCallEnded || _isDisposed) return;
 
     final bool callWasConnected = _remoteUid != null && _duration > 0;

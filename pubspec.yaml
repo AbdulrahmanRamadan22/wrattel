@@ -81,6 +81,10 @@ dev_dependencies:
   json_serializable: ^6.13.0
   change_app_package_name: ^1.5.0
 
+dependency_overrides:
+  # device_info_plus 12.4.0+ uses NSProcessInfo.isiOSAppOnVision (requires iOS 26.1 SDK / Xcode 26.1+).
+  device_info_plus: ">=12.1.0 <12.4.0"
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 # The following section is specific to Flutter packages.

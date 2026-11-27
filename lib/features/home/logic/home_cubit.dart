@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/features/home/data/models/ads_response.dart';
 import 'package:wrattel/features/home/data/models/tracks_response.dart';
@@ -218,6 +219,7 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   Future<void> endCall(int callId) async {
+    debugPrint('🔴 HomeCubit.endCall($callId) called from:\n${StackTrace.current.toString().split('\n').take(6).join('\n')}');
     if (isClosed) return;
     emit(const EndCallLoading());
 
