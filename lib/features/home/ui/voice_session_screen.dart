@@ -15,13 +15,11 @@ import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.d
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_state.dart';
 import 'package:wrattel/core/config/env_config.dart';
 import 'package:wrattel/features/teacher/logic/teacher_rating_cubit.dart';
-import 'package:wrattel/features/teacher/logic/teacher_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 
 import '../../../core/routing/routes_name.dart';
 import '../../../core/widgets/call_connecting_dialog.dart';
 import '../../../core/networking/pusher_service.dart';
-import '../../../core/services/call_service.dart';
 import '../../teacher/ui/widgets/rating_dialog.dart';
 
 const String kAgoraAppId = EnvConfig.agoraAppId;
@@ -54,6 +52,17 @@ class VoiceSessionScreen extends StatefulWidget {
 
 class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     with SingleTickerProviderStateMixin {
+  /// Fallback فقط: السيرفر بيعلّم المكالمة missed عند 35ث ويبث الحدث للطالب،
+  /// فنستنى بعده بهامش. (قبل كده كان 35ث بالظبط وبيقفل المكالمة لو المعلم
+  /// رد على السيرفر بس لسه ما دخلش قناة Agora)
+  static const Duration _ringingFallbackTimeout = Duration(seconds: 50);
+
+  /// مهلة إضافية لو السيرفر أبلغنا إن المعلم رد (ongoing) وAgora لسه ما وصلش
+  static const Duration _ringingAfterAcceptTimeout = Duration(seconds: 30);
+
+  /// مهلة انتظار رجوع المعلم بعد انقطاع مؤقت (userOfflineDropped)
+  static const Duration _offlineGrace = Duration(seconds: 15);
+
   late RtcEngine _engine;
   bool _engineInitialized = false;
   bool _localUserJoined = false;
@@ -64,11 +73,10 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   bool _remoteVideoEnabled = false;
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
-  
+
   // Flag to track if the call has technically ended (for UI/Timer)
   bool _isCallEnded = false;
   bool _isDisposed = false;
-  TeacherCubit? _teacherCubit;
 
   String? get _effectiveAvatar {
     final avatar = widget.teacherAvatar ?? widget.joinResponse.data?.teacherImage;
@@ -93,8 +101,11 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   Timer? _timer;
   int _duration = 0;
 
-  // تايمر انتظار رد المعلم (35 ثانية)
+  // تايمر انتظار رد المعلم (Fallback)
   Timer? _ringingTimeoutTimer;
+
+  // تايمر سماح بعد انقطاع المعلم المؤقت
+  Timer? _offlineGraceTimer;
 
   @override
   void initState() {
@@ -109,71 +120,33 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
-    // إذا كانت مكالمة مباشرة، نستمع لأحداث إنهاء المكالمة من الطرف الآخر
-    // ونشغل تايمر أقصى مدة للرنين (35 ثانية)
+    // مكالمة مباشرة: نستمع لحدث call.status.updated على قناة الطالب (مسار واحد فقط)
+    // ونشغل تايمر Fallback لانتظار رد المعلم.
     if (widget.isPrivateCall) {
       _startRingingTimeout();
 
-      // الاشتراك في قنوات بوشر الخاصة بالمكالمة والمعلم والاستماع لحدث call.status.updated
       try {
         final pusher = PusherService();
         pusher.addEventHandler(_onPusherEvent);
 
+        // نضمن الاشتراك (آمن: PusherService بيمنع التكرار) — لكن ما بنلغيش الاشتراك
+        // في dispose لأن القناة دي بتخدم باقي أحداث الطالب طول الجلسة.
         final studentUid = widget.joinResponse.data?.uid;
         if (studentUid != null && studentUid != 0) {
           pusher.subscribeToChannel('private-student.$studentUid');
-          pusher.subscribeToChannel('student.$studentUid');
-        }
-
-        pusher.subscribeToChannel('call.${widget.sessionId}');
-        if (widget.teacherId != null) {
-          pusher.subscribeToChannel('teacher.${widget.teacherId}');
-        }
-        final chanName = widget.joinResponse.data?.channelName;
-        if (chanName != null && chanName.isNotEmpty) {
-          pusher.subscribeToChannel(chanName);
         }
       } catch (e) {
         debugPrint('⚠️ VoiceSessionScreen: Pusher subscription error: $e');
-      }
-
-      try {
-        void handlePeerEnd(int callId, [String status = '']) {
-          debugPrint('📞 VoiceSessionScreen: Received onCallEndedByPeer ($callId, status=$status), current sessionId: ${widget.sessionId}, remoteUid: $_remoteUid');
-          if (mounted && !_isCallEnded && !_isDisposed) {
-            // إذا لم ينضم المعلم بعد، فهذا يعني أنه لم يرد أو رفض المكالمة
-            if (_remoteUid == null ||
-                status == 'rejected' ||
-                status == 'declined' ||
-                status == 'cancelled') {
-              _handleTeacherNoAnswerOrRejected(
-                message: 'تم رفض المكالمة من قِبل المعلم',
-                notifyBackend: false,
-              );
-            } else {
-              _handleEndCall(notifyBackend: false);
-            }
-          }
-        }
-
-        _teacherCubit = context.read<TeacherCubit>();
-        _teacherCubit?.onCallEndedByPeer = (id, st) => handlePeerEnd(id, st);
-        CallService.instance.onCallEndedByPeer = (strId, [st = '']) {
-          final id = int.tryParse(strId) ?? 0;
-          handlePeerEnd(id, st);
-        };
-      } catch (e) {
-        debugPrint('⚠️ VoiceSessionScreen: onCallEndedByPeer listener error: $e');
       }
     }
 
     initAgora();
   }
 
-  void _startRingingTimeout() {
+  void _startRingingTimeout([Duration after = _ringingFallbackTimeout]) {
     _ringingTimeoutTimer?.cancel();
-    _ringingTimeoutTimer = Timer(const Duration(seconds: 35), () {
-      // إذا انقضت 35 ثانية ولم ينضم المعلم بعد (_remoteUid == null)
+    _ringingTimeoutTimer = Timer(after, () {
+      // لو انقضت المهلة ولم ينضم المعلم لقناة Agora (_remoteUid == null)
       if (mounted && _remoteUid == null && !_isCallEnded && !_isDisposed) {
         _handleTeacherNoAnswerOrRejected(
           message: 'المعلم لم يقم بالرد على المكالمة، يرجى المحاولة لاحقاً.',
@@ -332,10 +305,13 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           },
           onUserJoined: (RtcConnection connection, int remoteUid, int elapsed) {
             if (mounted && !_isCallEnded && !_isDisposed) {
+              // المعلم رجع بعد انقطاع مؤقت → نلغي مهلة السماح
+              _offlineGraceTimer?.cancel();
               setState(() {
                 _remoteUid = remoteUid;
                 _ringingTimeoutTimer?.cancel();
-                _startTimer();
+                // ما نصفّرش عداد المكالمة لو المعلم رجع بعد انقطاع
+                if (_timer == null) _startTimer();
               });
             }
           },
@@ -370,7 +346,22 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           },
           onUserOffline: (RtcConnection connection, int remoteUid,
               UserOfflineReasonType reason) {
-            if (mounted && _remoteUid == remoteUid && !_isCallEnded && !_isDisposed) {
+            if (!mounted || _remoteUid != remoteUid || _isCallEnded || _isDisposed) {
+              return;
+            }
+
+            if (reason == UserOfflineReasonType.userOfflineDropped) {
+              // انقطاع محتمل (نت المعلم) — نستنى رجوعه قبل ما ننهي المكالمة
+              debugPrint(
+                  '⚠️ VoiceSessionScreen: teacher dropped, waiting ${_offlineGrace.inSeconds}s for rejoin');
+              _offlineGraceTimer?.cancel();
+              _offlineGraceTimer = Timer(_offlineGrace, () {
+                if (mounted && !_isCallEnded && !_isDisposed) {
+                  _handleEndCall(notifyBackend: true);
+                }
+              });
+            } else {
+              // المعلم خرج بإرادته (quit)
               _handleEndCall(notifyBackend: true);
             }
           },
@@ -426,55 +417,71 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     }
   }
 
+  /// المسار الوحيد لأحداث إنهاء المكالمة من السيرفر.
+  /// أسماء الأحداث دقيقة (بدون contains) وبنقارن الـ call_id بالمكالمة الحالية.
   void _onPusherEvent(String channel, String event, dynamic data) {
-    final clean = event
-        .toLowerCase()
-        .replaceAll('.', '')
-        .replaceAll('_', '')
-        .replaceAll('-', '')
-        .replaceAll('\\', '')
-        .replaceAll('/', '');
+    final name = event.toLowerCase().trim().replaceFirst(RegExp(r'^\.'), '');
+    if (name != 'call.status.updated' && name != 'updated.status.call') return;
 
-    if (clean.contains('callstatusupdated') ||
-        clean.contains('callrejected') ||
-        clean.contains('callended') ||
-        clean.contains('sessionended') ||
-        clean.contains('teachersessionended')) {
-      dynamic parsedData = data;
-      if (data is String) {
-        try {
-          parsedData = jsonDecode(data);
-        } catch (_) {}
-      }
-      if (parsedData is Map) {
-        final rawCallId = parsedData['call_id'] ??
-            parsedData['callId'] ??
-            parsedData['id'] ??
-            parsedData['session_id'];
-        final callId = int.tryParse(rawCallId?.toString() ?? '0') ?? 0;
-        if (callId == 0 || callId == widget.sessionId) {
-          final status = parsedData['status']?.toString().toLowerCase().trim();
-          debugPrint('📡 VoiceSessionScreen: Pusher event ($event, status=$status, callId=$callId)');
-          if (_remoteUid == null ||
-              status == 'rejected' ||
-              status == 'declined' ||
-              status == 'cancelled' ||
-              clean.contains('reject') ||
-              clean.contains('decline') ||
-              clean.contains('cancel')) {
-            if (mounted && !_isCallEnded && !_isDisposed) {
-              _handleTeacherNoAnswerOrRejected(
-                message: 'تم رفض المكالمة من قِبل المعلم',
-                notifyBackend: false,
-              );
-            }
-          } else if (status == 'ended' || clean.contains('end')) {
-            if (mounted && !_isCallEnded && !_isDisposed) {
-              _handleEndCall(notifyBackend: false);
-            }
-          }
+    dynamic parsed = data;
+    if (data is String) {
+      try {
+        parsed = jsonDecode(data);
+      } catch (_) {}
+    }
+    if (parsed is! Map) return;
+
+    final rawCallId = parsed['call_id'] ?? parsed['callId'];
+    final callId = int.tryParse(rawCallId?.toString() ?? '') ?? 0;
+    final status = (parsed['status'] ?? '').toString().toLowerCase().trim();
+
+    debugPrint(
+        '📡 VoiceSessionScreen: Pusher event ($event, status=$status, callId=$callId)');
+    _onCallStatus(callId, status);
+  }
+
+  void _onCallStatus(int callId, String status) {
+    // مكالمة تانية أو حدث من غير id → نتجاهله
+    if (callId != widget.sessionId) return;
+    if (!mounted || _isCallEnded || _isDisposed) return;
+
+    switch (status) {
+      case 'ongoing':
+      case 'initiated':
+        // المعلم رد على السيرفر (أو لسه بيرن): ما نقفلش، ونديه وقت يدخل Agora
+        if (status == 'ongoing' && _remoteUid == null) {
+          _startRingingTimeout(_ringingAfterAcceptTimeout);
         }
-      }
+        break;
+
+      case 'rejected':
+        _handleTeacherNoAnswerOrRejected(
+          message: 'تم رفض المكالمة من قِبل المعلم',
+          notifyBackend: false,
+        );
+        break;
+
+      case 'missed':
+        _handleTeacherNoAnswerOrRejected(
+          message: 'المعلم لم يقم بالرد على المكالمة، يرجى المحاولة لاحقاً.',
+          notifyBackend: false,
+        );
+        break;
+
+      case 'cancelled':
+      case 'ended':
+        if (_remoteUid == null) {
+          _handleTeacherNoAnswerOrRejected(
+            message: 'انتهت المكالمة',
+            notifyBackend: false,
+          );
+        } else {
+          _handleEndCall(notifyBackend: false);
+        }
+        break;
+
+      default:
+        debugPrint('ℹ️ VoiceSessionScreen: unknown call status "$status"');
     }
   }
 
@@ -482,27 +489,11 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   void dispose() {
     _isDisposed = true;
     _ringingTimeoutTimer?.cancel();
-    _teacherCubit?.onCallEndedByPeer = null;
-    _teacherCubit = null;
+    _offlineGraceTimer?.cancel();
     try {
-      CallService.instance.onCallEndedByPeer = null;
-    } catch (_) {}
-    try {
-      final pusher = PusherService();
-      pusher.removeEventHandler(_onPusherEvent);
-      final studentUid = widget.joinResponse.data?.uid;
-      if (studentUid != null && studentUid != 0) {
-        pusher.unsubscribeFromChannel('private-student.$studentUid');
-        pusher.unsubscribeFromChannel('student.$studentUid');
-      }
-      pusher.unsubscribeFromChannel('call.${widget.sessionId}');
-      if (widget.teacherId != null) {
-        pusher.unsubscribeFromChannel('teacher.${widget.teacherId}');
-      }
-      final chanName = widget.joinResponse.data?.channelName;
-      if (chanName != null && chanName.isNotEmpty) {
-        pusher.unsubscribeFromChannel(chanName);
-      }
+      // نشيل الـ handler فقط — ما بنلغيش الاشتراك في قنوات الطالب
+      // (private-student.* مشترك فيها طول الجلسة لباقي الأحداث)
+      PusherService().removeEventHandler(_onPusherEvent);
     } catch (_) {}
     _pulseController.dispose();
     _disposeAgora();
@@ -511,6 +502,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
 
   Future<void> _disposeAgora() async {
     _ringingTimeoutTimer?.cancel();
+    _offlineGraceTimer?.cancel();
     _stopTimer();
     if (!_engineInitialized) return;
     _engineInitialized = false;
@@ -550,7 +542,9 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     _timer = null;
   }
 
-  void _handleEndCall({bool notifyBackend = true}) {
+  /// [endedByUser]: الطالب هو اللي ضغط إنهاء/رجوع (عشان ما نعرضش رسالة
+  /// "رفض أو إنهاء من المعلم" وهو اللي أنهى المكالمة).
+  void _handleEndCall({bool notifyBackend = true, bool endedByUser = false}) {
     if (!mounted || _isCallEnded || _isDisposed) return;
 
     final bool callWasConnected = _remoteUid != null && _duration > 0;
@@ -560,10 +554,11 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     });
 
     _ringingTimeoutTimer?.cancel();
+    _offlineGraceTimer?.cancel();
     _stopTimer();
     _disposeAgora();
     hideCallConnectingDialog(context);
-    
+
     final currentContext = context;
     final teacherId = widget.teacherId;
     final teacherName = widget.teacherName;
@@ -583,16 +578,18 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
 
     // إذا لم ينضم المعلم أصلاً للمكالمة، لا نعرض تقييم المعلم بل نغلق فوراً
     if (!callWasConnected) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'تم رفض أو إنهاء المكالمة من قِبل المعلم',
-            style: TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+      if (!endedByUser) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'انتهت المكالمة قبل اتصال المعلم',
+              style: TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+            ),
+            backgroundColor: AppColors.errorColor,
+            duration: Duration(seconds: 3),
           ),
-          backgroundColor: AppColors.errorColor,
-          duration: Duration(seconds: 3),
-        ),
-      );
+        );
+      }
       if (mounted) {
         Navigator.of(context).pop();
       }
@@ -835,7 +832,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                   ),
                 ),
               ),
-              
+
             // Duration Timer
             if (_remoteUid != null && !_isCallEnded)
               Positioned(
@@ -922,7 +919,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                       if (_isCallEnded) {
                         Navigator.pop(context);
                       } else {
-                        _handleEndCall();
+                        _handleEndCall(endedByUser: true);
                       }
                     },
                     child: Container(
@@ -1012,7 +1009,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                           ),
                         ),
                         _EndCallBtn(
-                          onTap: _handleEndCall,
+                          onTap: () => _handleEndCall(endedByUser: true),
                         ),
                       ],
                     ),
@@ -1037,7 +1034,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         ),
       );
     }
-    
+
     // Luxurious spiritual gradient background
     return SizedBox.expand(
       child: Stack(

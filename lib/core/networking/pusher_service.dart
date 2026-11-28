@@ -80,7 +80,13 @@ class PusherService {
           );
 
           try {
-            final response = await Dio().post(
+            final dio = Dio(
+              BaseOptions(
+                connectTimeout: const Duration(seconds: 10),
+                receiveTimeout: const Duration(seconds: 10),
+              ),
+            );
+            final response = await dio.post(
               '${EnvConfig.apiBaseUrl}broadcasting/auth',
               data: {
                 'socket_id': socketId,
@@ -95,10 +101,10 @@ class PusherService {
               ),
             );
             debugPrint('🔑 Pusher Auth Success for [$channelName] -> status: ${response.statusCode}');
-            return response.data;
+            return response.data ?? <String, dynamic>{};
           } catch (e) {
             debugPrint('⚠️ Pusher Auth Error on [$channelName]: $e');
-            return null;
+            return <String, dynamic>{};
           }
         },
       );

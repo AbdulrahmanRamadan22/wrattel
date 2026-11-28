@@ -90,17 +90,12 @@ class CallService {
 
     final clean = event.toLowerCase().replaceAll('.', '').replaceAll('_', '').replaceAll('-', '');
 
-    if (clean.contains('call') && (clean.contains('incoming') || clean == 'call')) {
+    if (clean.contains('incomingcall') || (clean.contains('call') && clean.contains('incoming'))) {
       _handleIncomingCall(data);
-    } else if (clean.contains('reject') ||
-               clean.contains('cancel') ||
-               clean.contains('decline') ||
-               clean.contains('callend') ||
-               clean.contains('sessionend') ||
-               clean.contains('callstatusupdated') ||
-               clean.contains('timeout') ||
-               clean == 'end' ||
-               clean == 'finish') {
+    } else if (clean.contains('callstatusupdated') ||
+               clean.contains('updatedstatuscall') ||
+               clean.contains('callrejected') ||
+               clean.contains('callended')) {
       _handleCallEnded(data);
     } else if (clean.contains('notification')) {
       _handleNotification(data);
@@ -113,9 +108,10 @@ class CallService {
 
   Future<void> _handleIncomingCall(dynamic data) async {
     try {
-      final callId     = data['call_id']     as String? ?? 'call_${DateTime.now().millisecondsSinceEpoch}';
-      final callerName = data['caller_name'] as String? ?? 'مكالمة واردة';
-      final avatar     = data['avatar']      as String?;
+      final dynamic rawCallId = (data is Map) ? data['call_id'] : null;
+      final callId     = rawCallId?.toString() ?? 'call_${DateTime.now().millisecondsSinceEpoch}';
+      final callerName = (data is Map ? data['caller_name'] : null)?.toString() ?? 'مكالمة واردة';
+      final avatar     = (data is Map ? data['avatar'] : null) as String?;
 
       final params = CallKitParams(
         id: callId,
@@ -172,9 +168,17 @@ class CallService {
           ? (parsed['call_id'] ?? parsed['callId'] ?? parsed['id'] ?? '')
           : '').toString();
       final status = (parsed is Map ? (parsed['status'] ?? '') : '').toString().toLowerCase().trim();
-      await FlutterCallkitIncoming.endAllCalls();
+
+      // إنهاء المكالمة المحددة فقط وتفادي endAllCalls غير الضروري
+      if (callId.isNotEmpty) {
+        try {
+          await FlutterCallkitIncoming.endCall(callId);
+        } catch (_) {}
+      }
       debugPrint('📞 CallService: Call ended by peer (id=$callId, status=$status)');
-      onCallEndedByPeer?.call(callId, status);
+      if (callId.isNotEmpty) {
+        onCallEndedByPeer?.call(callId, status);
+      }
     } catch (e) {
       debugPrint('⚠️ CallService._handleCallEnded error: $e');
     }

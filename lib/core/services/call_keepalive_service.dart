@@ -24,6 +24,10 @@ class CallKeepaliveService {
       debugPrint('✅ CallKeepaliveService: foreground service started');
     } on PlatformException catch (e) {
       debugPrint('⚠️ CallKeepaliveService.start error: ${e.message}');
+    } on MissingPluginException catch (e) {
+      debugPrint('ℹ️ CallKeepaliveService.start: MissingPluginException (ignored): $e');
+    } catch (e) {
+      debugPrint('⚠️ CallKeepaliveService.start error: $e');
     }
   }
 
@@ -35,6 +39,10 @@ class CallKeepaliveService {
       debugPrint('✅ CallKeepaliveService: foreground service stopped');
     } on PlatformException catch (e) {
       debugPrint('⚠️ CallKeepaliveService.stop error: ${e.message}');
+    } on MissingPluginException catch (e) {
+      debugPrint('ℹ️ CallKeepaliveService.stop: MissingPluginException (ignored): $e');
+    } catch (e) {
+      debugPrint('⚠️ CallKeepaliveService.stop error: $e');
     }
   }
 }
