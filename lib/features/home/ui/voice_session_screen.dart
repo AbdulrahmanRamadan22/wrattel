@@ -171,10 +171,8 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   }
 
   void _startRingingTimeout() {
-    debugPrint('⏱️ VoiceSessionScreen: Starting 35s ringing timeout (sessionId=${widget.sessionId})');
     _ringingTimeoutTimer?.cancel();
     _ringingTimeoutTimer = Timer(const Duration(seconds: 35), () {
-      debugPrint('⏰ VoiceSessionScreen: 35s ringing timeout FIRED (mounted=$mounted, remoteUid=$_remoteUid, isCallEnded=$_isCallEnded, isDisposed=$_isDisposed)');
       // إذا انقضت 35 ثانية ولم ينضم المعلم بعد (_remoteUid == null)
       if (mounted && _remoteUid == null && !_isCallEnded && !_isDisposed) {
         _handleTeacherNoAnswerOrRejected(
@@ -188,7 +186,6 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     required String message,
     bool notifyBackend = true,
   }) {
-    debugPrint('🚫 VoiceSessionScreen._handleTeacherNoAnswerOrRejected(notifyBackend=$notifyBackend, message=$message)');
     if (!mounted || _isCallEnded || _isDisposed) return;
 
     _ringingTimeoutTimer?.cancel();
@@ -232,9 +229,31 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         appId = kAgoraAppId.trim();
       }
 
-      // request permissions
+      // Start permission request in parallel with Agora engine initialization
+      final Future<dynamic> permFuture = widget.isVideo
+          ? [Permission.microphone, Permission.camera].request()
+          : Permission.microphone.request();
+
+      // create and initialize the engine concurrently with permission check
+      _engine = createAgoraRtcEngine();
+      await _engine.initialize(RtcEngineContext(
+        appId: appId.trim(),
+        channelProfile: widget.isPrivateCall
+            ? ChannelProfileType.channelProfileCommunication
+            : ChannelProfileType.channelProfileLiveBroadcasting,
+        audioScenario: AudioScenarioType.audioScenarioDefault,
+      ));
+
+      final permResult = await permFuture;
+      if (!mounted || _isDisposed || _isCallEnded) {
+        try {
+          await _engine.release();
+        } catch (_) {}
+        return;
+      }
+
       if (widget.isVideo) {
-        final statuses = await [Permission.microphone, Permission.camera].request();
+        final statuses = permResult as Map<Permission, PermissionStatus>;
         if (statuses[Permission.microphone] != PermissionStatus.granted && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -249,7 +268,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           );
         }
       } else {
-        final micStatus = await Permission.microphone.request();
+        final micStatus = permResult as PermissionStatus;
         if (!micStatus.isGranted && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -265,36 +284,43 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         }
       }
 
-      if (_isDisposed || _isCallEnded || !mounted) {
-        return;
-      }
-
-      // create the engine
-      _engine = createAgoraRtcEngine();
-      await _engine.initialize(RtcEngineContext(
-        appId: appId.trim(),
-        channelProfile: widget.isPrivateCall 
-            ? ChannelProfileType.channelProfileCommunication
-            : ChannelProfileType.channelProfileLiveBroadcasting,
-        audioScenario: AudioScenarioType.audioScenarioDefault,
-      ));
-
-      if (_isDisposed || _isCallEnded || !mounted) {
-        try {
-          await _engine.release();
-        } catch (_) {}
-        return;
-      }
-
       _engineInitialized = true;
 
       _engine.registerEventHandler(
         RtcEngineEventHandler(
           onError: (ErrorCodeType err, String msg) {
-            debugPrint('⚠️ Agora onError: err=$err, msg=$msg');
+            if (mounted && !_isCallEnded && !_isDisposed && _remoteUid == null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'تعذر الاتصال بخدمة المكالمات (${err.name})',
+                    style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+                  ),
+                  backgroundColor: AppColors.errorColor,
+                  duration: const Duration(seconds: 4),
+                ),
+              );
+            }
+          },
+          onConnectionStateChanged: (RtcConnection connection,
+              ConnectionStateType state, ConnectionChangedReasonType reason) {
+            if (state == ConnectionStateType.connectionStateFailed &&
+                mounted &&
+                !_isCallEnded &&
+                !_isDisposed) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'فشل الاتصال بقناة المكالمة (${reason.name})',
+                    style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+                  ),
+                  backgroundColor: AppColors.errorColor,
+                  duration: const Duration(seconds: 4),
+                ),
+              );
+            }
           },
           onJoinChannelSuccess: (RtcConnection connection, int elapsed) {
-            debugPrint('✅ Agora onJoinChannelSuccess: channel=${connection.channelId}, uid=${connection.localUid}, elapsed=$elapsed');
             if (mounted && !_isCallEnded && !_isDisposed) {
               setState(() {
                 _localUserJoined = true;
@@ -305,7 +331,6 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             }
           },
           onUserJoined: (RtcConnection connection, int remoteUid, int elapsed) {
-            debugPrint('👤 Agora onUserJoined: remoteUid=$remoteUid, elapsed=$elapsed');
             if (mounted && !_isCallEnded && !_isDisposed) {
               setState(() {
                 _remoteUid = remoteUid;
@@ -345,7 +370,6 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           },
           onUserOffline: (RtcConnection connection, int remoteUid,
               UserOfflineReasonType reason) {
-            debugPrint('👋 Agora onUserOffline: remoteUid=$remoteUid, reason=$reason');
             if (mounted && _remoteUid == remoteUid && !_isCallEnded && !_isDisposed) {
               _handleEndCall(notifyBackend: true);
             }
@@ -353,13 +377,12 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         ),
       );
 
-      if (!widget.isPrivateCall) {
-        await _engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
-      }
-      await _engine.enableAudio();
-      try {
-        await _engine.setDefaultAudioRouteToSpeakerphone(_speakerOn);
-      } catch (_) {}
+      await Future.wait([
+        if (!widget.isPrivateCall)
+          _engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster),
+        _engine.enableAudio(),
+        _engine.setDefaultAudioRouteToSpeakerphone(_speakerOn).catchError((_) {}),
+      ]);
 
       if (_isDisposed || _isCallEnded || !mounted) {
         await _disposeAgora();
@@ -528,7 +551,6 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   }
 
   void _handleEndCall({bool notifyBackend = true}) {
-    debugPrint('🛑 VoiceSessionScreen._handleEndCall(notifyBackend=$notifyBackend, remoteUid=$_remoteUid, duration=$_duration) called from:\n${StackTrace.current.toString().split('\n').take(5).join('\n')}');
     if (!mounted || _isCallEnded || _isDisposed) return;
 
     final bool callWasConnected = _remoteUid != null && _duration > 0;
@@ -794,7 +816,11 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                               ),
                               SizedBox(width: 8.w),
                               Text(
-                                _isVideoEnabled ? "جاري الاتصال فيديو..." : "جاري الاتصال الصوتي...",
+                                _localUserJoined
+                                    ? 'في انتظار انضمام المعلم...'
+                                    : (_isVideoEnabled
+                                        ? "جاري الاتصال فيديو..."
+                                        : "جاري الاتصال الصوتي..."),
                                 style: TextStyle(
                                   color: Colors.white70,
                                   fontSize: 12.sp,

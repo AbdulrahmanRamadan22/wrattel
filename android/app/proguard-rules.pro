@@ -4,9 +4,18 @@
 -keep class org.slf4j.impl.StaticLoggerBinder { *; }
 -keep class org.slf4j.** { *; }
 
-# ── Agora RTC ───────────────────────────────────────────────────────────────
+# ── Agora RTC & Iris Method Channel ─────────────────────────────────────────
 -keep class io.agora.** { *; }
 -dontwarn io.agora.**
+-keep class com.agora.** { *; }
+-dontwarn com.agora.**
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
+
+# ── CallKit Incoming ────────────────────────────────────────────────────────
+-keep class com.hiennv.** { *; }
+-dontwarn com.hiennv.**
 -dontwarn javax.naming.**
 -dontwarn javax.net.ssl.**
 

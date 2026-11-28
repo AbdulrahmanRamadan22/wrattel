@@ -86,7 +86,7 @@ class CallService {
   // ─────────────────────────────────────────────────────────────────────────
 
   void _onPusherEvent(String channel, String event, dynamic data) {
-    debugPrint('📡 CallService Pusher event [$channel] $event | data=$data');
+    debugPrint('📡 Pusher event [$channel] $event');
 
     final clean = event.toLowerCase().replaceAll('.', '').replaceAll('_', '').replaceAll('-', '');
 
