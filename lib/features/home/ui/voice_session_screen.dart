@@ -260,16 +260,18 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         return;
       }
 
-      _setStage('جاري تجهيز المكالمة...');
+      _setStage('جاري تهيئة المحرك...');
 
       _engine = createAgoraRtcEngine();
-      await _engine.initialize(RtcEngineContext(
-        appId: appId.trim(),
-        channelProfile: widget.isPrivateCall
-            ? ChannelProfileType.channelProfileCommunication
-            : ChannelProfileType.channelProfileLiveBroadcasting,
-        audioScenario: AudioScenarioType.audioScenarioDefault,
-      ));
+      await _engine
+          .initialize(RtcEngineContext(
+            appId: appId.trim(),
+            channelProfile: widget.isPrivateCall
+                ? ChannelProfileType.channelProfileCommunication
+                : ChannelProfileType.channelProfileLiveBroadcasting,
+            audioScenario: AudioScenarioType.audioScenarioDefault,
+          ))
+          .timeout(const Duration(seconds: 10));
 
       if (!mounted || _isDisposed || _isCallEnded) {
         try {
@@ -401,12 +403,18 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         ),
       );
 
+      _setStage('جاري تفعيل الصوت...');
       if (!widget.isPrivateCall) {
         await _engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
       }
-      await _engine.enableAudio();
+      await _engine.enableAudio().timeout(
+            const Duration(seconds: 5),
+            onTimeout: () {},
+          );
       try {
-        await _engine.setDefaultAudioRouteToSpeakerphone(_speakerOn);
+        await _engine
+            .setDefaultAudioRouteToSpeakerphone(_speakerOn)
+            .timeout(const Duration(seconds: 3));
       } catch (_) {}
 
       if (_isDisposed || _isCallEnded || !mounted) {
@@ -418,9 +426,9 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       // Calling enableVideo() on iOS without camera permission or on Simulator causes a native crash
       if (widget.isVideo) {
         try {
-          await _engine.enableVideo();
-          await _engine.enableLocalVideo(true);
-          await _engine.startPreview();
+          await _engine.enableVideo().timeout(const Duration(seconds: 5));
+          await _engine.enableLocalVideo(true).timeout(const Duration(seconds: 5));
+          await _engine.startPreview().timeout(const Duration(seconds: 5));
         } catch (e) {
           debugPrint('⚠️ VoiceSessionScreen: Video init warning: $e');
         }
@@ -448,6 +456,16 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     } catch (e) {
       debugPrint('⚠️ VoiceSessionScreen: Agora init error: $e');
       if (mounted && !_isCallEnded && !_isDisposed) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'تعذر تجهيز المكالمة (${e.runtimeType})',
+              style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+            ),
+            backgroundColor: AppColors.errorColor,
+            duration: const Duration(seconds: 4),
+          ),
+        );
         Navigator.of(context).pop();
       }
     }
