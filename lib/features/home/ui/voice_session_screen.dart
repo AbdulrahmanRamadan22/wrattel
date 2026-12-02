@@ -77,6 +77,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   // Flag to track if the call has technically ended (for UI/Timer)
   bool _isCallEnded = false;
   bool _isDisposed = false;
+  String? _connectionStage;
 
   String? get _effectiveAvatar {
     final avatar = widget.teacherAvatar ?? widget.joinResponse.data?.teacherImage;
@@ -193,6 +194,14 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     }
   }
 
+  void _setStage(String stage) {
+    if (mounted && !_isDisposed && !_isCallEnded) {
+      setState(() {
+        _connectionStage = stage;
+      });
+    }
+  }
+
   Future<void> initAgora() async {
     if (_isDisposed || _isCallEnded || !mounted) return;
 
@@ -202,32 +211,19 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         appId = kAgoraAppId.trim();
       }
 
-      // Start permission request in parallel with Agora engine initialization
-      final Future<dynamic> permFuture = widget.isVideo
-          ? [Permission.microphone, Permission.camera].request()
-          : Permission.microphone.request();
+      _setStage('جاري التحقق من الصلاحيات...');
 
-      // create and initialize the engine concurrently with permission check
-      _engine = createAgoraRtcEngine();
-      await _engine.initialize(RtcEngineContext(
-        appId: appId.trim(),
-        channelProfile: widget.isPrivateCall
-            ? ChannelProfileType.channelProfileCommunication
-            : ChannelProfileType.channelProfileLiveBroadcasting,
-        audioScenario: AudioScenarioType.audioScenarioDefault,
-      ));
-
-      final permResult = await permFuture;
-      if (!mounted || _isDisposed || _isCallEnded) {
-        try {
-          await _engine.release();
-        } catch (_) {}
-        return;
-      }
-
+      // Request permissions BEFORE initializing Agora engine with a safety timeout
       if (widget.isVideo) {
-        final statuses = permResult as Map<Permission, PermissionStatus>;
-        if (statuses[Permission.microphone] != PermissionStatus.granted && mounted) {
+        final statuses = await [Permission.microphone, Permission.camera]
+            .request()
+            .timeout(
+              const Duration(seconds: 10),
+              onTimeout: () => <Permission, PermissionStatus>{},
+            );
+        if (statuses.isNotEmpty &&
+            statuses[Permission.microphone] != PermissionStatus.granted &&
+            mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: const Text(
@@ -241,7 +237,10 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           );
         }
       } else {
-        final micStatus = permResult as PermissionStatus;
+        final micStatus = await Permission.microphone.request().timeout(
+              const Duration(seconds: 10),
+              onTimeout: () => PermissionStatus.denied,
+            );
         if (!micStatus.isGranted && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -255,6 +254,28 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             ),
           );
         }
+      }
+
+      if (!mounted || _isDisposed || _isCallEnded) {
+        return;
+      }
+
+      _setStage('جاري تجهيز المكالمة...');
+
+      _engine = createAgoraRtcEngine();
+      await _engine.initialize(RtcEngineContext(
+        appId: appId.trim(),
+        channelProfile: widget.isPrivateCall
+            ? ChannelProfileType.channelProfileCommunication
+            : ChannelProfileType.channelProfileLiveBroadcasting,
+        audioScenario: AudioScenarioType.audioScenarioDefault,
+      ));
+
+      if (!mounted || _isDisposed || _isCallEnded) {
+        try {
+          await _engine.release();
+        } catch (_) {}
+        return;
       }
 
       _engineInitialized = true;
@@ -331,17 +352,29 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           },
           onRemoteVideoStateChanged: (RtcConnection connection, int remoteUid,
               RemoteVideoState state, RemoteVideoStateReason reason, int elapsed) {
-            if (mounted && _remoteUid == remoteUid && !_isCallEnded && !_isDisposed) {
-              setState(() {
-                if (reason == RemoteVideoStateReason.remoteVideoStateReasonRemoteMuted ||
-                    state == RemoteVideoState.remoteVideoStateStopped ||
-                    state == RemoteVideoState.remoteVideoStateFailed ||
-                    state == RemoteVideoState.remoteVideoStateFrozen) {
-                  _remoteVideoEnabled = false;
-                } else if (state == RemoteVideoState.remoteVideoStateDecoding) {
-                  _remoteVideoEnabled = true;
-                }
-              });
+            if (mounted && !_isCallEnded && !_isDisposed) {
+              if (_remoteUid == null &&
+                  (state == RemoteVideoState.remoteVideoStateStarting ||
+                      state == RemoteVideoState.remoteVideoStateDecoding)) {
+                _offlineGraceTimer?.cancel();
+                setState(() {
+                  _remoteUid = remoteUid;
+                  _ringingTimeoutTimer?.cancel();
+                  if (_timer == null) _startTimer();
+                });
+              }
+              if (_remoteUid == remoteUid) {
+                setState(() {
+                  if (reason == RemoteVideoStateReason.remoteVideoStateReasonRemoteMuted ||
+                      state == RemoteVideoState.remoteVideoStateStopped ||
+                      state == RemoteVideoState.remoteVideoStateFailed ||
+                      state == RemoteVideoState.remoteVideoStateFrozen) {
+                    _remoteVideoEnabled = false;
+                  } else if (state == RemoteVideoState.remoteVideoStateDecoding) {
+                    _remoteVideoEnabled = true;
+                  }
+                });
+              }
             }
           },
           onUserOffline: (RtcConnection connection, int remoteUid,
@@ -368,12 +401,13 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         ),
       );
 
-      await Future.wait([
-        if (!widget.isPrivateCall)
-          _engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster),
-        _engine.enableAudio(),
-        _engine.setDefaultAudioRouteToSpeakerphone(_speakerOn).catchError((_) {}),
-      ]);
+      if (!widget.isPrivateCall) {
+        await _engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
+      }
+      await _engine.enableAudio();
+      try {
+        await _engine.setDefaultAudioRouteToSpeakerphone(_speakerOn);
+      } catch (_) {}
 
       if (_isDisposed || _isCallEnded || !mounted) {
         await _disposeAgora();
@@ -396,6 +430,8 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         await _disposeAgora();
         return;
       }
+
+      _setStage('جاري الاتصال بالقناة...');
 
       await _engine.joinChannel(
         token: widget.joinResponse.data?.agoraToken ?? '',
@@ -815,9 +851,10 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                               Text(
                                 _localUserJoined
                                     ? 'في انتظار انضمام المعلم...'
-                                    : (_isVideoEnabled
-                                        ? "جاري الاتصال فيديو..."
-                                        : "جاري الاتصال الصوتي..."),
+                                    : (_connectionStage ??
+                                        (_isVideoEnabled
+                                            ? "جاري الاتصال فيديو..."
+                                            : "جاري الاتصال الصوتي...")),
                                 style: TextStyle(
                                   color: Colors.white70,
                                   fontSize: 12.sp,

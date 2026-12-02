@@ -32,6 +32,17 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Disable Impeller for Agora RTC Engine / Iris compatibility -->
+	<key>FLTEnableImpeller</key>
+	<false/>
+	<key>io.flutter.embedded_views_preview</key>
+	<true/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>يستخدم تطبيق ورتّل البلوتوث لتوصيل السماعات اللاسلكية أثناء الجلسات التعليمية الصوتية والمرئية.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>يستخدم تطبيق ورتّل البلوتوث لتوصيل السماعات اللاسلكية أثناء الجلسات التعليمية الصوتية والمرئية.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>يستخدم تطبيق ورتّل الشبكة المحلية لتحسين جودة اتصال الصوت والفيديو أثناء الجلسات المباشرة.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>نحتاج للوصول للكاميرا للمشاركة في الجلسات المرئية المباشرة مع المعلمين</string>
 	<key>NSMicrophoneUsageDescription</key>
