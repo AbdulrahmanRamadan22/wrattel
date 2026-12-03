@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -78,6 +79,23 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   bool _isCallEnded = false;
   bool _isDisposed = false;
   String? _connectionStage;
+  final List<String> _debugLogs = [];
+  bool _showDebugLogs = true;
+
+  void _addLog(String message) {
+    final now = DateTime.now();
+    final ts =
+        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}.${now.millisecond.toString().padLeft(3, '0')}';
+    final line = '[$ts] $message';
+    debugPrint(line);
+    if (mounted) {
+      setState(() {
+        _debugLogs.add(line);
+      });
+    } else {
+      _debugLogs.add(line);
+    }
+  }
 
   String? get _effectiveAvatar {
     final avatar = widget.teacherAvatar ?? widget.joinResponse.data?.teacherImage;
@@ -113,6 +131,9 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     super.initState();
     _isVideoEnabled = widget.isVideo;
     _speakerOn = widget.isVideo;
+    _addLog(
+      'initState: sessionId=${widget.sessionId}, isVideo=${widget.isVideo}, isPrivate=${widget.isPrivateCall}, target=${widget.targetType}, uid=${widget.joinResponse.data?.uid}, ch=${widget.joinResponse.data?.channelName}, tokenLen=${widget.joinResponse.data?.agoraToken?.length ?? 0}',
+    );
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
@@ -147,6 +168,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   void _startRingingTimeout([Duration after = _ringingFallbackTimeout]) {
     _ringingTimeoutTimer?.cancel();
     _ringingTimeoutTimer = Timer(after, () {
+      _addLog('Timeout fired after ${after.inSeconds}s (remoteUid=$_remoteUid, localJoined=$_localUserJoined)');
       // لو انقضت المهلة ولم ينضم المعلم لقناة Agora (_remoteUid == null)
       if (mounted && _remoteUid == null && !_isCallEnded && !_isDisposed) {
         _handleTeacherNoAnswerOrRejected(
@@ -212,15 +234,21 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       }
 
       _setStage('جاري التحقق من الصلاحيات...');
+      _addLog('initAgora start: appIdLen=${appId.length}');
 
       // Request permissions BEFORE initializing Agora engine with a safety timeout
       if (widget.isVideo) {
+        _addLog('Requesting mic+camera permissions...');
         final statuses = await [Permission.microphone, Permission.camera]
             .request()
             .timeout(
               const Duration(seconds: 10),
-              onTimeout: () => <Permission, PermissionStatus>{},
+              onTimeout: () {
+                _addLog('Permission request TIMED OUT (10s)');
+                return <Permission, PermissionStatus>{};
+              },
             );
+        _addLog('Permissions result: $statuses');
         if (statuses.isNotEmpty &&
             statuses[Permission.microphone] != PermissionStatus.granted &&
             mounted) {
@@ -237,10 +265,15 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           );
         }
       } else {
+        _addLog('Requesting mic permission...');
         final micStatus = await Permission.microphone.request().timeout(
               const Duration(seconds: 10),
-              onTimeout: () => PermissionStatus.denied,
+              onTimeout: () {
+                _addLog('Mic permission request TIMED OUT (10s)');
+                return PermissionStatus.denied;
+              },
             );
+        _addLog('Mic permission result: $micStatus');
         if (!micStatus.isGranted && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -257,12 +290,15 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       }
 
       if (!mounted || _isDisposed || _isCallEnded) {
+        _addLog('Aborted before createAgoraRtcEngine (disposed=$_isDisposed, ended=$_isCallEnded)');
         return;
       }
 
       _setStage('جاري تهيئة المحرك...');
+      _addLog('Calling createAgoraRtcEngine()...');
 
       _engine = createAgoraRtcEngine();
+      _addLog('Calling _engine.initialize()...');
       await _engine
           .initialize(RtcEngineContext(
             appId: appId.trim(),
@@ -272,6 +308,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             audioScenario: AudioScenarioType.audioScenarioDefault,
           ))
           .timeout(const Duration(seconds: 10));
+      _addLog('_engine.initialize() SUCCESS');
 
       if (!mounted || _isDisposed || _isCallEnded) {
         try {
@@ -285,6 +322,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       _engine.registerEventHandler(
         RtcEngineEventHandler(
           onError: (ErrorCodeType err, String msg) {
+            _addLog('Agora onError: ${err.name} ($err) | msg=$msg');
             if (mounted && !_isCallEnded && !_isDisposed && _remoteUid == null) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -300,6 +338,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           },
           onConnectionStateChanged: (RtcConnection connection,
               ConnectionStateType state, ConnectionChangedReasonType reason) {
+            _addLog('Agora connState: ${state.name} (${reason.name})');
             if (state == ConnectionStateType.connectionStateFailed &&
                 mounted &&
                 !_isCallEnded &&
@@ -317,6 +356,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             }
           },
           onJoinChannelSuccess: (RtcConnection connection, int elapsed) {
+            _addLog('Agora onJoinChannelSuccess! ch=${connection.channelId}, uid=${connection.localUid}, elapsed=${elapsed}ms');
             if (mounted && !_isCallEnded && !_isDisposed) {
               setState(() {
                 _localUserJoined = true;
@@ -327,6 +367,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             }
           },
           onUserJoined: (RtcConnection connection, int remoteUid, int elapsed) {
+            _addLog('Agora onUserJoined: remoteUid=$remoteUid, elapsed=${elapsed}ms');
             if (mounted && !_isCallEnded && !_isDisposed) {
               // المعلم رجع بعد انقطاع مؤقت → نلغي مهلة السماح
               _offlineGraceTimer?.cancel();
@@ -404,18 +445,25 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       );
 
       _setStage('جاري تفعيل الصوت...');
+      _addLog('Enabling audio...');
       if (!widget.isPrivateCall) {
         await _engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
       }
       await _engine.enableAudio().timeout(
             const Duration(seconds: 5),
-            onTimeout: () {},
+            onTimeout: () {
+              _addLog('enableAudio() TIMED OUT (5s)');
+            },
           );
+      _addLog('enableAudio() done, setting speaker=$_speakerOn');
       try {
         await _engine
             .setDefaultAudioRouteToSpeakerphone(_speakerOn)
             .timeout(const Duration(seconds: 3));
-      } catch (_) {}
+        _addLog('setDefaultAudioRouteToSpeakerphone() done');
+      } catch (e) {
+        _addLog('setDefaultAudioRouteToSpeakerphone() err/timeout: $e');
+      }
 
       if (_isDisposed || _isCallEnded || !mounted) {
         await _disposeAgora();
@@ -425,11 +473,14 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       // Only enable video module when the call is actually a video call
       // Calling enableVideo() on iOS without camera permission or on Simulator causes a native crash
       if (widget.isVideo) {
+        _addLog('Enabling video & preview...');
         try {
           await _engine.enableVideo().timeout(const Duration(seconds: 5));
           await _engine.enableLocalVideo(true).timeout(const Duration(seconds: 5));
           await _engine.startPreview().timeout(const Duration(seconds: 5));
+          _addLog('Video & preview enabled');
         } catch (e) {
+          _addLog('Video init warning: $e');
           debugPrint('⚠️ VoiceSessionScreen: Video init warning: $e');
         }
       }
@@ -440,6 +491,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       }
 
       _setStage('جاري الاتصال بالقناة...');
+      _addLog('Calling joinChannel(ch=${widget.joinResponse.data?.channelName}, uid=${widget.joinResponse.data?.uid})...');
 
       await _engine.joinChannel(
         token: widget.joinResponse.data?.agoraToken ?? '',
@@ -453,7 +505,9 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           autoSubscribeVideo: true,
         ),
       );
+      _addLog('joinChannel() returned');
     } catch (e) {
+      _addLog('initAgora CATCH ERROR: $e');
       debugPrint('⚠️ VoiceSessionScreen: Agora init error: $e');
       if (mounted && !_isCallEnded && !_isDisposed) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1019,9 +1073,110 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                       ),
                     ),
                   ],
+                  SizedBox(width: 10.w),
+                  GestureDetector(
+                    onTap: () => setState(() => _showDebugLogs = !_showDebugLogs),
+                    child: Container(
+                      padding: EdgeInsets.all(8.w),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _showDebugLogs
+                            ? AppColors.primaryColor.withValues(alpha: 0.8)
+                            : Colors.black38,
+                      ),
+                      child: Icon(Icons.bug_report_outlined,
+                          color: Colors.white, size: 18.sp),
+                    ),
+                  ),
                 ],
               ),
             ),
+
+            // 5b. Release Debug Log Overlay
+            if (_showDebugLogs)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 64.h,
+                left: 12.w,
+                right: 12.w,
+                child: Container(
+                  constraints: BoxConstraints(maxHeight: 220.h),
+                  padding: EdgeInsets.all(10.w),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(color: Colors.greenAccent.withValues(alpha: 0.4)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'Call Debug Log (${_debugLogs.length})',
+                            style: TextStyle(
+                              color: Colors.greenAccent,
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const Spacer(),
+                          GestureDetector(
+                            onTap: () async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              await Clipboard.setData(
+                                ClipboardData(text: _debugLogs.join('\n')),
+                              );
+                              if (mounted) {
+                                messenger.showSnackBar(
+                                  const SnackBar(
+                                    content: Text('تم نسخ اللوج بنجاح'),
+                                    duration: Duration(seconds: 2),
+                                  ),
+                                );
+                              }
+                            },
+                            child: Container(
+                              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                              decoration: BoxDecoration(
+                                color: Colors.white12,
+                                borderRadius: BorderRadius.circular(6.r),
+                              ),
+                              child: Text(
+                                'نسخ',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11.sp,
+                                  fontFamily: 'Cairo',
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 8.w),
+                          GestureDetector(
+                            onTap: () => setState(() => _showDebugLogs = false),
+                            child: const Icon(Icons.close, color: Colors.white70, size: 18),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 6.h),
+                      Flexible(
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: _debugLogs.length,
+                          itemBuilder: (context, index) => Text(
+                            _debugLogs[index],
+                            style: TextStyle(
+                              color: Colors.greenAccent.shade100,
+                              fontSize: 10.sp,
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
 
             // 6. Control Panel
             if (!_isCallEnded)
