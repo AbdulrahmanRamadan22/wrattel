@@ -17,7 +17,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.11+20
+version: 1.0.12+21
 
 environment:
   sdk: ^3.9.2
@@ -29,7 +29,7 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
-  agora_rtc_engine: ^6.5.3
+  agora_rtc_engine: ^6.6.4
   bloc: ^9.2.0
   cached_network_image: ^3.4.1
   chewie: ^1.13.0
@@ -84,6 +84,7 @@ dev_dependencies:
 dependency_overrides:
   # device_info_plus 12.4.0+ uses NSProcessInfo.isiOSAppOnVision (requires iOS 26.1 SDK / Xcode 26.1+).
   device_info_plus: ">=12.1.0 <12.4.0"
+  js: ^0.7.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

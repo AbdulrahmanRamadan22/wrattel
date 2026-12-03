@@ -234,7 +234,10 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
       }
 
       _setStage('جاري التحقق من الصلاحيات...');
-      _addLog('initAgora start: appIdLen=${appId.length}');
+      final maskedAppId = appId.length >= 6
+          ? '${appId.substring(0, 3)}...${appId.substring(appId.length - 3)}'
+          : appId;
+      _addLog('initAgora start: appId=$maskedAppId (len=${appId.length})');
 
       // Request permissions BEFORE initializing Agora engine with a safety timeout
       if (widget.isVideo) {
@@ -299,6 +302,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
 
       _engine = createAgoraRtcEngine();
       _addLog('Calling _engine.initialize()...');
+      final sw = Stopwatch()..start();
       await _engine
           .initialize(RtcEngineContext(
             appId: appId.trim(),
@@ -308,7 +312,8 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             audioScenario: AudioScenarioType.audioScenarioDefault,
           ))
           .timeout(const Duration(seconds: 10));
-      _addLog('_engine.initialize() SUCCESS');
+      sw.stop();
+      _addLog('_engine.initialize() SUCCESS in ${sw.elapsedMilliseconds}ms');
 
       if (!mounted || _isDisposed || _isCallEnded) {
         try {
@@ -506,6 +511,24 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         ),
       );
       _addLog('joinChannel() returned');
+      try {
+        final v = await _engine.getVersion();
+        _addLog('agora sdk ${v.version} build ${v.build}');
+      } catch (e) {
+        _addLog('getVersion error: $e');
+      }
+      unawaited(() async {
+        for (var i = 1; i <= 4; i++) {
+          await Future.delayed(const Duration(seconds: 3));
+          if (!mounted || _isDisposed || _isCallEnded) return;
+          try {
+            final st = await _engine.getConnectionState();
+            _addLog('poll#$i state=${st.name} localJoined=$_localUserJoined remoteUid=$_remoteUid');
+          } catch (e) {
+            _addLog('poll#$i error: $e');
+          }
+        }
+      }());
     } catch (e) {
       _addLog('initAgora CATCH ERROR: $e');
       debugPrint('⚠️ VoiceSessionScreen: Agora init error: $e');
