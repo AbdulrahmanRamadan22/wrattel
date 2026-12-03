@@ -4,7 +4,6 @@ import 'dart:ui';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -79,22 +78,9 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   bool _isCallEnded = false;
   bool _isDisposed = false;
   String? _connectionStage;
-  final List<String> _debugLogs = [];
-  bool _showDebugLogs = true;
 
   void _addLog(String message) {
-    final now = DateTime.now();
-    final ts =
-        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}.${now.millisecond.toString().padLeft(3, '0')}';
-    final line = '[$ts] $message';
-    debugPrint(line);
-    if (mounted) {
-      setState(() {
-        _debugLogs.add(line);
-      });
-    } else {
-      _debugLogs.add(line);
-    }
+    debugPrint('📞 [VoiceSession] $message');
   }
 
   String? get _effectiveAvatar {
@@ -511,24 +497,6 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
         ),
       );
       _addLog('joinChannel() returned');
-      try {
-        final v = await _engine.getVersion();
-        _addLog('agora sdk ${v.version} build ${v.build}');
-      } catch (e) {
-        _addLog('getVersion error: $e');
-      }
-      unawaited(() async {
-        for (var i = 1; i <= 4; i++) {
-          await Future.delayed(const Duration(seconds: 3));
-          if (!mounted || _isDisposed || _isCallEnded) return;
-          try {
-            final st = await _engine.getConnectionState();
-            _addLog('poll#$i state=${st.name} localJoined=$_localUserJoined remoteUid=$_remoteUid');
-          } catch (e) {
-            _addLog('poll#$i error: $e');
-          }
-        }
-      }());
     } catch (e) {
       _addLog('initAgora CATCH ERROR: $e');
       debugPrint('⚠️ VoiceSessionScreen: Agora init error: $e');
@@ -1096,110 +1064,9 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                       ),
                     ),
                   ],
-                  SizedBox(width: 10.w),
-                  GestureDetector(
-                    onTap: () => setState(() => _showDebugLogs = !_showDebugLogs),
-                    child: Container(
-                      padding: EdgeInsets.all(8.w),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _showDebugLogs
-                            ? AppColors.primaryColor.withValues(alpha: 0.8)
-                            : Colors.black38,
-                      ),
-                      child: Icon(Icons.bug_report_outlined,
-                          color: Colors.white, size: 18.sp),
-                    ),
-                  ),
                 ],
               ),
             ),
-
-            // 5b. Release Debug Log Overlay
-            if (_showDebugLogs)
-              Positioned(
-                top: MediaQuery.paddingOf(context).top + 64.h,
-                left: 12.w,
-                right: 12.w,
-                child: Container(
-                  constraints: BoxConstraints(maxHeight: 220.h),
-                  padding: EdgeInsets.all(10.w),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(color: Colors.greenAccent.withValues(alpha: 0.4)),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'Call Debug Log (${_debugLogs.length})',
-                            style: TextStyle(
-                              color: Colors.greenAccent,
-                              fontSize: 11.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const Spacer(),
-                          GestureDetector(
-                            onTap: () async {
-                              final messenger = ScaffoldMessenger.of(context);
-                              await Clipboard.setData(
-                                ClipboardData(text: _debugLogs.join('\n')),
-                              );
-                              if (mounted) {
-                                messenger.showSnackBar(
-                                  const SnackBar(
-                                    content: Text('تم نسخ اللوج بنجاح'),
-                                    duration: Duration(seconds: 2),
-                                  ),
-                                );
-                              }
-                            },
-                            child: Container(
-                              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                              decoration: BoxDecoration(
-                                color: Colors.white12,
-                                borderRadius: BorderRadius.circular(6.r),
-                              ),
-                              child: Text(
-                                'نسخ',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11.sp,
-                                  fontFamily: 'Cairo',
-                                ),
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: 8.w),
-                          GestureDetector(
-                            onTap: () => setState(() => _showDebugLogs = false),
-                            child: const Icon(Icons.close, color: Colors.white70, size: 18),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 6.h),
-                      Flexible(
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: _debugLogs.length,
-                          itemBuilder: (context, index) => Text(
-                            _debugLogs[index],
-                            style: TextStyle(
-                              color: Colors.greenAccent.shade100,
-                              fontSize: 10.sp,
-                              fontFamily: 'monospace',
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
 
             // 6. Control Panel
             if (!_isCallEnded)
