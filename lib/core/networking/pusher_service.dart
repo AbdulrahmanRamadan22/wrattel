@@ -78,6 +78,10 @@ class PusherService {
           final token = await SharedPrefHelper.getSecuredString(
             key: SharedPrefKeys.token,
           );
+          if (token.isEmpty) {
+            debugPrint('⚠️ Pusher Auth skipped on [$channelName]: empty token');
+            return null;
+          }
 
           try {
             final dio = Dio(
@@ -101,10 +105,25 @@ class PusherService {
               ),
             );
             debugPrint('🔑 Pusher Auth Success for [$channelName] -> status: ${response.statusCode}');
-            return response.data ?? <String, dynamic>{};
+            final data = response.data;
+            if (data is Map && data['auth'] is String && (data['auth'] as String).isNotEmpty) {
+              // SwiftPusherChannelsFlutterPlugin casts result to [String: String] and force-unwraps auth!
+              final result = <String, String>{
+                'auth': data['auth'] as String,
+              };
+              if (data['channel_data'] != null) {
+                result['channel_data'] = data['channel_data'].toString();
+              }
+              if (data['shared_secret'] != null) {
+                result['shared_secret'] = data['shared_secret'].toString();
+              }
+              return result;
+            }
+            debugPrint('⚠️ Pusher Auth invalid payload on [$channelName]: $data');
+            return null;
           } catch (e) {
             debugPrint('⚠️ Pusher Auth Error on [$channelName]: $e');
-            return <String, dynamic>{};
+            return null;
           }
         },
       );
