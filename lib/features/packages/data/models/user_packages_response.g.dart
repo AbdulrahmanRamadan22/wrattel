@@ -49,8 +49,7 @@ UserPackagesData _$UserPackagesDataFromJson(Map<String, dynamic> json) =>
     UserPackagesData(
       currentPage: (json['current_page'] as num?)?.toInt(),
       data: (json['data'] as List<dynamic>?)
-          ?.whereType<Map<String, dynamic>>()
-          .map((e) => UserPackageItem.fromJson(e))
+          ?.map((e) => UserPackageItem.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
 
