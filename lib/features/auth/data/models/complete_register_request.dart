@@ -10,7 +10,7 @@ class CompleteRegisterRequest {
   final String address;
   final String gender;
   final String birthDate;
-  final int countryId;
+  final int? countryId;
   final String? qualification;
   final String? professionalStatus;
   final String password;
@@ -27,7 +27,7 @@ class CompleteRegisterRequest {
     required this.address,
     required this.gender,
     required this.birthDate,
-    required this.countryId,
+    this.countryId,
     this.qualification,
     this.professionalStatus,
     required this.password,
@@ -44,11 +44,14 @@ class CompleteRegisterRequest {
       'address': address,
       'gender': gender,
       'birth_date': birthDate,
-      'country_id': countryId.toString(),
       'password': password,
       'password_confirmation': passwordConfirmation,
       'privacy_agree': privacyAgree ? 1 : 0,
     };
+
+    if (countryId != null) {
+      map['country_id'] = countryId.toString();
+    }
 
     if (qualification != null) {
       map['qualification'] = qualification;
@@ -60,7 +63,7 @@ class CompleteRegisterRequest {
 
     // ✅ لو في صورة بس ابعتها، لو لأ متبعتش الـ field خالص
     if (profilePhoto != null) {
-      map['profile_photo_url'] = await MultipartFile.fromFile(
+      map['profile_photo_path'] = await MultipartFile.fromFile(
         profilePhoto!.path,
         filename: profilePhoto!.path.split('/').last,
       );

@@ -22,6 +22,7 @@ import 'package:wrattel/features/profile/logic/profile_cubit.dart';
 import 'package:wrattel/features/profile/logic/profile_state.dart' hide NotificationsState;
 import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/exit_app_dialog.dart';
 import '../../../core/widgets/call_connecting_dialog.dart';
 import '../../../core/widgets/custom_app_bar.dart';
 import '../../Followers/ui/screens/followers_screen.dart';
@@ -190,7 +191,21 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
       ],
       child: Builder(
         // Added Builder to get context with providers
-        builder: (context) => Scaffold(
+        builder: (context) => PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop) return;
+            if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
+              _scaffoldKey.currentState?.closeDrawer();
+              return;
+            }
+            if (_selectedIndex != 0) {
+              _onItemTapped(0);
+              return;
+            }
+            ExitAppDialog.show(context);
+          },
+          child: Scaffold(
           key: _scaffoldKey,
           drawer: const StudentDrawer(),
           appBar: PreferredSize(
@@ -418,6 +433,7 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
               _onItemTapped(index);
             },
           ),
+        ),
         ),
       ),
     );

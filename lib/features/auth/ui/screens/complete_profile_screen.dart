@@ -30,7 +30,6 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  int? _selectedCountryId;
   String? _selectedGender;
   String? _selectedBirthDate;
   String? _selectedQualification;
@@ -41,12 +40,6 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   File? _profilePhoto;
 
   // ── Lifecycle ──────────────────────────────────────────────────────────────
-
-  @override
-  void initState() {
-    super.initState();
-    context.read<AuthCubit>().getCountries();
-  }
 
   @override
   void dispose() {
@@ -88,7 +81,6 @@ void _onCompletePressed() {
             address: _addressController.text.trim(),
             gender: genderApiValue,          // ✅ 'male' أو 'female'
             birthDate: _selectedBirthDate!,
-            countryId: _selectedCountryId!,
             qualification: _selectedQualification,
             professionalStatus: _selectedProfession,
             password: _passwordController.text,
@@ -118,7 +110,6 @@ void _onCompletePressed() {
                 addressController: _addressController,
                 passwordController: _passwordController,
                 confirmPasswordController: _confirmPasswordController,
-                selectedCountryId: _selectedCountryId,
                 selectedGender: _selectedGender,
                 selectedBirthDate: _selectedBirthDate,
                 selectedQualification: _selectedQualification,
@@ -128,7 +119,6 @@ void _onCompletePressed() {
                 passwordValue: _passwordValue,
                 profilePhoto: _profilePhoto,
 
-                onCountryChanged: (v) => setState(() => _selectedCountryId = v),
                 onGenderChanged: (v) => setState(() => _selectedGender = v),
                 onBirthDateChanged: (v) => setState(() => _selectedBirthDate = v),
                 onQualificationChanged: (v) =>

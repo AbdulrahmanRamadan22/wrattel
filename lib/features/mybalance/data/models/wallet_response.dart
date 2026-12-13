@@ -81,7 +81,8 @@ class LearningStats {
 class PackageDetail {
   @JsonKey(name: 'package_name')
   final String? packageName;
-  final String? remaining;
+  @JsonKey(fromJson: _$toInt)
+  final int? remaining;
   @JsonKey(name: 'total_original', fromJson: _$toInt)
   final int? totalOriginal;
   @JsonKey(name: 'text_format')

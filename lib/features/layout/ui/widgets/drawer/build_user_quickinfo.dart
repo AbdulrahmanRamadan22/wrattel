@@ -1,10 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/core/cache/shared_pref.dart';
 import 'package:wrattel/core/cache/shared_pref_keys.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/core/theme/app_dimensions.dart';
+import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
 
 import '../../../../../core/theme/app_colors.dart';
 
@@ -13,10 +15,16 @@ class BuildUserQuickInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String userName = SharedPrefHelper.getData(key: SharedPrefKeys.userName) ?? 'زائر';
-    final String? userPhoto = SharedPrefHelper.getData(key: SharedPrefKeys.userPhoto);
+    return BlocBuilder<UserGlobalCubit, UserGlobalState>(
+      builder: (context, userState) {
+        final String userName = userState.userName.isNotEmpty
+            ? userState.userName
+            : (SharedPrefHelper.getData(key: SharedPrefKeys.userName) ?? 'زائر');
+        final String? userPhoto = userState.userPhoto.isNotEmpty
+            ? userState.userPhoto
+            : SharedPrefHelper.getData(key: SharedPrefKeys.userPhoto);
 
-    return InkWell(
+        return InkWell(
       onTap: () {
         Navigator.pop(context); // Close drawer
         Navigator.pushNamed(context, RoutesName.profileScreen);
@@ -111,6 +119,8 @@ class BuildUserQuickInfo extends StatelessWidget {
           ],
         ),
       ),
+    );
+      },
     );
   }
 }

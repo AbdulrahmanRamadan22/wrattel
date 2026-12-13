@@ -76,7 +76,7 @@ Map<String, dynamic> _$LearningStatsToJson(LearningStats instance) =>
 PackageDetail _$PackageDetailFromJson(Map<String, dynamic> json) =>
     PackageDetail(
       packageName: json['package_name'] as String?,
-      remaining: json['remaining'] as String?,
+      remaining: _$toInt(json['remaining']),
       totalOriginal: _$toInt(json['total_original']),
       textFormat: json['text_format'] as String?,
       isExpired: json['is_expired'] as bool?,

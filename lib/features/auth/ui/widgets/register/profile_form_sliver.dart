@@ -19,7 +19,6 @@ class ProfileFormSliver extends StatelessWidget {
     required this.addressController,
     required this.passwordController,
     required this.confirmPasswordController,
-    required this.selectedCountryId,
     required this.selectedGender,
     required this.selectedBirthDate,
     required this.selectedQualification,
@@ -28,7 +27,6 @@ class ProfileFormSliver extends StatelessWidget {
     required this.isConfirmPasswordVisible,
     required this.passwordValue,
     required this.profilePhoto,
-    required this.onCountryChanged,
     required this.onGenderChanged,
     required this.onBirthDateChanged,
     required this.onQualificationChanged,
@@ -46,7 +44,6 @@ class ProfileFormSliver extends StatelessWidget {
   final TextEditingController addressController;
   final TextEditingController passwordController;
   final TextEditingController confirmPasswordController;
-  final int? selectedCountryId;
   final String? selectedGender;
   final String? selectedBirthDate;
   final String? selectedQualification;
@@ -55,7 +52,6 @@ class ProfileFormSliver extends StatelessWidget {
   final bool isConfirmPasswordVisible;
   final String passwordValue;
   final File? profilePhoto;
-  final ValueChanged<int?> onCountryChanged;
   final ValueChanged<String?> onGenderChanged;
   final ValueChanged<String?> onBirthDateChanged;
   final ValueChanged<String?> onQualificationChanged;
@@ -94,8 +90,6 @@ class ProfileFormSliver extends StatelessWidget {
                 nameController: nameController,
                 phoneController: phoneController,
                 addressController: addressController,
-                selectedCountryId: selectedCountryId,
-                onCountryChanged: onCountryChanged,
               ),
               SizedBox(height: 28.h),
 

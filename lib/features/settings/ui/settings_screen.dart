@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:wrattel/core/helpers/app_review_helper.dart';
 import 'package:wrattel/core/helpers/extensions.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
@@ -116,6 +117,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         iconBgColor: const Color(0xFFE3F2FD),
                         iconColor: Colors.blue[700]!,
                         onTap: () => context.pushNamed(RoutesName.contactUsScreen),
+                      ),
+                      _buildSettingTile(
+                        icon: Icons.star_rate_rounded,
+                        title: 'قيّم التطبيق',
+                        subtitle: 'شاركنا رأيك لدعم منصة ورتّل',
+                        iconBgColor: const Color(0xFFFFF8E1),
+                        iconColor: const Color(0xFFF59E0B),
+                        onTap: AppReviewHelper.openStoreListing,
                       ),
                     ]),
                     SizedBox(height: 24.h),

@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:wrattel/core/helpers/app_review_helper.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
 import 'package:wrattel/features/teacher/data/models/rate_teacher_request.dart';
 import 'package:wrattel/features/teacher/logic/teacher_rating_cubit.dart';
@@ -98,6 +99,8 @@ class _RatingDialogState extends State<RatingDialog> {
                         backgroundColor: AppColors.primaryColor,
                       ),
                     );
+                    AppReviewHelper.recordCompletedSession();
+                    AppReviewHelper.maybeRequestReview(teacherRating: _rating);
                     Navigator.of(context).pop();
                   } else if (state is TeacherRatingError) {
                     ScaffoldMessenger.of(context).showSnackBar(

@@ -8,6 +8,8 @@ import 'package:wrattel/core/widgets/app_shimmer.dart';
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_state.dart';
+import '../../../core/cache/shared_pref.dart';
+import '../../../core/cache/shared_pref_keys.dart';
 import '../../../core/routing/routes_name.dart';
 import '../logic/home_cubit.dart';
 import '../logic/home_state.dart';
@@ -19,6 +21,7 @@ import 'widgets/section_header.dart';
 import 'widgets/live_maqra_card.dart';
 import 'widgets/page_indicator.dart';
 import 'widgets/student_stats.dart';
+import 'widgets/welcome_gift_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -51,6 +54,24 @@ class _HomeScreenState extends State<HomeScreen> {
       initialPage: 300,
     );
     _startAutoScroll();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkWelcomeGift());
+  }
+
+  Future<void> _checkWelcomeGift() async {
+    final bool shouldShow = SharedPrefHelper.getData(
+          key: SharedPrefKeys.showWelcomeGift,
+        ) ==
+        true;
+    if (!shouldShow) return;
+
+    await SharedPrefHelper.saveData(
+      key: SharedPrefKeys.showWelcomeGift,
+      value: false,
+    );
+
+    await Future.delayed(const Duration(milliseconds: 450));
+    if (!mounted) return;
+    await WelcomeGiftDialog.show(context);
   }
 
   @override

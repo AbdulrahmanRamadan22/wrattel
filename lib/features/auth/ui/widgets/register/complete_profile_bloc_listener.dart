@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wrattel/core/helpers/extensions.dart';
 import 'package:wrattel/features/auth/logic/auth_cubit.dart';
 import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
 
+import '../../../../../core/cache/shared_pref.dart';
+import '../../../../../core/cache/shared_pref_keys.dart';
 import '../../../../../core/widgets/show_error_dialog.dart';
-import '../../../../../core/widgets/show_loading_dialog.dart';
 import '../../../logic/auth_state.dart';
 
 class CompleteProfileBlocListener extends StatelessWidget {
@@ -24,6 +24,10 @@ class CompleteProfileBlocListener extends StatelessWidget {
                 gender: state.response.data.profile.gender,
                 userId: state.response.data.user.id,
               );
+          SharedPrefHelper.saveData(
+            key: SharedPrefKeys.showWelcomeGift,
+            value: true,
+          );
           onSuccess();
 
         } else if (state is CompleteRegisterFailure) {

@@ -31,9 +31,13 @@ class UserGlobalCubit extends Cubit<UserGlobalState> {
     required String gender,
     required int userId,
   }) {
+    final fullPhotoUrl = photo.isNotEmpty && !photo.startsWith('http')
+        ? '${ApiConstant.storageBaseUrl}$photo'
+        : photo;
+
     emit(UserGlobalState(
       userName: name,
-      userPhoto: photo,
+      userPhoto: fullPhotoUrl,
       userGender: gender,
       userId: userId,
     ));
