@@ -206,7 +206,7 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
             }
             final now = DateTime.now();
             if (_lastBackPressTime != null &&
-                now.difference(_lastBackPressTime!) < const Duration(seconds: 2)) {
+                now.difference(_lastBackPressTime!) < const Duration(seconds: 5)) {
               ScaffoldMessenger.of(context).hideCurrentSnackBar();
               SystemNavigator.pop();
               return;
