@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wrattel/core/di/dependency_injection.dart';
@@ -22,7 +23,6 @@ import 'package:wrattel/features/profile/logic/profile_cubit.dart';
 import 'package:wrattel/features/profile/logic/profile_state.dart' hide NotificationsState;
 import '../../../core/routing/routes_name.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/exit_app_dialog.dart';
 import '../../../core/widgets/call_connecting_dialog.dart';
 import '../../../core/widgets/custom_app_bar.dart';
 import '../../Followers/ui/screens/followers_screen.dart';
@@ -43,6 +43,7 @@ class LayoutScreen extends StatefulWidget {
 
 class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  DateTime? _lastBackPressTime;
   late int _selectedIndex;
 
   @override
@@ -203,7 +204,50 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
               _onItemTapped(0);
               return;
             }
-            ExitAppDialog.show(context);
+            final now = DateTime.now();
+            if (_lastBackPressTime != null &&
+                now.difference(_lastBackPressTime!) < const Duration(seconds: 2)) {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              SystemNavigator.pop();
+              return;
+            }
+            _lastBackPressTime = now;
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.exit_to_app_rounded,
+                        color: Colors.white,
+                        size: 18.sp,
+                      ),
+                      SizedBox(width: 8.w),
+                      Text(
+                        'اضغط مرة أخرى للخروج من ورتّل',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                  behavior: SnackBarBehavior.floating,
+                  backgroundColor: const Color(0xFF1F2937).withValues(alpha: 0.94),
+                  elevation: 6,
+                  duration: const Duration(seconds: 2),
+                  margin: EdgeInsets.symmetric(horizontal: 48.w, vertical: 16.h),
+                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30.r),
+                  ),
+                ),
+              );
           },
           child: Scaffold(
           key: _scaffoldKey,
