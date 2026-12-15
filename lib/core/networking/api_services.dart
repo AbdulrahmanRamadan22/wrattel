@@ -5,6 +5,8 @@ import 'package:wrattel/features/auth/data/models/change_password_response.dart'
 import 'package:wrattel/features/auth/data/models/verify_otp_request.dart';
 import 'package:wrattel/features/auth/data/models/verify_otp_response.dart';
 import '../../features/auth/data/models/complete_register_response.dart';
+import '../../features/auth/data/models/resume_registration_request.dart';
+import '../../features/auth/data/models/resume_registration_response.dart';
 import '../../features/auth/data/models/countries_response.dart';
 import '../../features/auth/data/models/forgot_password_request.dart';
 import '../../features/auth/data/models/forgot_password_response.dart';
@@ -138,6 +140,12 @@ abstract class ApiServices {
   /// Verify OTP code for registration
   @POST(ApiConstant.verifyOtp)
   Future<VerifyOtpResponse> verifyOtp(@Body() VerifyOtpRequest request);
+
+  /// Resume registration with saved registration token
+  @POST(ApiConstant.resumeRegistration)
+  Future<ResumeRegistrationResponse> resumeRegistration(
+    @Body() ResumeRegistrationRequest request,
+  );
 
   /// Get list of countries with pagination
   @GET(ApiConstant.countries)

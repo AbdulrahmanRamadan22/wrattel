@@ -25,9 +25,17 @@ class _RegisterEmailScreenState extends State<RegisterEmailScreen> {
   @override
   void initState() {
     super.initState();
+    final authCubit = context.read<AuthCubit>();
     _emailController = TextEditingController(
-      text: context.read<AuthCubit>().email,
+      text: authCubit.email,
     );
+    if (_emailController.text.isEmpty) {
+      authCubit.getSavedRegistrationEmail().then((savedEmail) {
+        if (mounted && _emailController.text.isEmpty && savedEmail.isNotEmpty) {
+          _emailController.text = savedEmail;
+        }
+      });
+    }
   }
 
   @override
@@ -38,7 +46,9 @@ class _RegisterEmailScreenState extends State<RegisterEmailScreen> {
 
   void _onContinuePressed() {
     if (!_formKey.currentState!.validate()) return;
-    context.read<AuthCubit>().sendOtp(_emailController.text.trim());
+    context
+        .read<AuthCubit>()
+        .startRegistrationWithEmail(_emailController.text.trim());
   }
 
   @override
@@ -49,9 +59,21 @@ class _RegisterEmailScreenState extends State<RegisterEmailScreen> {
         backgroundColor: AppColors.primaryColor,
         body: BlocListener<AuthCubit, AuthState>(
           listener: (context, state) {
-            if (state is SendOtpLoading) {
+            if (ModalRoute.of(context)?.isCurrent != true) return;
+
+            if (state is SendOtpLoading || state is ResumeRegistrationLoading) {
               setState(() => _isLoading = true);
-            } else if (state is SendOtpSuccess) {
+            } else if (state is ResumeRegistrationSuccess) {
+              setState(() => _isLoading = false);
+              context.pushNamed(
+                RoutesName.completeProfileScreen,
+                arguments: _emailController.text.trim(),
+              );
+            } else if (state is ResumeRegistrationFailure) {
+              setState(() => _isLoading = false);
+              setupErrorState(context, state.error);
+            } else if (state is SendOtpSuccess ||
+                state is SendOtpCooldownActive) {
               setState(() => _isLoading = false);
               context.pushNamed(
                 RoutesName.registerOtpScreen,

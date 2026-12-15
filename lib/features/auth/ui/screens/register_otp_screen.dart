@@ -6,7 +6,6 @@ import '../../../../core/routing/routes_name.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/otp/otp_timer_controller.dart';
 import '../../../../core/widgets/show_error_dialog.dart';
-import '../../../../core/widgets/show_loading_dialog.dart';
 import '../../logic/auth_cubit.dart';
 import '../../logic/auth_state.dart';
 import '../widgets/auth_hero.dart';
@@ -23,16 +22,24 @@ class RegisterOtpScreen extends StatefulWidget {
 
 class _RegisterOtpScreenState extends State<RegisterOtpScreen> {
   late final TextEditingController _pinController;
-  late final _timerController = OtpTimerController();
+  late final OtpTimerController _timerController;
 
   bool _isComplete = false;
 
   @override
   void initState() {
     super.initState();
-    final existingPin = context.read<AuthCubit>().otp ?? '';
+    final authCubit = context.read<AuthCubit>();
+    final existingPin = authCubit.otp ?? '';
     _pinController = TextEditingController(text: existingPin);
     _isComplete = existingPin.length == 4;
+
+    final remainingCooldown =
+        authCubit.getRemainingOtpCooldownSeconds(widget.email);
+    _timerController = OtpTimerController(
+      seconds: AuthCubit.otpResendCooldownSeconds,
+      initialSeconds: remainingCooldown,
+    );
   }
 
   @override
@@ -51,9 +58,9 @@ class _RegisterOtpScreenState extends State<RegisterOtpScreen> {
   }
 
   void _onResend() {
+    if (_timerController.secondsLeft > 0) return;
     _pinController.clear();
     setState(() => _isComplete = false);
-    _timerController.restart();
     context.read<AuthCubit>().sendOtp(widget.email);
   }
 
@@ -82,7 +89,10 @@ class _RegisterOtpScreenState extends State<RegisterOtpScreen> {
             ),
 
             // ── BlocListener ───────────────────────────────────────────────
-            _RegisterOtpBlocListener(email: widget.email),
+            _RegisterOtpBlocListener(
+              email: widget.email,
+              timerController: _timerController,
+            ),
           ],
         ),
       ),
@@ -95,14 +105,20 @@ class _RegisterOtpScreenState extends State<RegisterOtpScreen> {
 // ════════════════════════════════════════════════════════════════════════════
 
 class _RegisterOtpBlocListener extends StatelessWidget {
-  const _RegisterOtpBlocListener({required this.email});
+  const _RegisterOtpBlocListener({
+    required this.email,
+    required this.timerController,
+  });
 
   final String email;
+  final OtpTimerController timerController;
 
   @override
   Widget build(BuildContext context) {
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
+        if (ModalRoute.of(context)?.isCurrent != true) return;
+
         // ── Verify OTP ─────────────────────────────────────────────────
         if (state is VerifyOtpSuccess) {
           context.pushNamed(RoutesName.completeProfileScreen, arguments: email);
@@ -111,8 +127,17 @@ class _RegisterOtpBlocListener extends StatelessWidget {
 
           // ── Resend OTP ─────────────────────────────────────────────────
         } else if (state is SendOtpSuccess) {
-          // No action needed for resend success, timer handles it
+          timerController.restart(
+            customSeconds: AuthCubit.otpResendCooldownSeconds,
+          );
+        } else if (state is SendOtpCooldownActive) {
+          timerController.setRemainingSeconds(state.remainingSeconds);
         } else if (state is SendOtpFailure) {
+          if (state.remainingSeconds != null || state.error.status == '429') {
+            timerController.setRemainingSeconds(
+              state.remainingSeconds ?? AuthCubit.otpResendCooldownSeconds,
+            );
+          }
           setupErrorState(context, state.error);
         }
       },

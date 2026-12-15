@@ -2,6 +2,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/features/auth/data/models/change_password_request.dart';
 import 'package:wrattel/features/auth/data/repos/auth_repo.dart';
 
+import '../../../../core/cache/shared_pref.dart';
+import '../../../../core/cache/shared_pref_keys.dart';
+import '../../../../core/networking/api_error_model.dart';
 import '../../../../core/networking/api_result.dart';
 import '../data/models/complete_register_request.dart';
 import '../data/models/login_request.dart';
@@ -24,32 +27,159 @@ class AuthCubit extends Cubit<AuthState> {
 
   // ── Register ───────────────────────────────────────────────────────────────
 
-  /// Step 1: Send OTP to email
-  Future<void> sendOtp(String email) async {
-    this.email = email;
+  static const int otpResendCooldownSeconds = 60;
+
+  int getRemainingOtpCooldownSeconds(String email) {
+    final normalizedEmail = email.trim().toLowerCase();
+    final storedEmail =
+        SharedPrefHelper.getData(key: SharedPrefKeys.otpCooldownEmail)
+            ?.toString();
+    final availableAtMillis = SharedPrefHelper.getData(
+      key: SharedPrefKeys.otpResendAvailableAt,
+    );
+
+    if (storedEmail != normalizedEmail || availableAtMillis is! int) {
+      return 0;
+    }
+
+    final diffMillis =
+        availableAtMillis - DateTime.now().millisecondsSinceEpoch;
+    if (diffMillis <= 0) return 0;
+    return (diffMillis / 1000).ceil();
+  }
+
+  Future<void> _saveOtpCooldown(String email, int seconds) async {
+    final safeSeconds = seconds > 0 ? seconds : otpResendCooldownSeconds;
+    final availableAt = DateTime.now()
+        .add(Duration(seconds: safeSeconds))
+        .millisecondsSinceEpoch;
+    await SharedPrefHelper.saveData(
+      key: SharedPrefKeys.otpCooldownEmail,
+      value: email.trim().toLowerCase(),
+    );
+    await SharedPrefHelper.saveData(
+      key: SharedPrefKeys.otpResendAvailableAt,
+      value: availableAt,
+    );
+  }
+
+  Future<void> _clearOtpCooldown() async {
+    await SharedPrefHelper.removeData(key: SharedPrefKeys.otpCooldownEmail);
+    await SharedPrefHelper.removeData(key: SharedPrefKeys.otpResendAvailableAt);
+  }
+
+  Future<String> getSavedRegistrationEmail() =>
+      _authRepo.getSavedRegistrationEmail();
+
+  /// Step 1: Check saved registration token for resume, otherwise send OTP
+  Future<void> startRegistrationWithEmail(String email) async {
+    final normalizedEmail = email.trim();
+    this.email = normalizedEmail;
     if (isClosed) return;
+
+    final savedToken = await _authRepo.getSavedRegistrationToken();
+    final savedEmail = await _authRepo.getSavedRegistrationEmail();
+
+    if (savedToken.isNotEmpty &&
+        (savedEmail.isEmpty ||
+            savedEmail.toLowerCase() == normalizedEmail.toLowerCase())) {
+      emit(const ResumeRegistrationLoading());
+      final result = await _authRepo.resumeRegistration(
+        email: normalizedEmail,
+        registrationToken: savedToken,
+      );
+      if (isClosed) return;
+
+      switch (result) {
+        case Success():
+          final res = result.data;
+          if (res.status && (res.data?.canResume ?? false)) {
+            emit(ResumeRegistrationSuccess(res));
+            return;
+          }
+          await _authRepo.clearRegistrationToken();
+          await sendOtp(normalizedEmail);
+          return;
+        case Failure():
+          final err = result.error;
+          final shouldFallbackToOtp = err.status == '400' ||
+              err.status == '401' ||
+              err.status == '403' ||
+              err.status == '404' ||
+              err.status == '422' ||
+              err.status == 'false';
+          if (shouldFallbackToOtp) {
+            await _authRepo.clearRegistrationToken();
+            await sendOtp(normalizedEmail);
+            return;
+          }
+          emit(ResumeRegistrationFailure(err));
+          return;
+      }
+    }
+
+    await sendOtp(normalizedEmail);
+  }
+
+  /// Step 1 / Resend: Send OTP to email (respecting cooldown)
+  Future<void> sendOtp(String email) async {
+    final normalizedEmail = email.trim();
+    this.email = normalizedEmail;
+    if (isClosed) return;
+
+    final remaining = getRemainingOtpCooldownSeconds(normalizedEmail);
+    if (remaining > 0) {
+      emit(SendOtpCooldownActive(remaining));
+      return;
+    }
+
     emit(const SendOtpLoading());
-    final result = await _authRepo.sendOtp(email);
+    final result = await _authRepo.sendOtp(normalizedEmail);
     if (isClosed) return;
     switch (result) {
       case Success():
-        emit(SendOtpSuccess(result.data));
+        if (result.data.status) {
+          await _saveOtpCooldown(normalizedEmail, otpResendCooldownSeconds);
+          emit(SendOtpSuccess(result.data));
+        } else {
+          final remainingSec = result.data.remainingSeconds;
+          if (remainingSec != null && remainingSec > 0) {
+            await _saveOtpCooldown(normalizedEmail, remainingSec);
+          }
+          emit(
+            SendOtpFailure(
+              ApiErrorModel(
+                status: remainingSec != null ? '429' : null,
+                message: result.data.message,
+              ),
+              remainingSeconds: remainingSec,
+            ),
+          );
+        }
       case Failure():
+        if (result.error.status == '429') {
+          await _saveOtpCooldown(normalizedEmail, otpResendCooldownSeconds);
+        }
         emit(SendOtpFailure(result.error));
     }
   }
 
   /// Verify OTP code
   Future<void> verifyOtp({required String email, required String otp}) async {
-    this.email = email;
+    final normalizedEmail = email.trim();
+    this.email = normalizedEmail;
     this.otp = otp;
     if (isClosed) return;
     emit(const VerifyOtpLoading());
-    final result = await _authRepo.verifyOtp(email: email, otp: otp);
+    final result = await _authRepo.verifyOtp(email: normalizedEmail, otp: otp);
     if (isClosed) return;
     switch (result) {
       case Success():
-        emit(VerifyOtpSuccess(result.data));
+        if (result.data.status) {
+          emit(VerifyOtpSuccess(result.data));
+        } else {
+          emit(VerifyOtpFailure(ApiErrorModel(message: result.data.message)));
+        }
       case Failure():
         emit(VerifyOtpFailure(result.error));
     }
@@ -77,6 +207,8 @@ class AuthCubit extends Cubit<AuthState> {
     if (isClosed) return;
     switch (result) {
       case Success():
+        await _authRepo.clearRegistrationToken();
+        await _clearOtpCooldown();
         await _authRepo.saveUserSession(
           token: result.data.data.token,
           name: result.data.data.user.name,

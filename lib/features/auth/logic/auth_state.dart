@@ -3,6 +3,7 @@ import 'package:wrattel/features/auth/data/models/countries_response.dart';
 import 'package:wrattel/features/auth/data/models/forgot_password_response.dart';
 import 'package:wrattel/features/auth/data/models/login_response.dart';
 import 'package:wrattel/features/auth/data/models/reset_password_response.dart';
+import 'package:wrattel/features/auth/data/models/resume_registration_response.dart';
 import 'package:wrattel/features/auth/data/models/verify_otp_response.dart';
 
 import '../../../../core/networking/api_error_model.dart';
@@ -28,7 +29,25 @@ final class SendOtpSuccess extends AuthState {
 }
 final class SendOtpFailure extends AuthState {
   final ApiErrorModel error;
-  const SendOtpFailure(this.error);
+  final int? remainingSeconds;
+  const SendOtpFailure(this.error, {this.remainingSeconds});
+}
+final class SendOtpCooldownActive extends AuthState {
+  final int remainingSeconds;
+  const SendOtpCooldownActive(this.remainingSeconds);
+}
+
+// ── Resume Registration ────────────────────────────────────────────────────
+final class ResumeRegistrationLoading extends AuthState {
+  const ResumeRegistrationLoading();
+}
+final class ResumeRegistrationSuccess extends AuthState {
+  final ResumeRegistrationResponse response;
+  const ResumeRegistrationSuccess(this.response);
+}
+final class ResumeRegistrationFailure extends AuthState {
+  final ApiErrorModel error;
+  const ResumeRegistrationFailure(this.error);
 }
 
 // ── Verify OTP ─────────────────────────────────────────────────────────────

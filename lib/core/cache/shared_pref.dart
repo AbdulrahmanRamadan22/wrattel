@@ -63,9 +63,15 @@ class SharedPrefHelper {
   }
 
   /// Gets an String value from FlutterSecureStorage with given [key].
-  static getSecuredString({required String key}) async {
-    debugPrint('FlutterSecureStorage : getSecuredString with key :');
+  static Future<String> getSecuredString({required String key}) async {
+    debugPrint('FlutterSecureStorage : getSecuredString with key : $key');
     return await flutterSecureStorage.read(key: key) ?? '';
+  }
+
+  /// Removes a single key from FlutterSecureStorage
+  static Future<void> removeSecuredData({required String key}) async {
+    debugPrint('FlutterSecureStorage : removeSecuredData with key : $key');
+    await flutterSecureStorage.delete(key: key);
   }
 
   /// Removes all keys and values in the FlutterSecureStorage

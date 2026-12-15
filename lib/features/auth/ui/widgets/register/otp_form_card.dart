@@ -79,12 +79,16 @@ class OtpFormCard extends StatelessWidget {
                 buildWhen: (_, current) =>
                     current is SendOtpLoading ||
                     current is SendOtpSuccess ||
+                    current is SendOtpCooldownActive ||
                     current is SendOtpFailure,
                 builder: (context, state) => ListenableBuilder(
                   listenable: timerController,
                   builder: (_, __) => OtpResendSection(
                     secondsLeft: timerController.secondsLeft,
-                    onResend: state is SendOtpLoading ? null : onResend,
+                    onResend: (state is SendOtpLoading ||
+                            timerController.secondsLeft > 0)
+                        ? null
+                        : onResend,
                   ),
                 ),
               ),

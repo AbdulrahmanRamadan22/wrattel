@@ -15,4 +15,8 @@ class SharedPrefKeys {
   static const String reviewCompletedSessionsCount = 'review_completed_sessions_count';
   static const String reviewLastPromptTimestamp = 'review_last_prompt_timestamp';
   static const String reviewPromptCount = 'review_prompt_count';
+  static const String registrationToken = 'registration_token';
+  static const String registrationEmail = 'registration_email';
+  static const String otpResendAvailableAt = 'otp_resend_available_at';
+  static const String otpCooldownEmail = 'otp_cooldown_email';
 }

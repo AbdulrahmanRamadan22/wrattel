@@ -18,6 +18,8 @@ class CompleteRegisterRequest {
   final File? profilePhoto;
   @JsonKey(name: 'privacy_agree')
   final bool privacyAgree;
+  @JsonKey(name: 'registration_token')
+  final String? registrationToken;
 
   CompleteRegisterRequest(
     {
@@ -34,7 +36,29 @@ class CompleteRegisterRequest {
     required this.passwordConfirmation,
     this.profilePhoto, // ✅ optional مش required
     required this.privacyAgree,
+    this.registrationToken,
   });
+
+  CompleteRegisterRequest copyWith({
+    String? registrationToken,
+  }) {
+    return CompleteRegisterRequest(
+      name: name,
+      email: email,
+      phone: phone,
+      address: address,
+      gender: gender,
+      birthDate: birthDate,
+      countryId: countryId,
+      qualification: qualification,
+      professionalStatus: professionalStatus,
+      password: password,
+      passwordConfirmation: passwordConfirmation,
+      profilePhoto: profilePhoto,
+      privacyAgree: privacyAgree,
+      registrationToken: registrationToken ?? this.registrationToken,
+    );
+  }
 
   Future<FormData> toFormData() async {
     final map = <String, dynamic>{
@@ -59,6 +83,10 @@ class CompleteRegisterRequest {
 
     if (professionalStatus != null) {
       map['professional_status'] = professionalStatus;
+    }
+
+    if (registrationToken != null && registrationToken!.isNotEmpty) {
+      map['registration_token'] = registrationToken;
     }
 
     // ✅ لو في صورة بس ابعتها، لو لأ متبعتش الـ field خالص
