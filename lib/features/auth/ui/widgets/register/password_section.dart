@@ -55,7 +55,8 @@ class PasswordSection extends StatelessWidget {
           
           hintText: 'أعد إدخال كلمة المرور',
           labelText: 'تأكيد كلمة المرور',
-          validator: AppValidators.confirmPassword(passwordController.text),
+          validator: (value) =>
+              AppValidators.confirmPassword(passwordController.text)(value),
         ),
       ],
     );

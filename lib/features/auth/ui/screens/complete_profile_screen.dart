@@ -24,6 +24,7 @@ class CompleteProfileScreen extends StatefulWidget {
 
 class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _scrollController = ScrollController();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _addressController = TextEditingController();
@@ -43,6 +44,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _nameController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
@@ -54,7 +56,26 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   // ── Handler ────────────────────────────────────────────────────────────────
 
 void _onCompletePressed() {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'يرجى إكمال جميع الحقول المطلوبة بشكل صحيح',
+            style: TextStyle(fontFamily: 'Cairo', color: Colors.white),
+          ),
+          backgroundColor: AppColors.errorColor,
+        ),
+      );
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOut,
+        );
+      }
+      return;
+    }
     if (_selectedGender == null) {
       setupErrorState(
         context,
@@ -102,6 +123,7 @@ void _onCompletePressed() {
         body: Form(
           key: _formKey,
           child: CustomScrollView(
+            controller: _scrollController,
             slivers: [
               ProfileSliverAppBar(),
               ProfileFormSliver(

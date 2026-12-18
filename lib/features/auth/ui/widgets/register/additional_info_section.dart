@@ -47,53 +47,55 @@ class AdditionalInfoSection extends StatelessWidget {
         SizedBox(height: 14.h),
 
         // ── Birth Date Picker ─────────────────────────────────────
-        InkWell(
-          onTap: () async {
-            final now = DateTime.now();
-            final initial = selectedBirthDate != null
-                ? DateTime.tryParse(selectedBirthDate!) ?? DateTime(2000, 1, 1)
-                : DateTime(2000, 1, 1);
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: initial,
-              firstDate: DateTime(1930, 1, 1),
-              lastDate: now,
-              helpText: 'اختر تاريخ الميلاد',
-              cancelText: 'إلغاء',
-              confirmText: 'تأكيد',
-              builder: (context, child) {
-                return Theme(
-                  data: Theme.of(context).copyWith(
-                    colorScheme: const ColorScheme.light(
-                      primary: AppColors.primaryColor,
-                      onPrimary: Colors.white,
-                      onSurface: AppColors.textPrimaryColor,
-                    ),
-                    textButtonTheme: TextButtonThemeData(
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.primaryColor,
+        FormField<String>(
+          initialValue: selectedBirthDate,
+          validator: (v) =>
+              (selectedBirthDate == null || selectedBirthDate!.isEmpty)
+                  ? 'تاريخ الميلاد مطلوب'
+                  : null,
+          builder: (fieldState) {
+            return InkWell(
+              onTap: () async {
+                final now = DateTime.now();
+                final initial = selectedBirthDate != null
+                    ? DateTime.tryParse(selectedBirthDate!) ??
+                        DateTime(2000, 1, 1)
+                    : DateTime(2000, 1, 1);
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: initial,
+                  firstDate: DateTime(1930, 1, 1),
+                  lastDate: now,
+                  helpText: 'اختر تاريخ الميلاد',
+                  cancelText: 'إلغاء',
+                  confirmText: 'تأكيد',
+                  builder: (context, child) {
+                    return Theme(
+                      data: Theme.of(context).copyWith(
+                        colorScheme: const ColorScheme.light(
+                          primary: AppColors.primaryColor,
+                          onPrimary: Colors.white,
+                          onSurface: AppColors.textPrimaryColor,
+                        ),
+                        textButtonTheme: TextButtonThemeData(
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.primaryColor,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  child: child!,
+                      child: child!,
+                    );
+                  },
                 );
+                if (picked != null) {
+                  final formatted =
+                      "${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}";
+                  fieldState.didChange(formatted);
+                  onBirthDateChanged(formatted);
+                }
               },
-            );
-            if (picked != null) {
-              final formatted =
-                  "${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}";
-              onBirthDateChanged(formatted);
-            }
-          },
-          borderRadius: BorderRadius.circular(10.r),
-          child: FormField<String>(
-            initialValue: selectedBirthDate,
-            validator: (v) =>
-                (selectedBirthDate == null || selectedBirthDate!.isEmpty)
-                    ? 'تاريخ الميلاد مطلوب'
-                    : null,
-            builder: (fieldState) {
-              return InputDecorator(
+              borderRadius: BorderRadius.circular(10.r),
+              child: InputDecorator(
                 decoration: InputDecoration(
                   labelText: 'تاريخ الميلاد',
                   prefixIcon: const Icon(Icons.cake_outlined,
@@ -133,9 +135,9 @@ class AdditionalInfoSection extends StatelessWidget {
                       ? AppTextStyles.bodyMedium
                       : AppTextStyles.hint,
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
         SizedBox(height: 14.h),
 
