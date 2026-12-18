@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/core/di/dependency_injection.dart';
+import 'package:wrattel/core/networking/api_error_model.dart';
 import 'package:wrattel/core/networking/api_result.dart';
 import 'package:wrattel/features/booking/data/models/booking_response.dart';
 import 'package:wrattel/features/home/logic/home_cubit.dart';
@@ -176,12 +177,24 @@ class BookingCubit extends Cubit<BookingState> {
 
     switch (result) {
       case Success(:final data):
+        if (data.status == false) {
+          emit(
+            BookSlotError(
+              ApiErrorModel(
+                message: (data.message != null && data.message!.trim().isNotEmpty)
+                    ? data.message
+                    : 'تعذر إتمام الحجز، يرجى المحاولة مرة أخرى.',
+              ),
+            ),
+          );
+          return;
+        }
         emit(BookSlotSuccess(data));
         // Refresh the bookings list after a successful booking
         await getUpcomingBookings(isRefresh: true);
         getIt<HomeCubit>().getNextSession();
       case Failure(:final error):
-        emit(BookingError(error));
+        emit(BookSlotError(error));
     }
   }
 

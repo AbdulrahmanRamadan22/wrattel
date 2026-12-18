@@ -18,6 +18,7 @@ import 'package:wrattel/features/teacher/logic/teacher_rating_cubit.dart';
 import 'package:wrattel/features/booking/logic/booking_cubit.dart';
 
 import '../../../core/routing/routes_name.dart';
+import '../../../core/services/call_sound_helper.dart';
 import '../../../core/widgets/call_connecting_dialog.dart';
 import '../../../core/networking/pusher_service.dart';
 import '../../teacher/ui/widgets/rating_dialog.dart';
@@ -77,6 +78,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   // Flag to track if the call has technically ended (for UI/Timer)
   bool _isCallEnded = false;
   bool _isDisposed = false;
+  bool _hasRemoteJoined = false;
   String? _connectionStage;
 
   void _addLog(String message) {
@@ -111,6 +113,9 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
 
   // تايمر سماح بعد انقطاع المعلم المؤقت
   Timer? _offlineGraceTimer;
+
+  // تايمر انتهاء موعد جلسة الحجز تلقائياً
+  Timer? _slotEndTimer;
 
   @override
   void initState() {
@@ -355,6 +360,12 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
               try {
                 _engine.setEnableSpeakerphone(_speakerOn);
               } catch (_) {}
+              if (widget.isPrivateCall && _remoteUid == null) {
+                CallSoundHelper.startRingback(_engine);
+              }
+              if (widget.targetType == 'slot') {
+                _startSlotEndTimer();
+              }
             }
           },
           onUserJoined: (RtcConnection connection, int remoteUid, int elapsed) {
@@ -362,12 +373,17 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             if (mounted && !_isCallEnded && !_isDisposed) {
               // المعلم رجع بعد انقطاع مؤقت → نلغي مهلة السماح
               _offlineGraceTimer?.cancel();
+              final isNewJoin = _remoteUid == null;
               setState(() {
                 _remoteUid = remoteUid;
+                _hasRemoteJoined = true;
                 _ringingTimeoutTimer?.cancel();
                 // ما نصفّرش عداد المكالمة لو المعلم رجع بعد انقطاع
                 if (_timer == null) _startTimer();
               });
+              if (isNewJoin) {
+                CallSoundHelper.playTeacherJoined(_engine);
+              }
             }
           },
           onUserEnableVideo: (RtcConnection connection, int remoteUid, bool enabled) {
@@ -393,9 +409,11 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
                 _offlineGraceTimer?.cancel();
                 setState(() {
                   _remoteUid = remoteUid;
+                  _hasRemoteJoined = true;
                   _ringingTimeoutTimer?.cancel();
                   if (_timer == null) _startTimer();
                 });
+                CallSoundHelper.playTeacherJoined(_engine);
               }
               if (_remoteUid == remoteUid) {
                 setState(() {
@@ -414,6 +432,26 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
           onUserOffline: (RtcConnection connection, int remoteUid,
               UserOfflineReasonType reason) {
             if (!mounted || _remoteUid != remoteUid || _isCallEnded || _isDisposed) {
+              return;
+            }
+
+            // في جلسات الحجز: إذا غادر المعلم أو ألغى الجلسة لا نُخرج الطالب،
+            // بل يظل داخل الجلسة حتى انتهاء موعدها أو خروجه بنفسه.
+            if (widget.targetType == 'slot') {
+              _offlineGraceTimer?.cancel();
+              setState(() {
+                _remoteUid = null;
+                _remoteVideoEnabled = false;
+              });
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'غادر المعلم الجلسة، يمكنك الانتظار أو الخروج حتى انتهاء موعد الجلسة',
+                    style: TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+                  ),
+                  duration: Duration(seconds: 3),
+                ),
+              );
               return;
             }
 
@@ -589,6 +627,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     _isDisposed = true;
     _ringingTimeoutTimer?.cancel();
     _offlineGraceTimer?.cancel();
+    _slotEndTimer?.cancel();
     try {
       // نشيل الـ handler فقط — ما بنلغيش الاشتراك في قنوات الطالب
       // (private-student.* مشترك فيها طول الجلسة لباقي الأحداث)
@@ -602,9 +641,11 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   Future<void> _disposeAgora() async {
     _ringingTimeoutTimer?.cancel();
     _offlineGraceTimer?.cancel();
+    _slotEndTimer?.cancel();
     _stopTimer();
     if (!_engineInitialized) return;
     _engineInitialized = false;
+    await CallSoundHelper.stopAll(_engine);
     try {
       await _engine.leaveChannel();
     } catch (e) {
@@ -615,6 +656,18 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     } catch (e) {
       debugPrint('⚠️ Agora release error: $e');
     }
+  }
+
+  void _startSlotEndTimer() {
+    _slotEndTimer?.cancel();
+    final maxMinutes = widget.joinResponse.data?.maxMinutesAllowed;
+    if (maxMinutes == null || maxMinutes <= 0) return;
+
+    _slotEndTimer = Timer(Duration(minutes: maxMinutes), () {
+      if (mounted && !_isCallEnded && !_isDisposed) {
+        _handleEndCall(notifyBackend: true, endedByUser: false);
+      }
+    });
   }
 
   void _startTimer() {
@@ -646,7 +699,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
   void _handleEndCall({bool notifyBackend = true, bool endedByUser = false}) {
     if (!mounted || _isCallEnded || _isDisposed) return;
 
-    final bool callWasConnected = _remoteUid != null && _duration > 0;
+    final bool callWasConnected = (_remoteUid != null || _hasRemoteJoined) && _duration > 0;
 
     setState(() {
       _isCallEnded = true;
@@ -654,6 +707,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
 
     _ringingTimeoutTimer?.cancel();
     _offlineGraceTimer?.cancel();
+    _slotEndTimer?.cancel();
     _stopTimer();
     _disposeAgora();
     hideCallConnectingDialog(context);
@@ -679,13 +733,15 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     if (!callWasConnected) {
       if (!endedByUser) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'انتهت المكالمة قبل اتصال المعلم',
-              style: TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+              widget.targetType == 'slot'
+                  ? 'انتهى وقت الجلسة'
+                  : 'انتهت المكالمة قبل اتصال المعلم',
+              style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
             ),
             backgroundColor: AppColors.errorColor,
-            duration: Duration(seconds: 3),
+            duration: const Duration(seconds: 3),
           ),
         );
       }

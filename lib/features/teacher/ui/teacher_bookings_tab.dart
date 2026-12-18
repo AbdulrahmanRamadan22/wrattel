@@ -33,6 +33,7 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
   DateTime focusedDay = DateTime.now();
 
   final Map<DateTime, List<TimeSlot>> slots = {};
+  bool _isBookingSheetOpen = false;
 
   @override
   void initState() {
@@ -87,11 +88,30 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
           });
         } else if (state is BookSlotSuccess) {
           HapticFeedback.heavyImpact();
-          Navigator.pop(context); // Close the confirmation bottom sheet
+          if (_isBookingSheetOpen) {
+            _isBookingSheetOpen = false;
+            Navigator.pop(context); // Close the confirmation bottom sheet
+          }
           _showBookingSuccessDialog(context, state.response);
           // Refresh slots to reflect the booked status
           context.read<BookingCubit>().getTeacherAvailableSlots(
             teacherId: widget.teacherId,
+          );
+        } else if (state is BookSlotError) {
+          if (_isBookingSheetOpen) {
+            _isBookingSheetOpen = false;
+            Navigator.pop(context); // Close the confirmation bottom sheet
+          }
+          _showBookingErrorDialog(context, state.errorModel.getErrorMessage());
+        } else if (state is TeacherSlotsError && slots.isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                state.errorModel.getErrorMessage(),
+                style: const TextStyle(fontFamily: 'Cairo', color: Colors.white),
+              ),
+              backgroundColor: AppColors.errorColor,
+            ),
           );
         }
       },
@@ -100,6 +120,48 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
           return const Padding(
             padding: EdgeInsets.all(20),
             child: CalendarSkeleton(),
+          );
+        }
+
+        if (state is TeacherSlotsError && slots.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: EdgeInsets.all(24.w),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.error_outline_rounded,
+                    size: 48.sp,
+                    color: AppColors.errorColor,
+                  ),
+                  SizedBox(height: 12.h),
+                  Text(
+                    state.errorModel.getErrorMessage(),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 14.sp,
+                      color: AppColors.textPrimaryColor,
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+                  ElevatedButton(
+                    onPressed: () => context
+                        .read<BookingCubit>()
+                        .getTeacherAvailableSlots(teacherId: widget.teacherId),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryColor,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: const Text(
+                      'إعادة المحاولة',
+                      style: TextStyle(fontFamily: 'Cairo'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           );
         }
 
@@ -146,6 +208,7 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
   }
 
   void _showBookingBottomSheet(BuildContext context, TimeSlot slot) {
+    _isBookingSheetOpen = true;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -292,7 +355,7 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
           ),
         ),
       ),
-    );
+    ).whenComplete(() => _isBookingSheetOpen = false);
   }
 
   Widget _buildInfoRow(
@@ -462,6 +525,163 @@ class _TeacherBookingsTabState extends State<TeacherBookingsTab> {
                   ),
                 ),
                 SizedBox(height: 10.h),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showBookingErrorDialog(BuildContext context, String message) {
+    final lower = message.toLowerCase();
+    final isBalanceError = message.contains('رصيد') ||
+        message.contains('دقائق') ||
+        message.contains('كاف') ||
+        message.contains('باقة') ||
+        lower.contains('balance') ||
+        lower.contains('minute') ||
+        lower.contains('insufficient') ||
+        lower.contains('package');
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => Center(
+        child: Container(
+          margin: EdgeInsets.symmetric(horizontal: 30.w),
+          padding: EdgeInsets.all(24.w),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(32.r),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.15),
+                blurRadius: 30,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(height: 8.h),
+                Container(
+                  padding: EdgeInsets.all(18.w),
+                  decoration: BoxDecoration(
+                    color: AppColors.errorColor.withValues(alpha: 0.08),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Container(
+                    padding: EdgeInsets.all(14.w),
+                    decoration: const BoxDecoration(
+                      color: AppColors.errorColor,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      isBalanceError
+                          ? Icons.account_balance_wallet_outlined
+                          : Icons.error_outline_rounded,
+                      color: Colors.white,
+                      size: 38.sp,
+                    ),
+                  ),
+                ),
+                SizedBox(height: 20.h),
+                Text(
+                  'تعذر إتمام الحجز',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontWeight: FontWeight.w900,
+                    fontSize: 19.sp,
+                    color: AppColors.textPrimaryColor,
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 14.sp,
+                    color: AppColors.textSecondaryColor,
+                    height: 1.6,
+                  ),
+                ),
+                SizedBox(height: 28.h),
+                if (isBalanceError) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(dialogContext).pop();
+                        Navigator.pushNamed(context, RoutesName.packagesScreen);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryColor,
+                        elevation: 0,
+                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16.r),
+                        ),
+                      ),
+                      child: Text(
+                        'عرض الباقات وشحن الرصيد',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15.sp,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 10.h),
+                  SizedBox(
+                    width: double.infinity,
+                    child: TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                      ),
+                      child: Text(
+                        'إغلاق',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14.sp,
+                          color: AppColors.textSecondaryColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ] else
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryColor,
+                        elevation: 0,
+                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16.r),
+                        ),
+                      ),
+                      child: Text(
+                        'حسناً',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15.sp,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                SizedBox(height: 8.h),
               ],
             ),
           ),

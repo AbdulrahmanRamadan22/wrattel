@@ -49,6 +49,11 @@ class BookSlotSuccess extends BookingState {
   BookSlotSuccess(this.response);
 }
 
+class BookSlotError extends BookingState {
+  final ApiErrorModel errorModel;
+  BookSlotError(this.errorModel);
+}
+
 // Cancel Booking Action
 class CancelBookingLoading extends BookingState {}
 
