@@ -285,22 +285,10 @@ class ProfileScreen extends StatelessWidget {
                                 label: 'الجنس',
                                 value: profile.student.gender == 'male'
                                     ? 'ذكر'
-                                    : 'أنثى',
-                                onTap: () => _showEditField(
-                                  context,
-                                  title: 'الجنس',
-                                  currentValue: profile.student.gender == 'male'
-                                      ? 'ذكر'
-                                      : 'أنثى',
-                                  icon: Icons.male_rounded,
-                                  options: ProfileConstants.genders,
-                                  onSave: (val) => context
-                                      .read<ProfileCubit>()
-                                      .updateProfile(
-                                        gender:
-                                            ProfileConstants.genderApiMap[val],
-                                      ),
-                                ),
+                                    : profile.student.gender == 'female'
+                                        ? 'أنثى'
+                                        : (profile.student.gender ?? 'غير محدد'),
+                                isEditable: false,
                               ),
                             ],
                           ),

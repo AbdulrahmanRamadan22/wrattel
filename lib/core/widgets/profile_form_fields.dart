@@ -7,6 +7,7 @@ class ProfileTextField extends StatelessWidget {
   final String label;
   final IconData icon;
   final TextInputType? keyboardType;
+  final bool readOnly;
 
   const ProfileTextField({
     super.key,
@@ -14,6 +15,7 @@ class ProfileTextField extends StatelessWidget {
     required this.label,
     required this.icon,
     this.keyboardType,
+    this.readOnly = false,
   });
 
   @override
@@ -33,23 +35,41 @@ class ProfileTextField extends StatelessWidget {
         SizedBox(height: 8.h),
         Container(
           decoration: BoxDecoration(
-            color: Colors.grey[50],
+            color: readOnly ? Colors.grey[100] : Colors.grey[50],
             borderRadius: BorderRadius.circular(12.r),
             border: Border.all(
-              color: AppColors.primaryColor.withValues(alpha: 0.2),
+              color: readOnly
+                  ? Colors.grey.withValues(alpha: 0.25)
+                  : AppColors.primaryColor.withValues(alpha: 0.2),
             ),
           ),
           child: TextField(
             controller: controller,
             keyboardType: keyboardType,
+            readOnly: readOnly,
+            enabled: !readOnly,
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimaryColor,
+              color: readOnly
+                  ? AppColors.textSecondaryColor
+                  : AppColors.textPrimaryColor,
               fontFamily: 'Cairo',
             ),
             decoration: InputDecoration(
-              prefixIcon: Icon(icon, color: AppColors.primaryColor),
+              prefixIcon: Icon(
+                icon,
+                color: readOnly
+                    ? AppColors.textSecondaryColor
+                    : AppColors.primaryColor,
+              ),
+              suffixIcon: readOnly
+                  ? Icon(
+                      Icons.lock_outline_rounded,
+                      size: 18.sp,
+                      color: Colors.grey[500],
+                    )
+                  : null,
               border: InputBorder.none,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,

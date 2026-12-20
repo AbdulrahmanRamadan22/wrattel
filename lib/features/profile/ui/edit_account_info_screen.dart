@@ -20,7 +20,7 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
   late TextEditingController _addressController;
   late TextEditingController _educationController;
   late TextEditingController _occupationController;
-  String _selectedGender = 'male';
+  late TextEditingController _genderController;
 
   @override
   void initState() {
@@ -39,7 +39,13 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
     _occupationController = TextEditingController(
       text: profile?.student.professionalStatus ?? '',
     );
-    _selectedGender = (profile?.student.gender == 'female') ? 'female' : 'male';
+    final gender = profile?.student.gender;
+    final genderLabel = gender == 'male'
+        ? 'ذكر'
+        : gender == 'female'
+            ? 'أنثى'
+            : (gender != null && gender.isNotEmpty ? gender : 'غير محدد');
+    _genderController = TextEditingController(text: genderLabel);
   }
 
   @override
@@ -49,6 +55,7 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
     _addressController.dispose();
     _educationController.dispose();
     _occupationController.dispose();
+    _genderController.dispose();
     super.dispose();
   }
 
@@ -140,19 +147,11 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
                   },
                 ),
                 SizedBox(height: 16.h),
-                ProfileDropdown(
+                ProfileTextField(
+                  controller: _genderController,
                   label: 'الجنس',
-                  value: _selectedGender == 'male' ? 'ذكر' : 'أنثى',
                   icon: Icons.male_rounded,
-                  items: ProfileConstants.genders,
-                  onChanged: (val) {
-                    if (val != null) {
-                      setState(
-                        () =>
-                            _selectedGender = val == 'ذكر' ? 'male' : 'female',
-                      );
-                    }
-                  },
+                  readOnly: true,
                 ),
                 SizedBox(height: 40.h),
                 if (state is UpdateProfileLoading)
@@ -166,7 +165,6 @@ class _EditAccountInfoScreenState extends State<EditAccountInfoScreen> {
                         address: _addressController.text,
                         qualification: _educationController.text,
                         professionalStatus: _occupationController.text,
-                        gender: _selectedGender,
                       );
                     },
                   ),
