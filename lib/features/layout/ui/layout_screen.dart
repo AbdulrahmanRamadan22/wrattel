@@ -22,6 +22,8 @@ import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
 import 'package:wrattel/features/profile/logic/profile_cubit.dart';
 import 'package:wrattel/features/profile/logic/profile_state.dart' hide NotificationsState;
 import '../../../core/routing/routes_name.dart';
+import '../../../core/services/fcm_service.dart';
+import '../../../core/services/notification_navigation_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/call_connecting_dialog.dart';
 import '../../../core/widgets/custom_app_bar.dart';
@@ -36,6 +38,13 @@ import 'package:wrattel/features/home/data/models/available_sessions_response.da
 class LayoutScreen extends StatefulWidget {
   final int initialIndex;
   const LayoutScreen({super.key, this.initialIndex = 0});
+
+  static void Function(int index)? _tabSwitcher;
+
+  /// Switches the active tab on the mounted [LayoutScreen], if present.
+  static void selectTab(int index) {
+    _tabSwitcher?.call(index);
+  }
 
   @override
   State<LayoutScreen> createState() => _LayoutScreenState();
@@ -52,10 +61,12 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
     WidgetsBinding.instance.addObserver(this);
     _selectedIndex = widget.initialIndex;
     _visitedTabs.add(_selectedIndex);
+    LayoutScreen._tabSwitcher = _onItemTapped;
 
-    // Initial essential data: pusher, profile and notifications
+    // Initial essential data: pusher, profile, FCM registration, and notifications
     final userId = getIt<UserGlobalCubit>().state.userId;
     getIt<TeacherCubit>().initPusher(userId);
+    FcmService.instance.registerDeviceToken();
 
     // Load student profile (needed for username, photo, and track)
     getIt<ProfileCubit>().getProfile();
@@ -67,12 +78,17 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         getIt<NotificationsCubit>().getNotifications(isRefresh: true);
+        NotificationNavigationService.markLayoutReady();
       }
     });
   }
 
   @override
   void dispose() {
+    if (LayoutScreen._tabSwitcher == _onItemTapped) {
+      LayoutScreen._tabSwitcher = null;
+    }
+    NotificationNavigationService.resetLayoutReady();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

@@ -205,7 +205,11 @@ class CallService {
         id: notification.id.hashCode,
         title: notification.title ?? 'ورتل',
         body: notification.message ?? '',
-        payload: notification.id,
+        payload: jsonEncode(notification.toDeepLinkData()),
+        channelId: notification.channelId,
+        type: notification.type,
+        imageUrl: notification.imageUrl,
+        deduplicationId: notification.id,
       );
     } catch (e) {
       debugPrint('⚠️ CallService._handleNotification error: $e');

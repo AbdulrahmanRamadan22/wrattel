@@ -153,6 +153,12 @@ class TeacherCubit extends Cubit<TeacherState> {
               title: title,
               message: message,
               type: 'admin_broadcast',
+              actionUrl: (data is Map ? data['action_url'] : null)?.toString(),
+              imageUrl: (data is Map
+                      ? (data['image_url'] ?? data['image'])
+                      : null)
+                  ?.toString(),
+              payload: data is Map ? Map<String, dynamic>.from(data) : null,
               isRead: false,
               createdAt: 'الآن',
             );
@@ -165,7 +171,11 @@ class TeacherCubit extends Cubit<TeacherState> {
               id: id.hashCode,
               title: title,
               body: message,
-              payload: id,
+              payload: jsonEncode(notification.toDeepLinkData()),
+              channelId: LocalNotificationService.channelGeneral,
+              type: 'admin_broadcast',
+              imageUrl: notification.imageUrl,
+              deduplicationId: id,
             );
           } catch (e) {
             debugPrint('Error parsing AdminBroadcast event: $e');
@@ -186,16 +196,8 @@ class TeacherCubit extends Cubit<TeacherState> {
               final id = notificationMap['id']?.toString() ??
                   DateTime.now().millisecondsSinceEpoch.toString();
 
-              final notification = NotificationModel(
-                id: id,
-                title: title,
-                message: message,
-                type: notificationMap['type']?.toString(),
-                payload: notificationMap['extraData'] is Map
-                    ? Map<String, dynamic>.from(notificationMap['extraData'])
-                    : null,
-                isRead: false,
-                createdAt: 'الآن',
+              final notification = NotificationModel.fromJson(
+                Map<String, dynamic>.from(notificationMap),
               );
 
               // 1. Add to in-memory list + increment unread badge
@@ -206,7 +208,11 @@ class TeacherCubit extends Cubit<TeacherState> {
                 id: id.hashCode,
                 title: title,
                 body: message,
-                payload: id,
+                payload: jsonEncode(notification.toDeepLinkData()),
+                channelId: notification.channelId,
+                type: notification.type,
+                imageUrl: notification.imageUrl,
+                deduplicationId: id,
               );
             }
           } catch (e) {

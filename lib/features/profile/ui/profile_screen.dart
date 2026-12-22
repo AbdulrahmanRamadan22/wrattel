@@ -18,6 +18,7 @@ import 'dart:io';
 
 import '../../../core/cache/shared_pref.dart';
 import '../../../core/di/dependency_injection.dart';
+import '../../../core/services/fcm_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/show_loading_dialog.dart';
 import '../../../core/widgets/delete_account_bottom_sheet.dart';
@@ -1004,6 +1005,7 @@ class ProfileScreen extends StatelessWidget {
           color: AppColors.errorColor,
           isDestructive: true,
           onTap: () async {
+            await FcmService.instance.unregisterDeviceToken();
             await SharedPrefHelper.logout();
             if (context.mounted) {
               Navigator.pushNamedAndRemoveUntil(

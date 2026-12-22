@@ -8,9 +8,17 @@ class NotificationsRepo {
 
   NotificationsRepo(this._apiServices);
 
-  Future<ApiResult<NotificationsResponse>> getNotifications(int page) async {
+  Future<ApiResult<NotificationsResponse>> getNotifications(
+    int page, {
+    int perPage = 15,
+    int unreadOnly = 0,
+  }) async {
     try {
-      final response = await _apiServices.getNotifications(page);
+      final response = await _apiServices.getNotifications(
+        page,
+        perPage,
+        unreadOnly,
+      );
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));
@@ -19,9 +27,7 @@ class NotificationsRepo {
 
   Future<ApiResult<MarkAsReadResponse>> markAsRead(String notificationId) async {
     try {
-      final response = await _apiServices.markAsRead({
-        'notification_id': notificationId,
-      });
+      final response = await _apiServices.markAsRead(notificationId);
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

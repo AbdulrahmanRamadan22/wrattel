@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
+import 'package:wrattel/core/models/app_version_response.dart';
 import 'package:wrattel/features/auth/data/models/change_password_request.dart';
 import 'package:wrattel/features/auth/data/models/change_password_response.dart';
 import 'package:wrattel/features/auth/data/models/verify_otp_request.dart';
@@ -46,6 +47,7 @@ import '../../features/teacher/data/models/rate_teacher_request.dart';
 import '../../features/teacher/data/models/rate_teacher_response.dart';
 import '../../features/layout/data/models/contact_settings_response.dart';
 import '../../features/my_sessions/data/models/calls_response.dart';
+import '../../features/notifications/data/models/device_token_request.dart';
 import '../../features/notifications/data/models/notifications_response.dart';
 import '../../features/Followers/data/models/add_follower_response.dart';
 import '../../features/Followers/data/models/followers_response.dart';
@@ -57,6 +59,17 @@ part 'api_services.g.dart';
 @RestApi(baseUrl: ApiConstant.apiBaseUrl)
 abstract class ApiServices {
   factory ApiServices(Dio dio, {String baseUrl}) = _ApiServices;
+
+  // ── App Version ────────────────────────────────────────────────────────────
+
+  /// Check minimum/latest app version (public endpoint, no auth header)
+  @GET(ApiConstant.appVersion)
+  Future<AppVersionResponse> checkAppVersion(
+    @Query('app_type') String appType,
+    @Query('platform') String platform,
+    @Query('current_build') int currentBuild,
+    @Query('current_version') String currentVersion,
+  );
 
   // ── Packages ──────────────────────────────────────────────────────────────
 
@@ -319,13 +332,23 @@ abstract class ApiServices {
   @GET(ApiConstant.calls)
   Future<CallsResponse> getCalls(@Query('page') int page);
 
+  @POST(ApiConstant.registerDevice)
+  Future<void> registerDevice(@Body() RegisterDeviceRequest request);
+
+  @POST(ApiConstant.unregisterDevice)
+  Future<void> unregisterDevice(@Body() UnregisterDeviceRequest request);
+
   @GET(ApiConstant.notifications)
-  Future<NotificationsResponse> getNotifications(@Query('page') int page);
+  Future<NotificationsResponse> getNotifications(
+    @Query('page') int page,
+    @Query('per_page') int perPage,
+    @Query('unread_only') int unreadOnly,
+  );
 
   @POST(ApiConstant.markAsRead)
-  Future<MarkAsReadResponse> markAsRead(@Body() Map<String, dynamic> body);
+  Future<MarkAsReadResponse> markAsRead(@Path('id') String id);
 
-  @POST('${ApiConstant.notifications}/mark-all-as-read')
+  @POST(ApiConstant.markAllAsRead)
   Future<MarkAsReadResponse> markAllAsRead();
 
   // ── Followers ─────────────────────────────────────────────────────────────

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/features/auth/data/models/change_password_request.dart';
 import 'package:wrattel/features/auth/data/repos/auth_repo.dart';
@@ -6,6 +8,7 @@ import '../../../../core/cache/shared_pref.dart';
 import '../../../../core/cache/shared_pref_keys.dart';
 import '../../../../core/networking/api_error_model.dart';
 import '../../../../core/networking/api_result.dart';
+import '../../../../core/services/fcm_service.dart';
 import '../data/models/complete_register_request.dart';
 import '../data/models/login_request.dart';
 import '../data/models/reset_password_request.dart';
@@ -216,6 +219,7 @@ class AuthCubit extends Cubit<AuthState> {
           gender: result.data.data.profile.gender,
           userId: result.data.data.user.id,
         );
+        unawaited(FcmService.instance.registerDeviceToken(force: true));
         clearFlowData();
         emit(CompleteRegisterSuccess(result.data));
       case Failure():
@@ -240,6 +244,7 @@ class AuthCubit extends Cubit<AuthState> {
           gender: result.data.data.profile.gender,
           userId: result.data.data.user.id,
         );
+        unawaited(FcmService.instance.registerDeviceToken(force: true));
         clearFlowData();
         emit(LoginSuccess(result.data));
       case Failure():

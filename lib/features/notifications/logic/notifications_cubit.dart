@@ -38,7 +38,8 @@ class NotificationsCubit extends Cubit<NotificationsState> {
           allNotifications.addAll(newNotifications);
         }
 
-        final hasMore = response.data?.notifications?.nextPageUrl != null;
+        final hasMore = response.data?.notifications?.hasMore ??
+            (response.data?.notifications?.nextPageUrl != null);
         emit(NotificationsSuccess(
           List.from(allNotifications),
           hasMore: hasMore,
@@ -67,7 +68,8 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         final newNotifications = response.data?.notifications?.data ?? [];
         allNotifications.addAll(newNotifications);
         
-        final hasMore = response.data?.notifications?.nextPageUrl != null;
+        final hasMore = response.data?.notifications?.hasMore ??
+            (response.data?.notifications?.nextPageUrl != null);
         emit(NotificationsSuccess(
           List.from(allNotifications),
           hasMore: hasMore,
@@ -87,28 +89,43 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   Future<void> markAsRead(String notificationId) async {
     final result = await _notificationsRepo.markAsRead(notificationId);
     if (result is Success) {
-      // Update local state without full refresh
       final index = allNotifications.indexWhere((n) => n.id == notificationId);
+      bool decremented = false;
       if (index != -1) {
-        final updated = NotificationModel(
-          id: allNotifications[index].id,
-          title: allNotifications[index].title,
-          message: allNotifications[index].message,
-          type: allNotifications[index].type,
-          payload: allNotifications[index].payload,
+        final current = allNotifications[index];
+        final wasUnread = !(current.isRead ?? false);
+        allNotifications[index] = NotificationModel(
+          id: current.id,
+          title: current.title,
+          message: current.message,
+          type: current.type,
+          channelId: current.channelId,
+          targetId: current.targetId,
+          actionUrl: current.actionUrl,
+          imageUrl: current.imageUrl,
+          payload: current.payload,
           isRead: true,
-          createdAt: allNotifications[index].createdAt,
-          date: allNotifications[index].date,
-          time: allNotifications[index].time,
+          createdAt: current.createdAt,
+          date: current.date,
+          time: current.time,
         );
-        allNotifications[index] = updated;
-        unreadCount = (result as Success<MarkAsReadResponse>).data.data?.unreadCount ?? (unreadCount - 1).clamp(0, 999);
-        emit(NotificationsSuccess(
-          List.from(allNotifications),
-          hasMore: state is NotificationsSuccess ? (state as NotificationsSuccess).hasMore : false,
-          unreadCount: unreadCount,
-        ));
+        decremented = wasUnread;
+      } else {
+        decremented = unreadCount > 0;
       }
+
+      final serverUnread =
+          (result as Success<MarkAsReadResponse>).data.data?.unreadCount;
+      unreadCount = serverUnread ??
+          (decremented ? (unreadCount - 1).clamp(0, 9999) : unreadCount);
+
+      emit(NotificationsSuccess(
+        List.from(allNotifications),
+        hasMore: state is NotificationsSuccess
+            ? (state as NotificationsSuccess).hasMore
+            : false,
+        unreadCount: unreadCount,
+      ));
     }
   }
 
@@ -123,6 +140,10 @@ class NotificationsCubit extends Cubit<NotificationsState> {
           title: n.title,
           message: n.message,
           type: n.type,
+          channelId: n.channelId,
+          targetId: n.targetId,
+          actionUrl: n.actionUrl,
+          imageUrl: n.imageUrl,
           payload: n.payload,
           isRead: true,
           createdAt: n.createdAt,
@@ -130,11 +151,14 @@ class NotificationsCubit extends Cubit<NotificationsState> {
           time: n.time,
         );
       }
-      unreadCount = 0;
+      unreadCount =
+          (result as Success<MarkAsReadResponse>).data.data?.unreadCount ?? 0;
       emit(NotificationsSuccess(
         List.from(allNotifications),
-        hasMore: state is NotificationsSuccess ? (state as NotificationsSuccess).hasMore : false,
-        unreadCount: 0,
+        hasMore: state is NotificationsSuccess
+            ? (state as NotificationsSuccess).hasMore
+            : false,
+        unreadCount: unreadCount,
       ));
     }
   }
@@ -240,10 +264,16 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     }
   }
 
-  // Method to handle real-time notification from Pusher
+  // Method to handle real-time notification from Pusher / FCM
   void addNewNotification(NotificationModel notification) {
     final bool isEnabled = SharedPrefHelper.getData(key: SharedPrefKeys.notificationsEnabled) ?? true;
     if (!isEnabled) return;
+
+    if (notification.id != null &&
+        notification.id!.isNotEmpty &&
+        allNotifications.any((n) => n.id == notification.id)) {
+      return;
+    }
 
     allNotifications.insert(0, notification);
     unreadCount++;

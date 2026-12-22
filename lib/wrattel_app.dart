@@ -5,14 +5,44 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wrattel/core/cache/shared_pref.dart';
 import 'package:wrattel/core/cache/shared_pref_keys.dart';
 import 'package:wrattel/core/di/dependency_injection.dart';
+import 'package:wrattel/core/services/app_version_service.dart';
 import 'package:wrattel/core/widgets/connectivity_wrapper.dart';
 import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
 import 'core/routing/on_generate_routes.dart';
 import 'core/routing/routes_name.dart';
 import 'core/theme/app_theme.dart';
 
-class WrattelApp extends StatelessWidget {
+class WrattelApp extends StatefulWidget {
   const WrattelApp({super.key});
+
+  @override
+  State<WrattelApp> createState() => _WrattelAppState();
+}
+
+class _WrattelAppState extends State<WrattelApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AppVersionService.instance.consumePendingForceUpdate();
+      AppVersionService.instance.checkForUpdate(forceCheck: true);
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      AppVersionService.instance.consumePendingForceUpdate();
+      AppVersionService.instance.checkForUpdate();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

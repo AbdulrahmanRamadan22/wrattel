@@ -81,15 +81,19 @@ class SharedPrefHelper {
   }
 
   static Future<void> logout() async {
-    // Preserve onboarding status
+    // Preserve onboarding status and stable device identifier
     final bool onBoardingIsDone = getData(key: SharedPrefKeys.onBoardingIsDone) ?? false;
+    final String? deviceId = getData(key: SharedPrefKeys.deviceId)?.toString();
     
     // Clear all other data
     await sharedPreferences.clear();
     await flutterSecureStorage.deleteAll();
     
-    // Restore onboarding status
+    // Restore onboarding status and device identifier
     await saveData(key: SharedPrefKeys.onBoardingIsDone, value: onBoardingIsDone);
+    if (deviceId != null && deviceId.isNotEmpty) {
+      await saveData(key: SharedPrefKeys.deviceId, value: deviceId);
+    }
     
     debugPrint('SharedPrefHelper : Logout completed, onboarding status preserved: $onBoardingIsDone');
   }

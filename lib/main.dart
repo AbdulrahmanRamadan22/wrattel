@@ -9,6 +9,8 @@ import 'package:wrattel/core/di/dependency_injection.dart';
 import 'package:wrattel/core/helpers/bloc_observer.dart';
 import 'package:wrattel/core/helpers/local_notification_service.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
+import 'package:wrattel/core/services/app_version_service.dart';
+import 'package:wrattel/core/services/fcm_service.dart';
 import 'package:wrattel/wrattel_app.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'core/localization/localization_manager.dart';
@@ -20,6 +22,7 @@ void main() async {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
 
+  await AppVersionService.instance.init();
   await setupGetIt();
   await EasyLocalization.ensureInitialized();
   // To fix texts being hidden bug in flutter_screenutil in release mode.
@@ -54,8 +57,11 @@ void main() async {
   await SharedPrefHelper.init();
   await handleInitialRoute();
 
-  // Initialize local notification service (system status-bar banners)
+  // Initialize local notification service (system status-bar banners & channels)
   await LocalNotificationService.init(RoutesName.navigatorKey);
+
+  // Initialize Firebase Cloud Messaging
+  await FcmService.instance.init();
 
   // Initialize bloc
   Bloc.observer = MyBlocObserver();
@@ -73,13 +79,13 @@ void main() async {
 }
 
 Future<String> _resolveInitialRoute() async {
-  final String? token = await SharedPrefHelper.getSecuredString(
+  final String token = await SharedPrefHelper.getSecuredString(
     key: SharedPrefKeys.token,
   );
   final bool onBoardingIsDone =
       SharedPrefHelper.getData(key: SharedPrefKeys.onBoardingIsDone) ?? false;
   if (!onBoardingIsDone) return RoutesName.onBoardingScreen;
-  if (token?.isNotEmpty == true) return RoutesName.layoutScreen;
+  if (token.isNotEmpty) return RoutesName.layoutScreen;
   return RoutesName.loginScreen;
 }
 

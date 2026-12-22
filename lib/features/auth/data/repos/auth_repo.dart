@@ -11,6 +11,7 @@ import '../../../../core/networking/api_result.dart';
 import '../../../../core/networking/api_services.dart';
 import '../../../../core/cache/shared_pref.dart';
 import '../../../../core/cache/shared_pref_keys.dart';
+import '../../../../core/services/fcm_service.dart';
 import '../models/complete_register_request.dart';
 import '../models/complete_register_response.dart';
 import '../models/countries_response.dart';
@@ -318,6 +319,7 @@ class AuthRepo {
 
   Future<ApiResult<void>> logout() async {
     try {
+      await FcmService.instance.unregisterDeviceToken();
       await _apiServices.logout();
       await SharedPrefHelper.logout();
       return const Success(null);
@@ -337,6 +339,7 @@ class AuthRepo {
 
   Future<ApiResult<void>> deleteAccount() async {
     try {
+      await FcmService.instance.unregisterDeviceToken();
       await _apiServices.deleteAccount();
       await SharedPrefHelper.logout();
       return const Success(null);

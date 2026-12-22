@@ -23,6 +23,43 @@ class _ApiServices implements ApiServices {
   final ParseErrorLogger? errorLogger;
 
   @override
+  Future<AppVersionResponse> checkAppVersion(
+    String appType,
+    String platform,
+    int currentBuild,
+    String currentVersion,
+  ) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'app_type': appType,
+      r'platform': platform,
+      r'current_build': currentBuild,
+      r'current_version': currentVersion,
+    };
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<AppVersionResponse>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            'v1/app-version',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late AppVersionResponse _value;
+    try {
+      _value = AppVersionResponse.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<PackagesResponse> getPackages(int page, int perPage) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -1342,16 +1379,64 @@ class _ApiServices implements ApiServices {
   }
 
   @override
-  Future<NotificationsResponse> getNotifications(int page) async {
+  Future<void> registerDevice(RegisterDeviceRequest request) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{r'page': page};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(request.toJson());
+    final _options = _setStreamType<void>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            'v1/devices/register',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    await _dio.fetch<void>(_options);
+  }
+
+  @override
+  Future<void> unregisterDevice(UnregisterDeviceRequest request) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(request.toJson());
+    final _options = _setStreamType<void>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            'v1/devices/unregister',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    await _dio.fetch<void>(_options);
+  }
+
+  @override
+  Future<NotificationsResponse> getNotifications(
+    int page,
+    int perPage,
+    int unreadOnly,
+  ) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'page': page,
+      r'per_page': perPage,
+      r'unread_only': unreadOnly,
+    };
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<NotificationsResponse>(
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            'notifications',
+            'v1/notifications',
             queryParameters: queryParameters,
             data: _data,
           )
@@ -1369,17 +1454,16 @@ class _ApiServices implements ApiServices {
   }
 
   @override
-  Future<MarkAsReadResponse> markAsRead(Map<String, dynamic> body) async {
+  Future<MarkAsReadResponse> markAsRead(String id) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
-    final _data = <String, dynamic>{};
-    _data.addAll(body);
+    const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<MarkAsReadResponse>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            'notifications/mark-as-read',
+            'v1/notifications/${id}/read',
             queryParameters: queryParameters,
             data: _data,
           )
@@ -1406,7 +1490,7 @@ class _ApiServices implements ApiServices {
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            'notifications/mark-all-as-read',
+            'v1/notifications/read-all',
             queryParameters: queryParameters,
             data: _data,
           )

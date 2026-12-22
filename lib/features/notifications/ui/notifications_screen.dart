@@ -1,8 +1,10 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/services/notification_navigation_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../logic/notifications_cubit.dart';
 import '../logic/notifications_state.dart';
@@ -362,42 +364,88 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ),
             ],
           ),
-          InkWell(
-            onTap: () => _showDeleteAllConfirmation(context),
-            borderRadius: BorderRadius.circular(8.r),
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: 10.w,
-                vertical: 5.h,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.errorColor.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8.r),
-                border: Border.all(
-                  color: AppColors.errorColor.withValues(alpha: 0.15),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.delete_sweep_rounded,
-                    size: 14.sp,
-                    color: AppColors.errorColor,
-                  ),
-                  SizedBox(width: 4.w),
-                  Text(
-                    'حذف الكل',
-                    style: TextStyle(
-                      fontSize: 10.5.sp,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.errorColor,
-                      fontFamily: 'Cairo',
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (unreadCount > 0) ...[
+                InkWell(
+                  onTap: () =>
+                      context.read<NotificationsCubit>().markAllAsRead(),
+                  borderRadius: BorderRadius.circular(8.r),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 10.w,
+                      vertical: 5.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryColor.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8.r),
+                      border: Border.all(
+                        color: AppColors.primaryColor.withValues(alpha: 0.18),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.done_all_rounded,
+                          size: 14.sp,
+                          color: AppColors.primaryColor,
+                        ),
+                        SizedBox(width: 4.w),
+                        Text(
+                          'قراءة الكل',
+                          style: TextStyle(
+                            fontSize: 10.5.sp,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primaryColor,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
+                SizedBox(width: 8.w),
+              ],
+              InkWell(
+                onTap: () => _showDeleteAllConfirmation(context),
+                borderRadius: BorderRadius.circular(8.r),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 5.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.errorColor.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8.r),
+                    border: Border.all(
+                      color: AppColors.errorColor.withValues(alpha: 0.15),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.delete_sweep_rounded,
+                        size: 14.sp,
+                        color: AppColors.errorColor,
+                      ),
+                      SizedBox(width: 4.w),
+                      Text(
+                        'حذف الكل',
+                        style: TextStyle(
+                          fontSize: 10.5.sp,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.errorColor,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),
@@ -461,6 +509,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               onTap: () {
                 if (!isRead && notification.id != null) {
                   context.read<NotificationsCubit>().markAsRead(notification.id!);
+                }
+                final type = notification.type?.toLowerCase().trim() ?? '';
+                final hasActionUrl =
+                    (notification.actionUrl ?? '').trim().isNotEmpty;
+                const navigableTypes = {
+                  'gift_received',
+                  'wallet_recharged',
+                  'low_balance',
+                  'booking_confirmed',
+                  'booking_cancelled',
+                  'booking_reminder',
+                  'maqraa_reminder',
+                  'maqraa_started',
+                };
+                if (navigableTypes.contains(type) || hasActionUrl) {
+                  NotificationNavigationService.handleNotificationData(
+                    notification.toDeepLinkData(),
+                  );
                 }
               },
               child: Padding(
@@ -630,6 +696,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   isRead ? FontWeight.w500 : FontWeight.w600,
                             ),
                           ),
+                          if (notification.imageUrl != null &&
+                              notification.imageUrl!.trim().isNotEmpty &&
+                              !isSkeleton) ...[
+                            SizedBox(height: 10.h),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12.r),
+                              child: CachedNetworkImage(
+                                imageUrl: notification.imageUrl!.trim(),
+                                width: double.infinity,
+                                height: 140.h,
+                                fit: BoxFit.cover,
+                                errorWidget: (_, __, ___) =>
+                                    const SizedBox.shrink(),
+                              ),
+                            ),
+                          ],
                           SizedBox(height: 10.h),
                           // Footer: Time tags only (Clean dedicated metadata)
                           FittedBox(
@@ -1302,13 +1384,25 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   IconData _getNotificationIcon(String? type) {
     switch (type) {
       case 'teacher_cancelled_slot':
+      case 'booking_cancelled':
         return Icons.event_busy_rounded;
-      case 'teacher_started_session':
-        return Icons.videocam_rounded;
+      case 'booking_confirmed':
+        return Icons.event_available_rounded;
+      case 'booking_reminder':
       case 'session_reminder':
-        return Icons.auto_awesome_rounded;
+        return Icons.alarm_rounded;
+      case 'teacher_started_session':
+      case 'maqraa_started':
+        return Icons.videocam_rounded;
+      case 'maqraa_reminder':
+        return Icons.menu_book_rounded;
+      case 'gift_received':
+        return Icons.card_giftcard_rounded;
+      case 'wallet_recharged':
       case 'payment_success':
-        return Icons.verified_user_rounded;
+        return Icons.account_balance_wallet_rounded;
+      case 'low_balance':
+        return Icons.warning_amber_rounded;
       case 'admin_broadcast':
         return Icons.campaign_rounded;
       default:
@@ -1319,11 +1413,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Color _getNotificationColor(String? type) {
     switch (type) {
       case 'teacher_cancelled_slot':
+      case 'booking_cancelled':
         return const Color(0xFFF43F5E); // Modern Rose
-      case 'teacher_started_session':
+      case 'booking_confirmed':
         return AppColors.primaryColor;
+      case 'booking_reminder':
       case 'session_reminder':
+      case 'maqraa_reminder':
+      case 'low_balance':
         return const Color(0xFFF59E0B); // Amber
+      case 'teacher_started_session':
+      case 'maqraa_started':
+        return AppColors.primaryColor;
+      case 'gift_received':
+      case 'wallet_recharged':
       case 'payment_success':
         return const Color(0xFF10B981); // Emerald
       case 'admin_broadcast':

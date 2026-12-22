@@ -3,6 +3,7 @@ import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../../core/cache/shared_pref.dart';
 import '../../core/cache/shared_pref_keys.dart';
 import '../routing/routes_name.dart';
+import '../services/app_version_service.dart';
 
 class DioFactory {
   /// private constructor as I don't want to allow creating an instance of this class
@@ -23,6 +24,7 @@ class DioFactory {
           'Content-Type': 'application/json', // ✅ وده
         };
       // addDioHeaders();
+      addAppVersionInterceptor();
       addDioInterceptor();
       addTokenInterceptor();
       addAuthInterceptor();
@@ -64,14 +66,46 @@ class DioFactory {
     dio?.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          final token = await SharedPrefHelper.getSecuredString(
-            key: SharedPrefKeys.token,
-          );
+          final isVersionCheck = options.path.toLowerCase().contains('app-version');
+          if (!isVersionCheck) {
+            final token = await SharedPrefHelper.getSecuredString(
+              key: SharedPrefKeys.token,
+            );
 
-          if (token.isNotEmpty) {
-            options.headers['Authorization'] = 'Bearer $token';
+            if (token.isNotEmpty) {
+              options.headers['Authorization'] = 'Bearer $token';
+            }
           }
           return handler.next(options);
+        },
+      ),
+    );
+  }
+
+  /// Sends `X-App-Type`, `X-Platform`, and `X-App-Build` on every request
+  /// and intercepts `HTTP 426 Upgrade Required` responses.
+  static void addAppVersionInterceptor() {
+    dio?.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          await AppVersionService.instance.init();
+          options.headers['X-App-Type'] = AppVersionService.instance.appType;
+          options.headers['X-Platform'] = AppVersionService.instance.platform;
+          final build = AppVersionService.instance.currentBuildString;
+          if (build.isNotEmpty) {
+            options.headers['X-App-Build'] = build;
+          }
+          return handler.next(options);
+        },
+        onError: (DioException e, handler) {
+          final isVersionCheck =
+              e.requestOptions.path.toLowerCase().contains('app-version');
+          if (!isVersionCheck && e.response?.statusCode == 426) {
+            AppVersionService.instance.handleUpgradeRequired(
+              e.response?.data,
+            );
+          }
+          return handler.next(e);
         },
       ),
     );

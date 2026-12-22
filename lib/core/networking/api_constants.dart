@@ -6,6 +6,7 @@ class ApiConstant {
   // ── Base ───────────────────────────────────────────────────────────────────
   static const String apiBaseUrl = EnvConfig.apiBaseUrl;
   static const String storageBaseUrl = 'https://wartil.com/storage/';
+  static const String appVersion = 'v1/app-version';
 
   // ── Auth ───────────────────────────────────────────────────────────────────
   static const String sendOtp = 'student/register/send-otp';
@@ -58,8 +59,11 @@ class ApiConstant {
   static const String cancelBooking = 'student/cancel-booking';
   static const String contactSettings = 'student/contact-settings';
   static const String calls = 'student/calls';
-  static const String notifications = 'notifications';
-  static const String markAsRead = 'notifications/mark-as-read';
+  static const String registerDevice = 'v1/devices/register';
+  static const String unregisterDevice = 'v1/devices/unregister';
+  static const String notifications = 'v1/notifications';
+  static const String markAsRead = 'v1/notifications/{id}/read';
+  static const String markAllAsRead = 'v1/notifications/read-all';
 
   // ── Followers ──────────────────────────────────────────────────────────────
   static const String addFollower = 'student/dependents';

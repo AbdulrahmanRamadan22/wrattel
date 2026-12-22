@@ -19,4 +19,6 @@ class SharedPrefKeys {
   static const String registrationEmail = 'registration_email';
   static const String otpResendAvailableAt = 'otp_resend_available_at';
   static const String otpCooldownEmail = 'otp_cooldown_email';
+  static const String deviceId = 'device_id';
+  static const String fcmToken = 'fcm_token';
 }
