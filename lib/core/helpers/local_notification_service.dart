@@ -93,7 +93,12 @@ class LocalNotificationService {
         return channelFinance;
       case 'incoming_call':
       case 'call_ended':
+      case 'missed_call':
         return channelCalls;
+      case 'admin_broadcast':
+      case 'new_ad':
+      case 'new_rating':
+      case 'new_report':
       default:
         return channelGeneral;
     }

@@ -6,9 +6,11 @@ import 'package:wrattel/core/cache/shared_pref.dart';
 import 'package:wrattel/core/cache/shared_pref_keys.dart';
 import 'package:wrattel/core/di/dependency_injection.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
+import 'package:wrattel/features/home/logic/home_cubit.dart';
 import 'package:wrattel/features/layout/ui/layout_screen.dart';
 import 'package:wrattel/features/notifications/logic/notifications_cubit.dart';
 import 'package:wrattel/features/quran_recitation/logic/quran_recitation_cubit.dart';
+import 'package:wrattel/features/reports/ui/call_report_screen.dart';
 
 /// Handles routing when a user taps a push, local, or in-app notification.
 class NotificationNavigationService {
@@ -119,6 +121,19 @@ class NotificationNavigationService {
           _pushNamed(RoutesName.notificationsScreen);
           return;
 
+        case 'new_ad':
+          getIt<HomeCubit>().refreshAds();
+          if (actionUrl.isNotEmpty) {
+            final handled = await _handleActionUrl(actionUrl);
+            if (handled) return;
+          }
+          _switchToLayoutTab(0);
+          return;
+
+        case 'new_report':
+          _navigateToReport(data, actionUrl: actionUrl, targetId: targetId);
+          return;
+
         case 'gift_received':
         case 'wallet_recharged':
           _pushNamed(RoutesName.balanceScreen);
@@ -175,6 +190,59 @@ class NotificationNavigationService {
     LayoutScreen.selectTab(index);
   }
 
+  static void _navigateToReport(
+    Map<String, dynamic> data, {
+    required String actionUrl,
+    required String targetId,
+  }) {
+    final bookingId = int.tryParse(data['booking_id']?.toString().trim() ?? '');
+    final callId = int.tryParse(data['call_id']?.toString().trim() ?? '');
+    final reportableId = int.tryParse(
+      (data['reportable_id'] ?? data['report_id'] ?? targetId).toString().trim(),
+    );
+
+    final typeHint = [
+      data['reportable_type']?.toString(),
+      data['report_type']?.toString(),
+      data['source_type']?.toString(),
+      actionUrl,
+    ].whereType<String>().join(' ').toLowerCase();
+
+    ReportType? explicitType;
+    if (typeHint.contains('call') || (callId != null && bookingId == null)) {
+      explicitType = ReportType.call;
+    } else if (typeHint.contains('booking') ||
+        typeHint.contains('slot') ||
+        (bookingId != null && callId == null)) {
+      explicitType = ReportType.booking;
+    }
+
+    int? resolvedId = callId ?? bookingId ?? reportableId;
+    if ((resolvedId == null || resolvedId <= 0) && actionUrl.isNotEmpty) {
+      final uri = Uri.tryParse(actionUrl);
+      if (uri != null && uri.pathSegments.isNotEmpty) {
+        resolvedId = int.tryParse(uri.pathSegments.last);
+      }
+    }
+
+    if (resolvedId != null && resolvedId > 0) {
+      _pushNamed(
+        RoutesName.callReportScreen,
+        arguments: {
+          'id': resolvedId,
+          'type': explicitType ?? ReportType.booking,
+          'autoFallback': explicitType == null,
+          'teacherName': data['teacher_name']?.toString(),
+          'teacherPhoto': data['teacher_photo']?.toString(),
+          'sessionDate': data['session_date']?.toString(),
+        },
+      );
+      return;
+    }
+
+    _pushNamed(RoutesName.mySessionsScreen);
+  }
+
   static Future<bool> _handleActionUrl(String url) async {
     final trimmed = url.trim();
     if (trimmed.isEmpty) return false;
@@ -191,6 +259,34 @@ class NotificationNavigationService {
 
     if (uri.scheme == 'wartil') {
       final target = '${uri.host}${uri.path}'.toLowerCase();
+      if (target == 'home' || target.startsWith('home/') || target.contains('ads')) {
+        _switchToLayoutTab(0);
+        return true;
+      }
+      if (target.contains('report')) {
+        final maybeId = uri.pathSegments.isNotEmpty
+            ? int.tryParse(uri.pathSegments.last)
+            : null;
+        if (maybeId != null && maybeId > 0) {
+          final isCall = target.contains('call');
+          final isBooking = target.contains('booking') || target.contains('slot');
+          _pushNamed(
+            RoutesName.callReportScreen,
+            arguments: {
+              'id': maybeId,
+              'type': isCall ? ReportType.call : ReportType.booking,
+              'autoFallback': !isCall && !isBooking,
+            },
+          );
+        } else {
+          _pushNamed(RoutesName.mySessionsScreen);
+        }
+        return true;
+      }
+      if (target.contains('call') || target.contains('my-sessions')) {
+        _pushNamed(RoutesName.mySessionsScreen);
+        return true;
+      }
       if (target.contains('packages')) {
         _pushNamed(RoutesName.packagesScreen);
         return true;

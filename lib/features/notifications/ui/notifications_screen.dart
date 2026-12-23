@@ -522,6 +522,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   'booking_reminder',
                   'maqraa_reminder',
                   'maqraa_started',
+                  'new_ad',
+                  'new_report',
                 };
                 if (navigableTypes.contains(type) || hasActionUrl) {
                   NotificationNavigationService.handleNotificationData(
@@ -1404,7 +1406,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case 'low_balance':
         return Icons.warning_amber_rounded;
       case 'admin_broadcast':
+      case 'new_ad':
         return Icons.campaign_rounded;
+      case 'new_report':
+        return Icons.assignment_turned_in_rounded;
       default:
         return Icons.notifications_active_rounded;
     }
@@ -1429,7 +1434,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case 'wallet_recharged':
       case 'payment_success':
         return const Color(0xFF10B981); // Emerald
+      case 'new_report':
+        return const Color(0xFF0D9488); // Teal
       case 'admin_broadcast':
+      case 'new_ad':
         return const Color(0xFF6366F1); // Indigo
       default:
         return AppColors.primaryColor;

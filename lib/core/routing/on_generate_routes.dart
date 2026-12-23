@@ -311,12 +311,14 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       final args = settings.arguments as Map<String, dynamic>;
       final id = (args['id'] ?? args['callId'] ?? args['bookingId']) as int;
       final type = args['type'] as ReportType? ?? ReportType.booking;
+      final autoFallback = args['autoFallback'] as bool? ?? false;
       return MaterialPageRoute(
         builder: (_) => BlocProvider(
           create: (_) => getIt<ReportCubit>(),
           child: CallReportScreen(
             id: id,
             type: type,
+            autoFallback: autoFallback,
             teacherName: args['teacherName'] as String?,
             teacherPhoto: args['teacherPhoto'] as String?,
             sessionDate: args['sessionDate'] as String?,

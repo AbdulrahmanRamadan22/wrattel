@@ -12,6 +12,7 @@ enum ReportType { call, booking }
 class CallReportScreen extends StatefulWidget {
   final int id;
   final ReportType type;
+  final bool autoFallback;
   final String? teacherName;
   final String? teacherPhoto;
   final String? sessionDate;
@@ -20,6 +21,7 @@ class CallReportScreen extends StatefulWidget {
     super.key,
     required this.id,
     this.type = ReportType.booking,
+    this.autoFallback = false,
     this.teacherName,
     this.teacherPhoto,
     this.sessionDate,
@@ -37,11 +39,27 @@ class _CallReportScreenState extends State<CallReportScreen> {
   }
 
   void _fetchReport() {
-    if (widget.type == ReportType.call) {
+    if (widget.autoFallback) {
+      context.read<ReportCubit>().getReportWithFallback(
+            widget.id,
+            preferredType: widget.type,
+          );
+    } else if (widget.type == ReportType.call) {
       context.read<ReportCubit>().getCallReport(widget.id);
     } else {
       context.read<ReportCubit>().getBookingReport(widget.id);
     }
+  }
+
+  ReportType _effectiveType([ReportState? state]) {
+    if (state is ReportSuccess) {
+      final rt = state.report.reportableType?.toLowerCase() ?? '';
+      if (rt.contains('call')) return ReportType.call;
+      if (rt.contains('booking') || rt.contains('slot')) {
+        return ReportType.booking;
+      }
+    }
+    return widget.type;
   }
 
   @override
@@ -129,7 +147,7 @@ class _CallReportScreenState extends State<CallReportScreen> {
         (state is ReportSuccess ? state.report.createdAt ?? state.report.sessionDate : null) ??
             widget.sessionDate;
 
-    final title = widget.type == ReportType.call
+    final title = _effectiveType(state) == ReportType.call
         ? 'تقرير المكالمة'
         : 'تقرير الحجز';
 
@@ -616,10 +634,12 @@ class _CallReportScreenState extends State<CallReportScreen> {
                   color: const Color(0xFFE2E8F0),
                 ),
                 _MetaItem(
-                  icon: widget.type == ReportType.call
+                  icon: (report.reportableType?.toLowerCase().contains('call') ??
+                          widget.type == ReportType.call)
                       ? Icons.video_call_rounded
                       : Icons.calendar_month_rounded,
-                  label: widget.type == ReportType.call
+                  label: (report.reportableType?.toLowerCase().contains('call') ??
+                          widget.type == ReportType.call)
                       ? 'رقم المكالمة'
                       : 'رقم الحجز',
                   value: '#${report.reportableId ?? widget.id}',

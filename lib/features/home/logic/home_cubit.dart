@@ -289,6 +289,16 @@ class HomeCubit extends Cubit<HomeState> {
     }
   }
 
+  /// Refreshes home banner ads (e.g., when a `new_ad` push notification arrives).
+  Future<void> refreshAds() async {
+    final result = await _homeRepo.getAds(1, 5);
+    if (isClosed) return;
+    if (result is Success<AdsResponse>) {
+      ads = result.data.data?.data ?? [];
+      if (!isClosed) emit(GetAdsSuccess(ads));
+    }
+  }
+
   void _processNextSession(List<BookingModel> upcoming) {
     if (upcoming.isEmpty) {
       nextSession = null;
