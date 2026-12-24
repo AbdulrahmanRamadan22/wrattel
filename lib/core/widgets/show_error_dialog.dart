@@ -2,10 +2,12 @@ import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
+import 'package:wrattel/core/services/app_version_service.dart';
 import 'package:wrattel/core/theme/app_colors.dart';
 import '../networking/api_error_model.dart';
 
 void setupErrorState(BuildContext context, ApiErrorModel apiErrorModel) {
+  if (AppVersionService.instance.isForceUpdateActive) return;
   log("apiErrorModel.errors.toString(): ${apiErrorModel.errors.toString()}");
   showDialog(
     context: context,

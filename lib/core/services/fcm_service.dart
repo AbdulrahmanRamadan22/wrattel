@@ -37,10 +37,14 @@ class FcmService {
 
   static final FcmService instance = FcmService._();
 
+  static const List<int> _retryDelaysSeconds = [5, 15, 30];
+
   bool _isInitialized = false;
   Future<void>? _registerInFlight;
   String? _lastRegisteredFcmToken;
   String? _lastRegisteredAuthToken;
+  Timer? _retryTimer;
+  int _retryAttempt = 0;
 
   StreamSubscription<String>? _tokenRefreshSub;
   StreamSubscription<RemoteMessage>? _onMessageSub;
@@ -104,9 +108,19 @@ class FcmService {
     String? tokenOverride,
     bool force = false,
   }) async {
-    if (_registerInFlight != null) {
-      return _registerInFlight!;
+    while (_registerInFlight != null) {
+      try {
+        await _registerInFlight;
+      } catch (_) {}
+      if (!force && tokenOverride == null) {
+        return;
+      }
     }
+
+    if (force || tokenOverride != null) {
+      _cancelRetry();
+    }
+
     _registerInFlight = _doRegisterDeviceToken(
       tokenOverride: tokenOverride,
       force: force,
@@ -127,18 +141,21 @@ class FcmService {
         key: SharedPrefKeys.token,
       );
       if (authToken.isEmpty) {
+        _cancelRetry();
         return;
       }
 
       final fcmToken = tokenOverride ?? await _getSafeFcmToken();
       if (fcmToken == null || fcmToken.isEmpty) {
         debugPrint('⚠️ FcmService: FCM token unavailable yet');
+        _scheduleRetry(tokenOverride: tokenOverride, force: force);
         return;
       }
 
       if (!force &&
           _lastRegisteredFcmToken == fcmToken &&
           _lastRegisteredAuthToken == authToken) {
+        _cancelRetry();
         return;
       }
 
@@ -157,6 +174,7 @@ class FcmService {
         ),
       );
 
+      _cancelRetry();
       _lastRegisteredFcmToken = fcmToken;
       _lastRegisteredAuthToken = authToken;
       await SharedPrefHelper.saveData(
@@ -166,11 +184,31 @@ class FcmService {
       debugPrint('✅ FcmService: device token registered (${deviceInfo.deviceName})');
     } catch (e) {
       debugPrint('⚠️ FcmService.registerDeviceToken error: $e');
+      _scheduleRetry(tokenOverride: tokenOverride, force: force);
     }
+  }
+
+  void _cancelRetry() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _retryAttempt = 0;
+  }
+
+  void _scheduleRetry({String? tokenOverride, bool force = false}) {
+    if (_retryAttempt >= _retryDelaysSeconds.length) return;
+    final delay = Duration(seconds: _retryDelaysSeconds[_retryAttempt]);
+    _retryAttempt++;
+    _retryTimer?.cancel();
+    _retryTimer = Timer(delay, () {
+      unawaited(
+        registerDeviceToken(tokenOverride: tokenOverride, force: force),
+      );
+    });
   }
 
   /// Unregisters the current FCM token from the backend before logging out.
   Future<void> unregisterDeviceToken() async {
+    _cancelRetry();
     try {
       final authToken = await SharedPrefHelper.getSecuredString(
         key: SharedPrefKeys.token,
@@ -202,10 +240,18 @@ class FcmService {
   Future<String?> _getSafeFcmToken() async {
     try {
       if (Platform.isIOS) {
-        // On iOS simulator or before APNs settles, getAPNSToken may be null
-        final apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+        // On iOS, APNs token may take a short moment right after app startup.
+        var apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+        if (apnsToken == null) {
+          for (var i = 0; i < 3; i++) {
+            await Future<void>.delayed(const Duration(seconds: 1));
+            apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+            if (apnsToken != null) break;
+          }
+        }
         if (apnsToken == null) {
           debugPrint('ℹ️ FcmService: APNs token not ready yet');
+          return null;
         }
       }
       // ignore: deprecated_member_use
@@ -338,6 +384,7 @@ class FcmService {
   }
 
   Future<void> dispose() async {
+    _cancelRetry();
     await _tokenRefreshSub?.cancel();
     await _onMessageSub?.cancel();
     await _onOpenedAppSub?.cancel();

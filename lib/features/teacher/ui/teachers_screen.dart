@@ -18,36 +18,101 @@ class TeacherListView extends StatelessWidget {
   final List<TeacherModelPublic> teachers;
   final String? emptyTitle;
   final String? emptySubtitle;
+  final bool hasMore;
+  final bool isLoadingMore;
+  final VoidCallback? onLoadMore;
+  final Future<void> Function()? onRefresh;
 
   const TeacherListView({
     super.key,
     required this.teachers,
     this.emptyTitle,
     this.emptySubtitle,
+    this.hasMore = false,
+    this.isLoadingMore = false,
+    this.onLoadMore,
+    this.onRefresh,
   });
 
   @override
   Widget build(BuildContext context) {
     if (teachers.isEmpty) {
-      return TeacherEmptyState(title: emptyTitle, subtitle: emptySubtitle);
+      return TeacherEmptyState(
+        title: emptyTitle,
+        subtitle: emptySubtitle,
+        hasMore: hasMore,
+        isLoadingMore: isLoadingMore,
+        onLoadMore: onLoadMore,
+        onRefresh: onRefresh,
+      );
     }
+    final int extraItemCount = (isLoadingMore || hasMore) ? 1 : 0;
+
     return RefreshIndicator(
-      onRefresh: () =>
-          context.read<TeacherCubit>().getTeachers(isRefresh: true),
+      onRefresh: onRefresh ??
+          () => context
+              .read<TeacherCubit>()
+              .getTeachers(isRefresh: true, showLoading: true),
       color: AppColors.primaryColor,
-      child: ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.only(top: 4.h, bottom: 100.h),
-        itemCount: teachers.length,
-        itemBuilder: (_, index) {
-          final t = teachers[index];
-          final cubit = context.read<TeacherCubit>();
-          return TeacherCard(
-            teacher: t,
-            isFavorite: cubit.isFavorite(t.id ?? 0),
-            onFavoriteToggle: () => cubit.toggleFavorite(t.id ?? 0),
-          );
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (hasMore &&
+              !isLoadingMore &&
+              onLoadMore != null &&
+              notification.metrics.pixels >=
+                  notification.metrics.maxScrollExtent - 200) {
+            onLoadMore!();
+          }
+          return false;
         },
+        child: ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.only(top: 4.h, bottom: 100.h),
+          itemCount: teachers.length + extraItemCount,
+          itemBuilder: (_, index) {
+            if (index >= teachers.length) {
+              return Padding(
+                padding: EdgeInsets.symmetric(vertical: 16.h),
+                child: Center(
+                  child: isLoadingMore
+                      ? const CircularProgressIndicator(
+                          color: AppColors.primaryColor,
+                          strokeWidth: 2.5,
+                        )
+                      : OutlinedButton(
+                          onPressed: onLoadMore,
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(
+                              color: AppColors.primaryColor,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 24.w,
+                              vertical: 10.h,
+                            ),
+                          ),
+                          child: Text(
+                            'عرض المزيد',
+                            style: AppTextStyles.buttonSmall.copyWith(
+                              color: AppColors.primaryColor,
+                            ),
+                          ),
+                        ),
+                ),
+              );
+            }
+            final t = teachers[index];
+            final cubit = context.read<TeacherCubit>();
+            return TeacherCard(
+              teacher: t,
+              isFavorite: t.isFavorite ?? cubit.isFavorite(t.id ?? 0),
+              onFavoriteToggle: () => cubit.toggleFavorite(t.id ?? 0),
+            );
+          },
+        ),
       ),
     );
   }
@@ -56,17 +121,32 @@ class TeacherListView extends StatelessWidget {
 class TeacherEmptyState extends StatelessWidget {
   final String? title;
   final String? subtitle;
+  final bool hasMore;
+  final bool isLoadingMore;
+  final VoidCallback? onLoadMore;
+  final Future<void> Function()? onRefresh;
 
-  const TeacherEmptyState({super.key, this.title, this.subtitle});
+  const TeacherEmptyState({
+    super.key,
+    this.title,
+    this.subtitle,
+    this.hasMore = false,
+    this.isLoadingMore = false,
+    this.onLoadMore,
+    this.onRefresh,
+  });
 
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
-      onRefresh: () =>
-          context.read<TeacherCubit>().getTeachers(isRefresh: true),
+      onRefresh: onRefresh ??
+          () => context
+              .read<TeacherCubit>()
+              .getTeachers(isRefresh: true, showLoading: true),
       color: AppColors.primaryColor,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Container(
           height: 0.6.sh,
           padding: EdgeInsets.symmetric(horizontal: 40.w),
@@ -98,26 +178,59 @@ class TeacherEmptyState extends StatelessWidget {
                 style: AppTextStyles.caption.copyWith(fontSize: 13.sp),
               ),
               SizedBox(height: 32.h),
-              OutlinedButton(
-                onPressed: () =>
-                    context.read<TeacherCubit>().getTeachers(isRefresh: true),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.primaryColor),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.r),
+              if (hasMore && onLoadMore != null)
+                OutlinedButton(
+                  onPressed: isLoadingMore ? null : onLoadMore,
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.primaryColor),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 24.w,
+                      vertical: 12.h,
+                    ),
                   ),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 24.w,
-                    vertical: 12.h,
+                  child: isLoadingMore
+                      ? SizedBox(
+                          width: 20.w,
+                          height: 20.w,
+                          child: const CircularProgressIndicator(
+                            color: AppColors.primaryColor,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : Text(
+                          'تحميل المزيد من المعلمين',
+                          style: AppTextStyles.buttonSmall.copyWith(
+                            color: AppColors.primaryColor,
+                          ),
+                        ),
+                )
+              else
+                OutlinedButton(
+                  onPressed: onRefresh != null
+                      ? () => onRefresh!()
+                      : () => context
+                          .read<TeacherCubit>()
+                          .getTeachers(isRefresh: true, showLoading: true),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.primaryColor),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 24.w,
+                      vertical: 12.h,
+                    ),
+                  ),
+                  child: Text(
+                    'إعادة المحاولة',
+                    style: AppTextStyles.buttonSmall.copyWith(
+                      color: AppColors.primaryColor,
+                    ),
                   ),
                 ),
-                child: Text(
-                  'إعادة المحاولة',
-                  style: AppTextStyles.buttonSmall.copyWith(
-                    color: AppColors.primaryColor,
-                  ),
-                ),
-              ),
             ],
           ),
         ),
@@ -128,81 +241,175 @@ class TeacherEmptyState extends StatelessWidget {
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
-class TeachersScreen extends StatelessWidget {
+class TeachersScreen extends StatefulWidget {
   const TeachersScreen({super.key});
 
   @override
+  State<TeachersScreen> createState() => _TeachersScreenState();
+}
+
+class _TeachersScreenState extends State<TeachersScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this)
+      ..addListener(_onTabChanged);
+    _searchController = TextEditingController(
+      text: context.read<TeacherCubit>().currentName ?? '',
+    );
+  }
+
+  void _onTabChanged() {
+    if (!_tabController.indexIsChanging && mounted) {
+      context.read<TeacherCubit>().setActiveTab(_tabController.index);
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabController
+      ..removeListener(_onTabChanged)
+      ..dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Column(
-        children: [
-          const AppTabBar(tabs: ['الكل', "المتاحون", "المفضلون"]),
-          BlocBuilder<TeacherCubit, TeacherState>(
-            builder: (context, state) {
-              return Column(
-                children: [
-                  AppSearchBar(
-                    hintText: 'ابحث عن معلم...',
-                    onChanged: (val) =>
-                        context.read<TeacherCubit>().updateFilters(name: val),
-                    onFilterTap: () => _showFilterBottomSheet(context),
+    return Column(
+      children: [
+        AppTabBar(
+          tabs: const ['الكل', 'المتاحون', 'المفضلون'],
+          controller: _tabController,
+        ),
+        AppSearchBar(
+          hintText: 'ابحث عن معلم...',
+          controller: _searchController,
+          onChanged: (val) =>
+              context.read<TeacherCubit>().updateFilters(name: val),
+          onFilterTap: () => _showFilterBottomSheet(context),
+        ),
+        Expanded(
+          child: BlocConsumer<TeacherCubit, TeacherState>(
+            listenWhen: (_, current) => current is TeacherRefreshFailure,
+            listener: (context, state) {
+              if (state is TeacherRefreshFailure) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      state.errorHandler.getErrorMessage(),
+                      style: const TextStyle(fontFamily: 'Cairo'),
+                    ),
+                    backgroundColor: AppColors.errorColor,
                   ),
-                ],
-              );
+                );
+              }
             },
-          ),
-          Expanded(
-            child: BlocBuilder<TeacherCubit, TeacherState>(
-              builder: (context, state) {
-                if (state is TeacherLoading) {
-                  return const TeacherShimmer();
-                } else if (state is TeacherError) {
-                  return ErrorState(
-                    message: state.errorHandler.getErrorMessage(),
-                    onRetry: () =>
-                        context.read<TeacherCubit>().getTeachers(isRefresh: true),
-                  );
-                }
-                
-                // Show list if we have teachers in cubit, regardless of specific Success state
-                final cubit = context.read<TeacherCubit>();
-                final teachers = cubit.allTeachers;
-                
-                if (teachers.isNotEmpty || state is TeacherSuccess) {
-                  final listToShow = state is TeacherSuccess ? state.teachers : teachers;
-                  return TabBarView(
+            buildWhen: (_, current) =>
+                current is TeacherInitial ||
+                current is TeacherLoading ||
+                current is TeacherSuccess ||
+                current is TeacherError,
+            builder: (context, state) {
+              final cubit = context.read<TeacherCubit>();
+              final hasLoadedOnce = cubit.allTeachers.isNotEmpty || cubit.isLoaded;
+
+              if (state is TeacherLoading && !hasLoadedOnce) {
+                return const TeacherShimmer();
+              } else if (state is TeacherError && !hasLoadedOnce) {
+                return ErrorState(
+                  message: state.errorHandler.getErrorMessage(),
+                  onRetry: () => cubit.getTeachers(
+                    isRefresh: true,
+                    showLoading: true,
+                  ),
+                );
+              }
+
+              final listToShow =
+                  state is TeacherSuccess ? state.teachers : cubit.filteredTeachers;
+              final bool hasMore =
+                  state is TeacherSuccess ? state.hasMore : cubit.hasMore;
+              final bool isLoadingMore =
+                  state is TeacherSuccess ? state.isLoadingMore : cubit.isLoadingMore;
+              final onlineList = state is TeacherSuccess
+                  ? state.onlineTeachers
+                  : cubit.onlineTeachers.where((t) => t.isOnline ?? false).toList();
+              final bool onlineHasMore =
+                  state is TeacherSuccess ? state.onlineHasMore : cubit.onlineHasMore;
+              final bool isLoadingMoreOnline = state is TeacherSuccess
+                  ? state.isLoadingMoreOnline
+                  : cubit.isLoadingMoreOnline;
+              final favoriteList = state is TeacherSuccess
+                  ? state.favoriteTeachers
+                  : cubit.favoriteTeachers;
+              final bool favoritesHasMore = state is TeacherSuccess
+                  ? state.favoritesHasMore
+                  : cubit.favoritesHasMore;
+              final bool isLoadingMoreFavorites = state is TeacherSuccess
+                  ? state.isLoadingMoreFavorites
+                  : cubit.isLoadingMoreFavorites;
+
+              return Stack(
+                children: [
+                  TabBarView(
+                    key: const PageStorageKey('teachers_tab_view'),
+                    controller: _tabController,
                     children: [
-                      TeacherListView(teachers: listToShow),
                       TeacherListView(
-                        teachers: listToShow
-                            .where((t) => t.isOnline ?? false)
-                            .toList(),
+                        key: const PageStorageKey('teachers_list_all'),
+                        teachers: listToShow,
+                        hasMore: hasMore,
+                        isLoadingMore: isLoadingMore,
+                        onLoadMore: cubit.loadMoreTeachers,
+                      ),
+                      TeacherListView(
+                        key: const PageStorageKey('teachers_list_online'),
+                        teachers: onlineList,
+                        hasMore: onlineHasMore,
+                        isLoadingMore: isLoadingMoreOnline,
+                        onLoadMore: cubit.loadMoreOnlineTeachers,
+                        onRefresh: () => cubit.getOnlineTeachers(
+                          isRefresh: true,
+                          showLoading: true,
+                        ),
                         emptyTitle: 'لا يوجد معلمون متاحون حالياً',
                         emptySubtitle:
                             'يرجى المحاولة لاحقاً أو استكشاف جميع المعلمين',
                       ),
                       TeacherListView(
-                        teachers: listToShow
-                            .where(
-                              (t) => cubit.isFavorite(
-                                t.id ?? 0,
-                              ),
-                            )
-                            .toList(),
+                        key: const PageStorageKey('teachers_list_favorites'),
+                        teachers: favoriteList,
+                        hasMore: favoritesHasMore,
+                        isLoadingMore: isLoadingMoreFavorites,
+                        onLoadMore: cubit.loadMoreFavorites,
+                        onRefresh: () => cubit.getFavorites(
+                          isRefresh: true,
+                          showLoading: true,
+                        ),
                         emptyTitle: 'قائمة المفضلة فارغة',
                         emptySubtitle:
                             'أضف بعض المعلمين إلى مفضلتك للوصول إليهم بسرعة',
                       ),
                     ],
-                  );
-                }
-                return const SizedBox.shrink();
-              },
-            ),
+                  ),
+                  if (state is TeacherLoading)
+                    const Positioned.fill(
+                      child: ColoredBox(
+                        color: Colors.white,
+                        child: TeacherShimmer(),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -212,8 +419,12 @@ class TeachersScreen extends StatelessWidget {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (_) =>
-          BlocProvider.value(value: cubit, child: const FilterBottomSheet()),
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: FilterBottomSheet(
+          onResetSearch: () => _searchController.clear(),
+        ),
+      ),
     );
   }
 }
@@ -221,13 +432,33 @@ class TeachersScreen extends StatelessWidget {
 // ─── Filter Bottom Sheet ──────────────────────────────────────────────────────
 
 class FilterBottomSheet extends StatefulWidget {
-  const FilterBottomSheet({super.key});
+  final VoidCallback? onResetSearch;
+
+  const FilterBottomSheet({super.key, this.onResetSearch});
 
   @override
   State<FilterBottomSheet> createState() => _FilterBottomSheetState();
 }
 
 class _FilterBottomSheetState extends State<FilterBottomSheet> {
+  static const Map<String, String> _nationalityLabels = {
+    'EG': 'مصر',
+    'SA': 'السعودية',
+    'SY': 'سوريا',
+    'MA': 'المغرب',
+  };
+
+  static const Map<String, String> _languageLabels = {
+    'arabic': 'العربية',
+    'english': 'الإنجليزية',
+    'french': 'الفرنسية',
+  };
+
+  static const Map<String, String> _statusLabels = {
+    'online': 'متصل',
+    'offline': 'غير متصل',
+  };
+
   String? selectedNationality;
   String? selectedLanguage;
   String? selectedStatus;
@@ -264,54 +495,51 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
               physics: const BouncingScrollPhysics(),
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
               children: [
-                _buildSection('الجنسية', [
-                  'الكل',
-                  'EG',
-                  'SA',
-                  'SY',
-                  'MA',
-                ], (val) => selectedNationality = val),
-                _buildSection('لغة المعلم', [
-                  'الكل',
-                  'arabic',
-                  'english',
-                  'french',
-                ], (val) => selectedLanguage = val),
-                _buildSection('حالة المعلم', [
-                  'الكل',
-                  'online',
-                  'offline',
-                ], (val) => selectedStatus = val),
-                _buildSection('الرواية', [
-                  'الكل',
-                  'حفص',
-                  'ورش',
-                  'قالون',
-                ], (val) => selectedRiwaya = val),
+                _buildSection(
+                  'الجنسية',
+                  ['الكل', 'EG', 'SA', 'SY', 'MA'],
+                  (val) => selectedNationality = val,
+                  labelMap: _nationalityLabels,
+                ),
+                _buildSection(
+                  'لغة المعلم',
+                  ['الكل', 'arabic', 'english', 'french'],
+                  (val) => selectedLanguage = val,
+                  labelMap: _languageLabels,
+                ),
+                _buildSection(
+                  'حالة المعلم',
+                  ['الكل', 'online', 'offline'],
+                  (val) => selectedStatus = val,
+                  labelMap: _statusLabels,
+                ),
+                _buildSection(
+                  'الرواية',
+                  ['الكل', 'حفص', 'ورش', 'قالون'],
+                  (val) => selectedRiwaya = val,
+                ),
                 _buildSection(
                   'التقييم',
                   ['الكل', '4.5', '4.0', '3.0'],
-                  (val) => selectedRating = val == 'الكل'
-                      ? null
-                      : double.tryParse(val),
+                  (val) => selectedRating =
+                      val == 'الكل' ? null : double.tryParse(val),
                 ),
               ],
             ),
           ),
           FilterSheetActions(
             onReset: () {
+              widget.onResetSearch?.call();
               context.read<TeacherCubit>().clearFilters();
               Navigator.pop(context);
             },
             onApply: () {
               context.read<TeacherCubit>().updateFilters(
-                nationality: selectedNationality == 'الكل'
-                    ? null
-                    : selectedNationality,
-                language: selectedLanguage == 'الكل' ? null : selectedLanguage,
-                status: selectedStatus == 'الكل' ? null : selectedStatus,
-                riwaya: selectedRiwaya == 'الكل' ? null : selectedRiwaya,
-                rating: selectedRating,
+                nationality: selectedNationality ?? 'الكل',
+                language: selectedLanguage ?? 'الكل',
+                status: selectedStatus ?? 'الكل',
+                riwaya: selectedRiwaya ?? 'الكل',
+                rating: selectedRating ?? 0,
               );
               Navigator.pop(context);
             },
@@ -324,8 +552,9 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
   Widget _buildSection(
     String title,
     List<String> options,
-    Function(String) onSelected,
-  ) {
+    Function(String) onSelected, {
+    Map<String, String>? labelMap,
+  }) {
     String currentSelection;
     if (title == 'الجنسية') {
       currentSelection = selectedNationality ?? 'الكل';
@@ -357,7 +586,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
             children: options
                 .map(
                   (opt) => FilterChipWidget(
-                    label: opt,
+                    label: labelMap?[opt] ?? opt,
                     isSelected: opt == currentSelection,
                     onTap: () => setState(() => onSelected(opt)),
                   ),

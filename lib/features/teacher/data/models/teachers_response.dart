@@ -35,6 +35,8 @@ class TeacherModelPublic {
   final String? photoUrl;
   @JsonKey(name: 'is_online')
   final bool? isOnline;
+  @JsonKey(name: 'is_favorite')
+  final bool? isFavorite;
   final num? rating;
   @JsonKey(name: 'reviews_count')
   final int? reviewsCount;
@@ -88,6 +90,7 @@ class TeacherModelPublic {
     this.name,
     this.photoUrl,
     this.isOnline,
+    this.isFavorite,
     this.rating,
     this.reviewsCount,
     this.studentsCount,
@@ -124,6 +127,7 @@ class TeacherModelPublic {
     String? name,
     String? photoUrl,
     bool? isOnline,
+    bool? isFavorite,
     num? rating,
     int? reviewsCount,
     int? studentsCount,
@@ -159,6 +163,7 @@ class TeacherModelPublic {
       name: name ?? this.name,
       photoUrl: photoUrl ?? this.photoUrl,
       isOnline: isOnline ?? this.isOnline,
+      isFavorite: isFavorite ?? this.isFavorite,
       rating: rating ?? this.rating,
       reviewsCount: reviewsCount ?? this.reviewsCount,
       studentsCount: studentsCount ?? this.studentsCount,

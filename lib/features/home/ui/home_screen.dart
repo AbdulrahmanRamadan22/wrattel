@@ -101,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context.read<QuranRecitationCubit>().getSessions(isRefresh: true),
       _homeCubit.getAds(),
       _homeCubit.getTracks(),
-      _homeCubit.getUserPackages(),
+      _homeCubit.getWallet(),
       _homeCubit.getFeaturedTeachers(),
       _homeCubit.getNextSession(),
     ]);
@@ -224,7 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
               final bool isAnyLoading =
                   state is GetAdsLoading ||
                   state is GetTracksLoading ||
-                  state is GetUserPackagesLoading ||
+                  state is GetWalletLoading ||
                   state is GetFeaturedTeachersLoading ||
                   _isRefreshing ||
                   isInitialLoading;

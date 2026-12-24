@@ -9,6 +9,7 @@ class AppTabBar extends StatelessWidget {
   const AppTabBar({
     super.key,
     required this.tabs,
+    this.controller,
     this.backgroundColor,
     this.indicatorColor,
     this.labelColor,
@@ -16,6 +17,7 @@ class AppTabBar extends StatelessWidget {
   });
 
   final List<String> tabs;
+  final TabController? controller;
   final Color? backgroundColor;
   final Color? indicatorColor;
   final Color? labelColor;
@@ -36,6 +38,7 @@ class AppTabBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: TabBar(
+        controller: controller,
         indicator: BoxDecoration(
           color: indicator,
           borderRadius: BorderRadius.circular(16.r),

@@ -5,7 +5,7 @@ import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import 'package:wrattel/features/booking/data/models/booking_response.dart';
 import '../../../../core/networking/api_result.dart';
 import '../../../../core/networking/api_error_handler.dart';
-import '../../packages/data/models/user_packages_response.dart';
+import '../../mybalance/data/models/wallet_response.dart';
 import '../data/repo/home_repo.dart';
 import 'home_state.dart';
 
@@ -51,7 +51,7 @@ class HomeCubit extends Cubit<HomeState> {
     if (!isClosed) emit(GetFeaturedTeachersSuccess(featuredTeachers));
   }
 
-  PackageSummary? packageSummary;
+  WalletSummary? walletSummary;
   BookingModel? nextSession;
   bool isHomeDataLoaded = false;
   bool _isHomeDataLoading = false;
@@ -82,21 +82,21 @@ class HomeCubit extends Cubit<HomeState> {
       }
       emit(GetAdsSuccess(ads));
 
-      // 2. Fetch Secondary Data (Packages, Featured Teachers, Upcoming Bookings)
+      // 2. Fetch Secondary Data (Wallet, Featured Teachers, Upcoming Bookings)
       final secondaryResults = await Future.wait([
-        _homeRepo.getUserPackages(1, 5),
+        _homeRepo.getWallet(),
         _homeRepo.getFeaturedTeachers(),
         _homeRepo.getUpcomingBookings(1, 5),
       ]);
 
       if (isClosed) return;
 
-      final packagesResult = secondaryResults[0] as ApiResult<UserPackagesResponse>;
+      final walletResult = secondaryResults[0] as ApiResult<WalletResponse>;
       final featuredResult = secondaryResults[1] as ApiResult<TeachersResponse>;
       final bookingsResult = secondaryResults[2] as ApiResult<BookingUpcomingResponse>;
 
-      if (packagesResult is Success<UserPackagesResponse>) {
-        packageSummary = packagesResult.data.summary;
+      if (walletResult is Success<WalletResponse>) {
+        walletSummary = walletResult.data.data?.summary;
       }
       if (featuredResult is Success<TeachersResponse>) {
         _allFeaturedTeachersMaster.clear();
@@ -108,8 +108,8 @@ class HomeCubit extends Cubit<HomeState> {
       }
 
       isHomeDataLoaded = true;
-      if (packagesResult is Success<UserPackagesResponse>) {
-        emit(GetUserPackagesSuccess(packagesResult.data));
+      if (walletResult is Success<WalletResponse>) {
+        emit(GetWalletSuccess(walletResult.data));
       } else {
         emit(GetAdsSuccess(ads));
       }
@@ -173,20 +173,20 @@ class HomeCubit extends Cubit<HomeState> {
     }
   }
 
-  Future<void> getUserPackages({int page = 1, int perPage = 5}) async {
+  Future<void> getWallet() async {
     if (isClosed) return;
-    emit(const GetUserPackagesLoading());
-    
-    final result = await _homeRepo.getUserPackages(page, perPage);
-    
+    emit(const GetWalletLoading());
+
+    final result = await _homeRepo.getWallet();
+
     if (isClosed) return;
-    
+
     switch (result) {
       case Success(data: final response):
-        packageSummary = response.summary;
-        emit(GetUserPackagesSuccess(response));
+        walletSummary = response.data?.summary;
+        emit(GetWalletSuccess(response));
       case Failure(error: final error):
-        emit(GetUserPackagesFailure(error));
+        emit(GetWalletFailure(error));
     }
   }
 
@@ -244,6 +244,7 @@ class HomeCubit extends Cubit<HomeState> {
         name: t.name,
         photoUrl: t.photoUrl,
         isOnline: isOnline,
+        isFavorite: t.isFavorite,
         rating: t.rating,
         reviewsCount: t.reviewsCount,
         studentsCount: t.studentsCount,

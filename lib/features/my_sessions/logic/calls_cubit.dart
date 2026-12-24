@@ -1,180 +1,289 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../core/networking/api_constants.dart';
 import '../../../../../core/networking/api_result.dart';
-import '../../booking/data/repo/booking_repo.dart';
-import '../../quran_recitation/data/repo/quran_recitation_repo.dart';
+import '../data/models/sessions_log_response.dart';
 import '../data/models/unified_session.dart';
 import '../data/repo/calls_repo.dart';
-import '../data/models/calls_response.dart';
-import '../../booking/data/models/booking_response.dart';
-import '../../quran_recitation/data/models/session_history_response.dart';
-import '../../../../../core/networking/api_constants.dart';
 import 'calls_state.dart';
+
+class _SessionsTabBucket {
+  final String apiType;
+  final List<UnifiedSession> sessions = [];
+  int totalSessions = 0;
+  double averageRating = 0.0;
+  int currentPage = 1;
+  int totalPages = 1;
+  bool hasMore = false;
+  bool isLoadingMore = false;
+  bool isFetching = false;
+  bool isLoaded = false;
+  int requestId = 0;
+
+  _SessionsTabBucket(this.apiType);
+
+  SessionsTabSnapshot toSnapshot() {
+    return SessionsTabSnapshot(
+      sessions: List<UnifiedSession>.unmodifiable(sessions),
+      totalSessions: totalSessions,
+      averageRating: averageRating,
+      hasMore: hasMore,
+      isLoadingMore: isLoadingMore,
+      isLoaded: isLoaded,
+    );
+  }
+}
 
 class CallsCubit extends Cubit<CallsState> {
   final CallsRepo _callsRepo;
-  final BookingRepo _bookingRepo;
-  final QuranRecitationRepo _quranRepo;
 
-  CallsCubit(this._callsRepo, this._bookingRepo, this._quranRepo) : super(const CallsInitial());
+  CallsCubit(this._callsRepo) : super(const CallsInitial());
 
-  List<UnifiedSession> allSessions = [];
-  int currentCallsPage = 1;
-  int currentMaqraPage = 1;
-  bool isFetchingMore = false;
-  bool hasMoreCalls = true;
-  bool hasMoreMaqra = true;
+  static const int _perPage = 15;
 
-  Future<void> getCalls({bool isRefresh = false}) async {
-    if (isRefresh) {
-      currentCallsPage = 1;
-      currentMaqraPage = 1;
-      allSessions.clear();
-      hasMoreCalls = true;
-      hasMoreMaqra = true;
-      emit(const CallsLoading());
-    } else if (state is! CallsSuccess) {
-      emit(const CallsLoading());
-    }
+  final Map<int, _SessionsTabBucket> _buckets = {
+    0: _SessionsTabBucket('all'),
+    1: _SessionsTabBucket('booked'),
+    2: _SessionsTabBucket('private'),
+  };
 
-    // Launch fetches in parallel without blocking each other
-    _callsRepo.getCalls(currentCallsPage).then(_handleCallsResponse);
-    _bookingRepo.getBookingHistory(page: 1, perPage: 20).then(_handleBookingsResponse);
-    _quranRepo.getSessionHistory(currentMaqraPage).then(_handleMaqraResponse);
-  }
+  int _activeTabIndex = 0;
+  int _errorCounter = 0;
 
-  void _handleCallsResponse(ApiResult<CallsResponse> result) {
-    if (result is Success<CallsResponse>) {
-      final data = result.data.data?.data ?? [];
-      final List<UnifiedSession> sessions = data.map<UnifiedSession>((c) => UnifiedSession(
-        id: 'c_${c.id}',
-        rawId: c.id,
-        title: 'جلسة خاصة',
-        teacherName: c.teacherName,
-        date: c.startedAt ?? c.createdAt,
-        duration: c.durationMinutes,
-        recordingUrl: _normalizeUrl(c.recordingUrl),
-        type: SessionType.private,
-        isRated: c.isRated ?? false,
-        rating: c.ratingStars,
-        status: c.status,
-        isReported: c.isReported ?? false,
-      )).toList();
-      
-      _updateUnifiedSessions(sessions);
-      hasMoreCalls = result.data.data?.nextPageUrl != null;
-      if (hasMoreCalls) currentCallsPage++;
+  /// Kept for backwards compatibility with `LayoutScreen._loadDataForTab`.
+  List<UnifiedSession> get allSessions => _buckets[0]!.sessions;
+
+  SessionsTabSnapshot snapshotForTab(int tabIndex) =>
+      (_buckets[tabIndex] ?? _buckets[0]!).toSnapshot();
+
+  void setActiveTab(int index) {
+    if (_activeTabIndex == index) return;
+    _activeTabIndex = index;
+    final bucket = _buckets[index] ?? _buckets[0]!;
+    if (!bucket.isLoaded && !bucket.isFetching) {
+      getCalls(isRefresh: true, tabIndex: index);
     }
   }
 
-  void _handleBookingsResponse(ApiResult<BookingHistoryResponse> result) {
-    if (result is Success<BookingHistoryResponse>) {
-      final history = result.data.data?.data ?? [];
-      final List<UnifiedSession> sessions = history.map<UnifiedSession>((b) => UnifiedSession(
-        id: 'b_${b.bookingId}',
-        rawId: b.bookingId,
-        title: 'حجز موعد',
-        teacherName: b.teacherName ?? b.teacher?.name,
-        teacherPhoto: b.teacherPhoto ?? b.teacherImageUrl ?? b.teacher?.photo,
-        date: '${b.date ?? b.slotDetails?.date ?? ''} ${b.time ?? b.slotDetails?.startTime ?? ''}',
-        duration: b.duration is int ? b.duration as int : (int.tryParse(b.duration?.toString() ?? '') ?? 30),
-        recordingUrl: _normalizeUrl(b.recordingUrl ?? b.sessionRecord?.recordingUrl),
-        type: SessionType.booked,
-        status: b.status,
-        isReported: b.isReported ?? false,
-      )).toList();
+  Future<void> getCalls({
+    bool isRefresh = false,
+    int? tabIndex,
+  }) async {
+    final int targetTab = tabIndex ?? _activeTabIndex;
+    final bucket = _buckets[targetTab] ?? _buckets[0]!;
 
-      _updateUnifiedSessions(sessions);
-      // Note: Bookings history currently doesn't have explicit pagination in this cubit's flow
+    if (!isRefresh && (bucket.isLoaded || bucket.isFetching)) return;
+
+    final int requestId = ++bucket.requestId;
+    bucket.isFetching = true;
+    bucket.isLoadingMore = false;
+
+    final bool shouldShowLoading = bucket.sessions.isEmpty ||
+        state is CallsInitial ||
+        (state is CallsError && (state as CallsError).tabIndex == targetTab);
+
+    if (shouldShowLoading && !isClosed) {
+      emit(CallsLoading(tabIndex: targetTab));
     }
-  }
 
-  void _handleMaqraResponse(ApiResult<SessionHistoryResponse> result) {
-    if (result is Success<SessionHistoryResponse>) {
-      final history = result.data.data?.data ?? [];
-      final List<UnifiedSession> sessions = history.map<UnifiedSession>((s) => UnifiedSession(
-        id: 's_${s.id}',
-        rawId: s.id,
-        title: s.title ?? 'مقرأة جماعية',
-        teacherName: s.teacherName,
-        teacherPhoto: s.teacherAvatar,
-        date: s.startAt,
-        duration: s.myAttendance?.durationMinutes,
-        recordingUrl: _normalizeUrl(s.recordingUrl),
-        type: SessionType.maqra,
-      )).toList();
+    try {
+      final result = await _callsRepo.getSessionsLog(
+        type: bucket.apiType,
+        page: 1,
+        perPage: _perPage,
+      );
 
-      _updateUnifiedSessions(sessions);
-      hasMoreMaqra = result.data.data?.nextPageUrl != null;
-      if (hasMoreMaqra) currentMaqraPage++;
-    }
-  }
+      if (isClosed || requestId != bucket.requestId) return;
 
-  void _updateUnifiedSessions(List<UnifiedSession> newBatch) {
-    // Add only unique sessions by ID
-    for (var session in newBatch) {
-      if (!allSessions.any((existing) => existing.id == session.id)) {
-        allSessions.add(session);
+      switch (result) {
+        case Success(data: final response):
+          final data = response.data;
+          final items = data?.sessions ?? const <SessionLogItem>[];
+          final mapped = items.map(_mapSession).toList();
+
+          bucket.isLoaded = true;
+          bucket.sessions
+            ..clear()
+            ..addAll(mapped);
+
+          bucket.totalSessions = data?.summary?.totalSessions ??
+              (data?.pagination?.total ?? mapped.length);
+          bucket.averageRating = data?.summary?.averageRating ?? 0.0;
+
+          final pagination = data?.pagination;
+          bucket.currentPage = pagination?.currentPage ?? 1;
+          bucket.totalPages = pagination?.totalPages ?? 1;
+          bucket.hasMore = _computeHasMore(
+            itemsCount: items.length,
+            pagination: pagination,
+          );
+
+          _emitSuccess();
+        case Failure(error: final error):
+          if (bucket.sessions.isEmpty) {
+            emit(CallsError(error, tabIndex: targetTab));
+          } else {
+            _emitSuccess(
+              loadMoreError: error.getErrorMessage(),
+              loadMoreErrorId: ++_errorCounter,
+            );
+          }
+      }
+    } finally {
+      if (requestId == bucket.requestId) {
+        bucket.isFetching = false;
       }
     }
-    
-    _sortSessions();
-    emit(CallsSuccess(
-      List.from(allSessions), 
-      hasMore: hasMoreCalls || hasMoreMaqra,
-      isLoadingMore: false,
-    ));
+  }
+
+  Future<void> loadMore({int? tabIndex}) async {
+    final int targetTab = tabIndex ?? _activeTabIndex;
+    final bucket = _buckets[targetTab] ?? _buckets[0]!;
+
+    if (bucket.isLoadingMore || bucket.isFetching || !bucket.hasMore) return;
+
+    final int requestId = bucket.requestId;
+    bucket.isLoadingMore = true;
+    _emitSuccess();
+
+    try {
+      final result = await _callsRepo.getSessionsLog(
+        type: bucket.apiType,
+        page: bucket.currentPage + 1,
+        perPage: _perPage,
+      );
+
+      if (isClosed || requestId != bucket.requestId) return;
+      bucket.isLoadingMore = false;
+
+      switch (result) {
+        case Success(data: final response):
+          final data = response.data;
+          final items = data?.sessions ?? const <SessionLogItem>[];
+          final mapped = items.map(_mapSession).toList();
+
+          final existingIds = bucket.sessions.map((s) => s.id).toSet();
+          for (final item in mapped) {
+            if (!existingIds.contains(item.id)) {
+              bucket.sessions.add(item);
+              existingIds.add(item.id);
+            }
+          }
+
+          if (data?.summary != null) {
+            bucket.totalSessions = data!.summary!.totalSessions;
+            bucket.averageRating = data.summary!.averageRating;
+          }
+
+          final pagination = data?.pagination;
+          if (pagination != null) {
+            bucket.currentPage = pagination.currentPage;
+            bucket.totalPages = pagination.totalPages;
+          } else if (items.isNotEmpty) {
+            bucket.currentPage++;
+          }
+          bucket.hasMore = _computeHasMore(
+            itemsCount: items.length,
+            pagination: pagination,
+          );
+
+          _emitSuccess();
+        case Failure(error: final error):
+          _emitSuccess(
+            loadMoreError: error.getErrorMessage(),
+            loadMoreErrorId: ++_errorCounter,
+          );
+      }
+    } finally {
+      if (requestId == bucket.requestId) {
+        bucket.isLoadingMore = false;
+      }
+    }
+  }
+
+  void _emitSuccess({
+    String? loadMoreError,
+    int loadMoreErrorId = 0,
+  }) {
+    emit(
+      CallsSuccess(
+        tabs: {
+          for (final entry in _buckets.entries)
+            entry.key: entry.value.toSnapshot(),
+        },
+        loadMoreError: loadMoreError,
+        loadMoreErrorId: loadMoreErrorId,
+      ),
+    );
+  }
+
+  bool _computeHasMore({
+    required int itemsCount,
+    required SessionsLogPagination? pagination,
+  }) {
+    if (itemsCount == 0 || pagination == null) return false;
+    if (pagination.nextPageUrl != null &&
+        pagination.nextPageUrl!.trim().isNotEmpty) {
+      return true;
+    }
+    return pagination.currentPage < pagination.totalPages;
+  }
+
+  UnifiedSession _mapSession(SessionLogItem item) {
+    final normalizedType = item.type?.trim().toLowerCase() ?? 'private';
+    final sessionType = switch (normalizedType) {
+      'booked' => SessionType.booked,
+      'maqra' => SessionType.maqra,
+      _ => SessionType.private,
+    };
+
+    final defaultTitle = switch (sessionType) {
+      SessionType.booked => 'حجز موعد',
+      SessionType.maqra => 'مقرأة جماعية',
+      SessionType.private => 'مكالمة',
+    };
+
+    final rawDate = item.date?.trim();
+    final int? validRating =
+        (item.ratingStars != null && item.ratingStars! > 0)
+            ? item.ratingStars
+            : null;
+    final bool isRated = item.isRated && validRating != null;
+
+    return UnifiedSession(
+      id: '${normalizedType}_${item.id ?? rawDate ?? ''}_${item.teacherName ?? ''}',
+      rawId: item.id,
+      title: (item.title != null && item.title!.trim().isNotEmpty)
+          ? item.title!.trim()
+          : defaultTitle,
+      teacherName: item.teacherName,
+      teacherPhoto: _normalizeUrl(item.teacherPhoto),
+      date: (rawDate != null && rawDate.isNotEmpty) ? rawDate : null,
+      parsedDate: _parseDate(rawDate),
+      duration: item.durationMinutes,
+      recordingUrl: _normalizeUrl(item.recordingUrl),
+      type: sessionType,
+      isRated: isRated,
+      rating: validRating,
+      status: item.status,
+      isReported: item.isReported,
+    );
   }
 
   String? _normalizeUrl(String? url) {
-    if (url == null || url.isEmpty) return null;
-    if (url.startsWith('http')) return url;
-    return '${ApiConstant.storageBaseUrl}$url';
+    if (url == null) return null;
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return null;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    return '${ApiConstant.storageBaseUrl}$trimmed';
   }
 
-  void _sortSessions() {
-    allSessions.sort((a, b) {
-      final dateA = DateTime.tryParse(a.date ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0);
-      final dateB = DateTime.tryParse(b.date ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0);
-      return dateB.compareTo(dateA); // Newest first
-    });
-  }
-
-  Future<void> loadMore() async {
-    if (isFetchingMore) return;
-    isFetchingMore = true;
-    
-    // Emit loading more state
-    if (state is CallsSuccess) {
-      final currentState = state as CallsSuccess;
-      emit(CallsSuccess(
-        currentState.calls,
-        hasMore: currentState.hasMore,
-        isLoadingMore: true,
-      ));
-    }
-
-    final List<Future> futures = [];
-    if (hasMoreCalls) {
-      futures.add(_callsRepo.getCalls(currentCallsPage).then(_handleCallsResponse));
-    }
-    if (hasMoreMaqra) {
-      futures.add(_quranRepo.getSessionHistory(currentMaqraPage).then(_handleMaqraResponse));
-    }
-
-    if (futures.isEmpty) {
-      isFetchingMore = false;
-      if (state is CallsSuccess) {
-        final currentState = state as CallsSuccess;
-        emit(CallsSuccess(
-          currentState.calls,
-          hasMore: false,
-          isLoadingMore: false,
-        ));
-      }
-      return;
-    }
-
-    await Future.wait(futures);
-    isFetchingMore = false;
+  DateTime? _parseDate(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    return DateTime.tryParse(trimmed) ??
+        DateTime.tryParse(trimmed.replaceAll('/', '-'));
   }
 }

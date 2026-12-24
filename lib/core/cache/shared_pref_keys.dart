@@ -21,4 +21,8 @@ class SharedPrefKeys {
   static const String otpCooldownEmail = 'otp_cooldown_email';
   static const String deviceId = 'device_id';
   static const String fcmToken = 'fcm_token';
+  static const String optionalUpdateDismissedBuild =
+      'optional_update_dismissed_build';
+  static const String optionalUpdateDismissedAt =
+      'optional_update_dismissed_at';
 }

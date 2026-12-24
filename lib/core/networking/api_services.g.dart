@@ -757,36 +757,6 @@ class _ApiServices implements ApiServices {
   }
 
   @override
-  Future<UserPackagesResponse> getUserPackages(int page, int perPage) async {
-    final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{
-      r'page': page,
-      r'per_page': perPage,
-    };
-    final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<UserPackagesResponse>(
-      Options(method: 'GET', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            'student/user-packages',
-            queryParameters: queryParameters,
-            data: _data,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late UserPackagesResponse _value;
-    try {
-      _value = UserPackagesResponse.fromJson(_result.data!);
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options, response: _result);
-      rethrow;
-    }
-    return _value;
-  }
-
-  @override
   Future<BookingUpcomingResponse> getUpcomingBookings(
     int page,
     int perPage,
@@ -1352,25 +1322,33 @@ class _ApiServices implements ApiServices {
   }
 
   @override
-  Future<CallsResponse> getCalls(int page) async {
+  Future<SessionsLogResponse> getSessionsLog(
+    String type,
+    int page,
+    int perPage,
+  ) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{r'page': page};
+    final queryParameters = <String, dynamic>{
+      r'type': type,
+      r'page': page,
+      r'per_page': perPage,
+    };
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<CallsResponse>(
+    final _options = _setStreamType<SessionsLogResponse>(
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            'student/calls',
+            'student/sessions-log',
             queryParameters: queryParameters,
             data: _data,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late CallsResponse _value;
+    late SessionsLogResponse _value;
     try {
-      _value = CallsResponse.fromJson(_result.data!);
+      _value = SessionsLogResponse.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wrattel/core/networking/internet_connection_service.dart';
+import 'package:wrattel/core/widgets/app_update_dialog.dart';
 import 'package:wrattel/core/widgets/no_internet_widget.dart';
 
 class ConnectivityWrapper extends StatelessWidget {
@@ -17,7 +18,7 @@ class ConnectivityWrapper extends StatelessWidget {
 
         return Stack(
           children: [
-            child,
+            ForceUpdateOverlay(child: child),
             if (!isConnected)
               const Positioned.fill(
                 child: NoInternetWidget(),

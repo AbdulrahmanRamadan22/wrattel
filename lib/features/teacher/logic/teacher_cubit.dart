@@ -30,12 +30,36 @@ class TeacherPaginationLoading extends TeacherState {}
 class TeacherSuccess extends TeacherState {
   final List<TeacherModelPublic> teachers;
   final Pagination? pagination;
-  const TeacherSuccess({required this.teachers, this.pagination});
+  final bool hasMore;
+  final bool isLoadingMore;
+  final List<TeacherModelPublic> onlineTeachers;
+  final bool onlineHasMore;
+  final bool isLoadingMoreOnline;
+  final List<TeacherModelPublic> favoriteTeachers;
+  final bool favoritesHasMore;
+  final bool isLoadingMoreFavorites;
+  const TeacherSuccess({
+    required this.teachers,
+    this.pagination,
+    this.hasMore = false,
+    this.isLoadingMore = false,
+    this.onlineTeachers = const [],
+    this.onlineHasMore = false,
+    this.isLoadingMoreOnline = false,
+    this.favoriteTeachers = const [],
+    this.favoritesHasMore = false,
+    this.isLoadingMoreFavorites = false,
+  });
 }
 
 class TeacherError extends TeacherState {
   final ApiErrorModel errorHandler;
   const TeacherError({required this.errorHandler});
+}
+
+class TeacherRefreshFailure extends TeacherState {
+  final ApiErrorModel errorHandler;
+  const TeacherRefreshFailure({required this.errorHandler});
 }
 
 class GetTeacherProfileLoading extends TeacherState {}
@@ -48,6 +72,30 @@ class GetTeacherProfileSuccess extends TeacherState {
 class GetTeacherProfileFailure extends TeacherState {
   final ApiErrorModel errorHandler;
   const GetTeacherProfileFailure({required this.errorHandler});
+}
+
+class _TeachersTabBucket {
+  final List<TeacherModelPublic> teachers = [];
+  int currentPage = 1;
+  int totalPages = 1;
+  bool hasMore = false;
+  bool isLoadingMore = false;
+  bool isLoaded = false;
+  Pagination? lastPagination;
+  int requestId = 0;
+
+  void updatePagination(Pagination? pagination, int fetchedCount) {
+    lastPagination = pagination;
+    if (fetchedCount == 0 || pagination == null) {
+      hasMore = false;
+      return;
+    }
+    currentPage = pagination.currentPage ?? currentPage;
+    totalPages = pagination.totalPages ?? currentPage;
+    hasMore = (pagination.nextPageUrl != null &&
+            pagination.nextPageUrl!.trim().isNotEmpty) ||
+        (currentPage < totalPages);
+  }
 }
 
 class TeacherCubit extends Cubit<TeacherState> {
@@ -329,9 +377,32 @@ class TeacherCubit extends Cubit<TeacherState> {
            clean.endsWith('callcancelled');
   }
 
-  final List<TeacherModelPublic> _allTeachersMaster = [];
-  List<TeacherModelPublic> get allTeachers => _allTeachersMaster;
+  final _TeachersTabBucket _allTab = _TeachersTabBucket();
+  final _TeachersTabBucket _onlineTab = _TeachersTabBucket();
+
+  List<TeacherModelPublic> get allTeachers => _allTab.teachers;
+  List<TeacherModelPublic> get filteredTeachers => _allTab.teachers;
+  List<TeacherModelPublic> get onlineTeachers => _onlineTab.teachers;
+  final List<TeacherModelPublic> _favoriteTeachers = [];
+  List<TeacherModelPublic> get favoriteTeachers => _favoriteTeachers;
   List<int> _favoriteIds = [];
+  int _favoritesRequestId = 0;
+
+  static const int _teachersPerPage = 15;
+  int _activeTabIndex = 0;
+
+  int _favoritesCurrentPage = 1;
+  int _favoritesTotalPages = 1;
+  bool _favoritesHasMore = false;
+  bool _isLoadingMoreFavorites = false;
+  bool _favoritesLoaded = false;
+
+  bool get hasMore => _allTab.hasMore;
+  bool get isLoadingMore => _allTab.isLoadingMore;
+  bool get onlineHasMore => _onlineTab.hasMore;
+  bool get isLoadingMoreOnline => _onlineTab.isLoadingMore;
+  bool get favoritesHasMore => _favoritesHasMore;
+  bool get isLoadingMoreFavorites => _isLoadingMoreFavorites;
 
   // Filter values
   String? currentName;
@@ -350,32 +421,330 @@ class TeacherCubit extends Cubit<TeacherState> {
   /// to only those who specialise in the student's enrolled track.
   void setStudentTrack(String? trackName) {
     currentStudentTrack = trackName;
-    _applyLocalFilters();
+    if (_allTab.isLoaded || _onlineTab.isLoaded) {
+      _emitSuccess();
+    }
   }
 
-  Future<void> getTeachers({bool isRefresh = false}) async {
-    if (isRefresh || _allTeachersMaster.isEmpty) {
-      emit(TeacherLoading());
-      
-      // Fetch a large number to handle local filtering
-      final result = await _teacherRepo.getTeachers(
-        page: 1,
-        perPage: 100, 
+  String? get _effectiveAllStatus {
+    if (currentStatus == null || currentStatus == 'الكل') return null;
+    if (currentStatus == 'متصل الآن' || currentStatus == 'متصل') return 'online';
+    if (currentStatus == 'غير متصل') return 'offline';
+    return currentStatus;
+  }
+
+  void setActiveTab(int index) {
+    if (_activeTabIndex == index) return;
+    _activeTabIndex = index;
+
+    if (index == 0) {
+      if (!_allTab.isLoaded) {
+        getTeachers(isRefresh: true, showLoading: true);
+      }
+    } else if (index == 1) {
+      if (!_onlineTab.isLoaded) {
+        getOnlineTeachers(isRefresh: true, showLoading: true);
+      }
+    } else if (index == 2) {
+      if (!_favoritesLoaded) {
+        getFavorites(isRefresh: true, showLoading: true);
+      }
+    }
+  }
+
+  Future<void> getTeachers({
+    bool isRefresh = false,
+    bool showLoading = false,
+  }) =>
+      _fetchBucket(
+        bucket: _allTab,
+        status: _effectiveAllStatus,
+        isRefresh: isRefresh,
+        showLoading: showLoading,
       );
 
-      _favoriteIds = _teacherRepo.getLocalFavoriteIds();
+  Future<void> getOnlineTeachers({
+    bool isRefresh = false,
+    bool showLoading = false,
+  }) =>
+      _fetchBucket(
+        bucket: _onlineTab,
+        status: 'online',
+        isRefresh: isRefresh,
+        showLoading: showLoading,
+      );
 
-      switch (result) {
-        case Success(data: final response):
-          isLoaded = true;
-          _allTeachersMaster.clear();
-          _allTeachersMaster.addAll(response.data?.teachers ?? []);
-          _applyLocalFilters();
-        case Failure(error: final error):
+  Future<void> _fetchBucket({
+    required _TeachersTabBucket bucket,
+    required String? status,
+    required bool isRefresh,
+    required bool showLoading,
+  }) async {
+    if (!isRefresh && bucket.isLoaded && bucket.teachers.isNotEmpty) {
+      _emitSuccess();
+      return;
+    }
+
+    final int requestId = ++bucket.requestId;
+    bucket.isLoadingMore = false;
+    final bool shouldEmitLoading =
+        bucket.teachers.isEmpty || state is TeacherError || showLoading;
+    if (shouldEmitLoading && !isClosed) {
+      emit(TeacherLoading());
+    }
+
+    final result = await _teacherRepo.getTeachers(
+      page: 1,
+      perPage: _teachersPerPage,
+      name: currentName,
+      nationality: currentNationality == 'الكل' ? null : currentNationality,
+      language: currentLanguage == 'الكل' ? null : currentLanguage,
+      status: status,
+      riwaya: currentRiwaya == 'الكل' ? null : currentRiwaya,
+      specialtyId: currentSpecialtyId,
+      rating: (currentRating != null && currentRating! > 0)
+          ? currentRating
+          : null,
+    );
+
+    if (isClosed || requestId != bucket.requestId) return;
+
+    _favoriteIds = _teacherRepo.getLocalFavoriteIds();
+
+    switch (result) {
+      case Success(data: final response):
+        isLoaded = true;
+        bucket.isLoaded = true;
+        final teachers = response.data?.teachers ?? [];
+        bucket.currentPage = 1;
+        bucket.updatePagination(response.data?.pagination, teachers.length);
+        bucket.teachers
+          ..clear()
+          ..addAll(teachers);
+        await _syncFavoritesFromTeachers(teachers);
+        _emitSuccess();
+      case Failure(error: final error):
+        if (bucket.teachers.isEmpty && _allTab.teachers.isEmpty) {
           emit(TeacherError(errorHandler: error));
+        } else {
+          emit(TeacherRefreshFailure(errorHandler: error));
+          _emitSuccess();
+        }
+    }
+  }
+
+  Future<void> loadMoreTeachers() =>
+      _loadMoreBucket(bucket: _allTab, status: _effectiveAllStatus);
+
+  Future<void> loadMoreOnlineTeachers() =>
+      _loadMoreBucket(bucket: _onlineTab, status: 'online');
+
+  Future<void> _loadMoreBucket({
+    required _TeachersTabBucket bucket,
+    required String? status,
+  }) async {
+    if (bucket.isLoadingMore || !bucket.hasMore || isClosed) return;
+
+    final int requestId = bucket.requestId;
+    bucket.isLoadingMore = true;
+    _emitSuccess();
+
+    final result = await _teacherRepo.getTeachers(
+      page: bucket.currentPage + 1,
+      perPage: _teachersPerPage,
+      name: currentName,
+      nationality: currentNationality == 'الكل' ? null : currentNationality,
+      language: currentLanguage == 'الكل' ? null : currentLanguage,
+      status: status,
+      riwaya: currentRiwaya == 'الكل' ? null : currentRiwaya,
+      specialtyId: currentSpecialtyId,
+      rating: (currentRating != null && currentRating! > 0)
+          ? currentRating
+          : null,
+    );
+
+    if (isClosed || requestId != bucket.requestId) return;
+    bucket.isLoadingMore = false;
+
+    switch (result) {
+      case Success(data: final response):
+        final newTeachers = response.data?.teachers ?? [];
+        bucket.updatePagination(response.data?.pagination, newTeachers.length);
+        final existingIds = bucket.teachers.map((t) => t.id).toSet();
+        for (final teacher in newTeachers) {
+          if (teacher.id == null || !existingIds.contains(teacher.id)) {
+            bucket.teachers.add(teacher);
+            if (teacher.id != null) existingIds.add(teacher.id);
+          }
+        }
+        await _syncFavoritesFromTeachers(newTeachers);
+        _emitSuccess();
+      case Failure(error: final error):
+        emit(TeacherRefreshFailure(errorHandler: error));
+        _emitSuccess();
+    }
+  }
+
+  Future<void> getFavorites({
+    bool isRefresh = false,
+    bool showLoading = false,
+  }) async {
+    if (!isRefresh && _favoritesLoaded) {
+      _emitSuccess();
+      return;
+    }
+
+    final int requestId = ++_favoritesRequestId;
+    _isLoadingMoreFavorites = false;
+    if (showLoading && !isClosed) {
+      emit(TeacherLoading());
+    }
+
+    final result = await _teacherRepo.getFavorites(
+      page: 1,
+      perPage: _teachersPerPage,
+    );
+
+    if (isClosed || requestId != _favoritesRequestId) return;
+
+    switch (result) {
+      case Success(data: final response):
+        _favoritesLoaded = true;
+        final data = response.data;
+        _favoritesCurrentPage = data.currentPage;
+        _favoritesTotalPages = data.lastPage;
+        _favoritesHasMore =
+            data.data.isNotEmpty && _favoritesCurrentPage < _favoritesTotalPages;
+
+        _favoriteTeachers
+          ..clear()
+          ..addAll(data.data.map(_mapFavoriteToTeacher));
+
+        final syncedIds = _favoriteTeachers
+            .map((t) => t.id)
+            .whereType<int>()
+            .toSet()
+            .toList();
+        _favoriteIds = syncedIds;
+        await _teacherRepo.saveLocalFavoriteIds(syncedIds);
+
+        _emitSuccess();
+      case Failure(error: final error):
+        if (_favoriteTeachers.isEmpty && _allTab.teachers.isEmpty) {
+          emit(TeacherError(errorHandler: error));
+        } else {
+          emit(TeacherRefreshFailure(errorHandler: error));
+          _emitSuccess();
+        }
+    }
+  }
+
+  Future<void> loadMoreFavorites() async {
+    if (_isLoadingMoreFavorites || !_favoritesHasMore || isClosed) return;
+
+    final int requestId = _favoritesRequestId;
+    _isLoadingMoreFavorites = true;
+    _emitSuccess();
+
+    final result = await _teacherRepo.getFavorites(
+      page: _favoritesCurrentPage + 1,
+      perPage: _teachersPerPage,
+    );
+
+    if (isClosed || requestId != _favoritesRequestId) return;
+    _isLoadingMoreFavorites = false;
+
+    switch (result) {
+      case Success(data: final response):
+        final data = response.data;
+        _favoritesCurrentPage = data.currentPage;
+        _favoritesTotalPages = data.lastPage;
+        _favoritesHasMore =
+            data.data.isNotEmpty && _favoritesCurrentPage < _favoritesTotalPages;
+
+        final existingIds = _favoriteTeachers.map((t) => t.id).toSet();
+        for (final fav in data.data) {
+          if (!existingIds.contains(fav.id)) {
+            _favoriteTeachers.add(_mapFavoriteToTeacher(fav));
+            existingIds.add(fav.id);
+          }
+          if (!_favoriteIds.contains(fav.id)) {
+            _favoriteIds.add(fav.id);
+          }
+        }
+        await _teacherRepo.saveLocalFavoriteIds(_favoriteIds);
+        _emitSuccess();
+      case Failure(error: final error):
+        emit(TeacherRefreshFailure(errorHandler: error));
+        _emitSuccess();
+    }
+  }
+
+  TeacherModelPublic _mapFavoriteToTeacher(dynamic fav) {
+    final existing =
+        _allTab.teachers.where((t) => t.id == fav.id).firstOrNull ??
+            _onlineTab.teachers.where((t) => t.id == fav.id).firstOrNull;
+    if (existing != null) {
+      return existing.copyWith(
+        photoUrl: (fav.photoUrl as String?) ?? existing.photoUrl,
+        isOnline: (fav.isOnline as bool?) ?? existing.isOnline,
+        rating: (fav.rating as num?) ?? existing.rating,
+        reviewsCount: (fav.reviewsCount as int?) ?? existing.reviewsCount,
+        isFavorite: (fav.isFavorite as bool?) ?? true,
+      );
+    }
+
+    return TeacherModelPublic(
+      id: fav.id as int,
+      name: fav.name as String?,
+      photoUrl: fav.photoUrl as String?,
+      qualification: fav.qualification as String?,
+      country: fav.country as String?,
+      experienceYears: fav.experienceYears as int?,
+      isOnline: fav.isOnline as bool?,
+      rating: fav.rating as num?,
+      reviewsCount: fav.reviewsCount as int?,
+      isFavorite: (fav.isFavorite as bool?) ?? true,
+    );
+  }
+
+  Future<void> _syncFavoritesFromTeachers(
+    List<TeacherModelPublic> teachers,
+  ) async {
+    bool changed = false;
+    final favSet = _favoriteIds.toSet();
+    for (final teacher in teachers) {
+      final id = teacher.id;
+      final isFav = teacher.isFavorite;
+      if (id == null || isFav == null) continue;
+      if (isFav && !favSet.contains(id)) {
+        favSet.add(id);
+        changed = true;
+      } else if (!isFav && favSet.contains(id)) {
+        favSet.remove(id);
+        changed = true;
       }
-    } else {
-      _applyLocalFilters();
+    }
+    if (changed) {
+      _favoriteIds = favSet.toList();
+      await _teacherRepo.saveLocalFavoriteIds(_favoriteIds);
+    }
+  }
+
+  void _setTeacherFavoriteInCaches(int teacherId, bool isFav) {
+    final allIdx = _allTab.teachers.indexWhere((t) => t.id == teacherId);
+    if (allIdx != -1) {
+      _allTab.teachers[allIdx] =
+          _allTab.teachers[allIdx].copyWith(isFavorite: isFav);
+    }
+    final onlineIdx = _onlineTab.teachers.indexWhere((t) => t.id == teacherId);
+    if (onlineIdx != -1) {
+      _onlineTab.teachers[onlineIdx] =
+          _onlineTab.teachers[onlineIdx].copyWith(isFavorite: isFav);
+    }
+    if (_currentTeacherProfile?.id == teacherId) {
+      _currentTeacherProfile =
+          _currentTeacherProfile!.copyWith(isFavorite: isFav);
     }
   }
 
@@ -386,24 +755,30 @@ class TeacherCubit extends Cubit<TeacherState> {
     switch (result) {
       case Success(data: final response):
         isLoaded = true;
-        _allTeachersMaster.clear();
-        
+        _allTab.teachers.clear();
+
         final rawTeachers = response.data?.teachers ?? [];
         final filteredTeachers = rawTeachers.where((t) {
           final teacherSpecialties = t.specialties ?? [];
           if (teacherSpecialties.isEmpty) return false;
           return teacherSpecialties.any((specialty) {
             bool idMatch = specialty.id == trackId;
-            bool nameMatch = trackName != null && 
-                (specialty.name?.toLowerCase().contains(trackName.toLowerCase()) == true ||
-                 trackName.toLowerCase().contains(specialty.name?.toLowerCase() ?? ''));
+            bool nameMatch = trackName != null &&
+                (specialty.name
+                            ?.toLowerCase()
+                            .contains(trackName.toLowerCase()) ==
+                        true ||
+                    trackName
+                        .toLowerCase()
+                        .contains(specialty.name?.toLowerCase() ?? ''));
             return idMatch || nameMatch;
           });
         }).toList();
 
-        _allTeachersMaster.addAll(filteredTeachers);
+        _allTab.teachers.addAll(filteredTeachers);
+        _allTab.isLoaded = true;
         emit(TeacherSuccess(
-          teachers: _allTeachersMaster,
+          teachers: _allTab.teachers,
           pagination: response.data?.pagination,
         ));
       case Failure(error: final error):
@@ -411,90 +786,67 @@ class TeacherCubit extends Cubit<TeacherState> {
     }
   }
 
-  void _applyLocalFilters() {
-    var filteredList = List<TeacherModelPublic>.from(_allTeachersMaster);
-
-    // 1. Filter by Name (Search)
+  void _emitSuccess() {
+    var filteredFavorites = List<TeacherModelPublic>.from(_favoriteTeachers);
     if (currentName != null && currentName!.isNotEmpty) {
-      filteredList = filteredList.where((t) => 
-        (t.name?.toLowerCase() ?? '').contains(currentName!.toLowerCase())
-      ).toList();
-    }
-
-    // 2. Filter by Nationality
-    if (currentNationality != null && currentNationality != 'الكل') {
-      filteredList = filteredList.where((t) => t.country == currentNationality).toList();
-    }
-
-    // 3. Filter by Language
-    if (currentLanguage != null && currentLanguage != 'الكل') {
-      filteredList = filteredList.where((t) => 
-        (t.languages ?? []).any((l) => l.toLowerCase() == currentLanguage!.toLowerCase())
-      ).toList();
-    }
-
-    // 4. Filter by Status (Online/Offline)
-    if (currentStatus != null && currentStatus != 'الكل') {
-      final bool wantOnline = currentStatus == 'متصل الآن' || currentStatus == 'online';
-      filteredList = filteredList.where((t) => (t.isOnline ?? false) == wantOnline).toList();
-    }
-
-    // 5. Filter by Riwaya
-    if (currentRiwaya != null && currentRiwaya != 'الكل') {
-      // Assuming riwaya might be in specialties or another field if available
-      // For now, matching specialty name as a placeholder if riwaya isn't a direct field
-      filteredList = filteredList.where((t) => 
-        (t.specialties ?? []).any((s) => s.name?.contains(currentRiwaya!) ?? false)
-      ).toList();
-    }
-
-    // 6. Filter by Specialty ID
-    if (currentSpecialtyId != null) {
-      filteredList = filteredList.where((t) =>
-        (t.specialties ?? []).any((s) => s.id == currentSpecialtyId)
-      ).toList();
-    }
-
-    // 7. Filter by Rating
-    if (currentRating != null && currentRating! > 0) {
-      // Assuming rating exists in model, otherwise ignore
-    }
-
-    // 8. Filter by Student Track — only show teachers who teach the student's track.
-    // A teacher qualifies if their specialties list contains a track
-    // whose name matches (case-insensitive) the student's enrolled track.
-    if (currentStudentTrack != null && currentStudentTrack!.isNotEmpty) {
-      final studentTrackLower = currentStudentTrack!.toLowerCase();
-      filteredList = filteredList.where((t) {
-        final teacherSpecialties = t.specialties ?? [];
-        if (teacherSpecialties.isEmpty) return false;
-        return teacherSpecialties.any(
-          (specialty) => (specialty.name?.toLowerCase() ?? '').contains(studentTrackLower) ||
-                     studentTrackLower.contains(specialty.name?.toLowerCase() ?? ''),
-        );
-      }).toList();
+      final q = currentName!.toLowerCase();
+      filteredFavorites = filteredFavorites
+          .where((t) => (t.name?.toLowerCase() ?? '').contains(q))
+          .toList();
     }
 
     emit(TeacherSuccess(
-      teachers: filteredList,
-      pagination: null,
+      teachers: List<TeacherModelPublic>.from(_allTab.teachers),
+      pagination: _allTab.lastPagination,
+      hasMore: _allTab.hasMore,
+      isLoadingMore: _allTab.isLoadingMore,
+      onlineTeachers: _onlineTab.teachers
+          .where((t) => t.isOnline ?? false)
+          .toList(),
+      onlineHasMore: _onlineTab.hasMore,
+      isLoadingMoreOnline: _onlineTab.isLoadingMore,
+      favoriteTeachers: filteredFavorites,
+      favoritesHasMore: _favoritesHasMore,
+      isLoadingMoreFavorites: _isLoadingMoreFavorites,
     ));
   }
 
   Future<void> toggleFavorite(int teacherId) async {
+    final wasFavorite = _favoriteIds.contains(teacherId);
+    final nextFavorite = !wasFavorite;
+
     // Optimistic Update
     await _teacherRepo.toggleLocalFavorite(teacherId);
     _favoriteIds = _teacherRepo.getLocalFavoriteIds();
-    
-    _applyLocalFilters();
+    _setTeacherFavoriteInCaches(teacherId, nextFavorite);
+
+    if (wasFavorite) {
+      _favoriteTeachers.removeWhere((t) => t.id == teacherId);
+    } else {
+      final match =
+          _allTab.teachers.where((t) => t.id == teacherId).firstOrNull ??
+              _onlineTab.teachers.where((t) => t.id == teacherId).firstOrNull ??
+              (_currentTeacherProfile?.id == teacherId
+                  ? _currentTeacherProfile
+                  : null);
+      if (match != null && !_favoriteTeachers.any((t) => t.id == teacherId)) {
+        _favoriteTeachers.insert(0, match.copyWith(isFavorite: true));
+      }
+    }
+
+    _emitSuccess();
 
     // API Sync
     final result = await _teacherRepo.toggleFavorite(teacherId);
-    
+
     if (result is Failure) {
       await _teacherRepo.toggleLocalFavorite(teacherId); // Toggle back
       _favoriteIds = _teacherRepo.getLocalFavoriteIds();
-      _applyLocalFilters();
+      _setTeacherFavoriteInCaches(teacherId, wasFavorite);
+      _favoritesLoaded = false;
+      _emitSuccess();
+    } else {
+      _favoritesLoaded = false;
     }
   }
 
@@ -511,15 +863,26 @@ class TeacherCubit extends Cubit<TeacherState> {
     int? specialtyId,
     double? rating,
   }) {
-    if (name != null) currentName = name.trim().isEmpty ? null : name;
+    if (name != null) currentName = name.trim().isEmpty ? null : name.trim();
     if (nationality != null) currentNationality = nationality;
     if (language != null) currentLanguage = language;
     if (status != null) currentStatus = status;
     if (riwaya != null) currentRiwaya = riwaya;
     if (specialtyId != null) currentSpecialtyId = specialtyId;
-    if (rating != null) currentRating = rating;
+    if (rating != null) {
+      currentRating = rating <= 0 ? null : rating;
+    }
 
-    _applyLocalFilters();
+    _allTab.isLoaded = false;
+    _onlineTab.isLoaded = false;
+
+    if (_activeTabIndex == 1) {
+      getOnlineTeachers(isRefresh: true, showLoading: true);
+    } else if (_activeTabIndex == 2) {
+      _emitSuccess();
+    } else {
+      getTeachers(isRefresh: true, showLoading: true);
+    }
   }
 
   void clearFilters() {
@@ -531,7 +894,16 @@ class TeacherCubit extends Cubit<TeacherState> {
     currentSpecialtyId = null;
     currentRating = null;
     // Note: we do NOT reset currentStudentTrack here — it is always enforced.
-    _applyLocalFilters();
+    _allTab.isLoaded = false;
+    _onlineTab.isLoaded = false;
+
+    if (_activeTabIndex == 1) {
+      getOnlineTeachers(isRefresh: true, showLoading: true);
+    } else if (_activeTabIndex == 2) {
+      _emitSuccess();
+    } else {
+      getTeachers(isRefresh: true, showLoading: true);
+    }
   }
 
   TeacherModelPublic? _currentTeacherProfile;
@@ -539,8 +911,8 @@ class TeacherCubit extends Cubit<TeacherState> {
 
   void clearCurrentTeacherProfile() {
     _currentTeacherProfile = null;
-    if (_allTeachersMaster.isNotEmpty) {
-      _applyLocalFilters();
+    if (_allTab.isLoaded || _onlineTab.isLoaded) {
+      _emitSuccess();
     }
   }
 
@@ -554,10 +926,26 @@ class TeacherCubit extends Cubit<TeacherState> {
   void updateOnlineStatus(int teacherId, bool isOnline) {
     debugPrint('📡 TeacherCubit: Received online status update for teacher ID: $teacherId -> isOnline: $isOnline');
 
-    // 1. Update in master list
-    final index = _allTeachersMaster.indexWhere((t) => _matchesTeacherId(t, teacherId));
+    // 1. Update in cached lists
+    final index =
+        _allTab.teachers.indexWhere((t) => _matchesTeacherId(t, teacherId));
     if (index != -1) {
-      _allTeachersMaster[index] = _allTeachersMaster[index].copyWith(isOnline: isOnline);
+      _allTab.teachers[index] =
+          _allTab.teachers[index].copyWith(isOnline: isOnline);
+    }
+    final onlineIndex =
+        _onlineTab.teachers.indexWhere((t) => _matchesTeacherId(t, teacherId));
+    if (onlineIndex != -1) {
+      _onlineTab.teachers[onlineIndex] =
+          _onlineTab.teachers[onlineIndex].copyWith(isOnline: isOnline);
+    } else if (isOnline && index != -1) {
+      _onlineTab.teachers.insert(0, _allTab.teachers[index]);
+    }
+    final favIndex =
+        _favoriteTeachers.indexWhere((t) => _matchesTeacherId(t, teacherId));
+    if (favIndex != -1) {
+      _favoriteTeachers[favIndex] =
+          _favoriteTeachers[favIndex].copyWith(isOnline: isOnline);
     }
 
     // 2. Notify HomeCubit
@@ -579,7 +967,7 @@ class TeacherCubit extends Cubit<TeacherState> {
     } else if (state is GetTeacherProfileSuccess || _currentTeacherProfile != null) {
       debugPrint('📡 TeacherCubit: Currently on profile view; kept profile state intact');
     } else {
-      _applyLocalFilters();
+      _emitSuccess();
     }
   }
 
@@ -590,6 +978,7 @@ class TeacherCubit extends Cubit<TeacherState> {
       case Success(data: final response):
         if (response.data != null) {
           _currentTeacherProfile = response.data;
+          await _syncFavoritesFromTeachers([response.data!]);
           emit(GetTeacherProfileSuccess(teacher: response.data!));
         } else {
           emit(GetTeacherProfileFailure(

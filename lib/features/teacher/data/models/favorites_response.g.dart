@@ -63,6 +63,10 @@ FavoriteTeacherModel _$FavoriteTeacherModelFromJson(
   qualification: json['qualification'] as String?,
   country: json['country'] as String?,
   experienceYears: (json['experience_years'] as num?)?.toInt(),
+  isOnline: json['is_online'] as bool?,
+  rating: json['rating'] as num?,
+  reviewsCount: (json['reviews_count'] as num?)?.toInt(),
+  isFavorite: json['is_favorite'] as bool?,
 );
 
 Map<String, dynamic> _$FavoriteTeacherModelToJson(
@@ -74,4 +78,8 @@ Map<String, dynamic> _$FavoriteTeacherModelToJson(
   'qualification': instance.qualification,
   'country': instance.country,
   'experience_years': instance.experienceYears,
+  'is_online': instance.isOnline,
+  'rating': instance.rating,
+  'reviews_count': instance.reviewsCount,
+  'is_favorite': instance.isFavorite,
 };

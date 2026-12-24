@@ -7,6 +7,7 @@ class UnifiedSession {
   final String? teacherName;
   final String? teacherPhoto;
   final String? date;
+  final DateTime? parsedDate;
   final String? time;
   final num? duration;
   final String? recordingUrl;
@@ -23,6 +24,7 @@ class UnifiedSession {
     this.teacherName,
     this.teacherPhoto,
     this.date,
+    this.parsedDate,
     this.time,
     this.duration,
     this.recordingUrl,

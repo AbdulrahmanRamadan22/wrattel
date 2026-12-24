@@ -26,7 +26,6 @@ import '../../features/home/data/models/tracks_response.dart';
 import '../../features/teacher/data/models/teachers_response.dart';
 import '../../features/teacher/data/models/teacher_profile_response.dart';
 import '../../features/teacher/data/models/favorites_response.dart';
-import '../../features/packages/data/models/user_packages_response.dart';
 import '../../features/packages/data/models/package_plan.dart';
 import '../../features/booking/data/models/booking_response.dart';
 import '../../features/booking/data/models/teacher_availability_response.dart';
@@ -46,7 +45,7 @@ import '../../features/gifting/data/models/buy_gift_response.dart';
 import '../../features/teacher/data/models/rate_teacher_request.dart';
 import '../../features/teacher/data/models/rate_teacher_response.dart';
 import '../../features/layout/data/models/contact_settings_response.dart';
-import '../../features/my_sessions/data/models/calls_response.dart';
+import '../../features/my_sessions/data/models/sessions_log_response.dart';
 import '../../features/notifications/data/models/device_token_request.dart';
 import '../../features/notifications/data/models/notifications_response.dart';
 import '../../features/Followers/data/models/add_follower_response.dart';
@@ -215,12 +214,6 @@ abstract class ApiServices {
     @Query('per_page') int perPage,
   );
 
-  /// Get student's purchased packages and balance summary
-  @GET(ApiConstant.userPackages)
-  Future<UserPackagesResponse> getUserPackages(
-    @Query('page') int page,
-    @Query('per_page') int perPage,
-  );
   /// Get student's upcoming bookings
   @GET(ApiConstant.myUpcomingBookings)
   Future<BookingUpcomingResponse> getUpcomingBookings(
@@ -328,9 +321,13 @@ abstract class ApiServices {
   @GET(ApiConstant.contactSettings)
   Future<ContactSettingsResponse> getContactSettings();
 
-  /// Get student's call history
-  @GET(ApiConstant.calls)
-  Future<CallsResponse> getCalls(@Query('page') int page);
+  /// Get unified student sessions log
+  @GET(ApiConstant.sessionsLog)
+  Future<SessionsLogResponse> getSessionsLog(
+    @Query('type') String type,
+    @Query('page') int page,
+    @Query('per_page') int perPage,
+  );
 
   @POST(ApiConstant.registerDevice)
   Future<void> registerDevice(@Body() RegisterDeviceRequest request);

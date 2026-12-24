@@ -328,7 +328,7 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
     case RoutesName.mySessionsScreen:
       return MaterialPageRoute(
         builder: (_) => BlocProvider.value(
-          value: getIt<CallsCubit>()..getCalls(),
+          value: getIt<CallsCubit>()..getCalls(isRefresh: true),
           child: const MySessionsScreen(),
         ),
       );

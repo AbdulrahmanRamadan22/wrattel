@@ -20,7 +20,7 @@ class StatusDot extends StatelessWidget {
       width: size.w,
       height: size.w,
       decoration: BoxDecoration(
-        color: isAvailable ? AppColors.successColor : AppColors.errorColor,
+        color: isAvailable ? AppColors.successColor : Colors.grey[400],
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: 2),
       ),

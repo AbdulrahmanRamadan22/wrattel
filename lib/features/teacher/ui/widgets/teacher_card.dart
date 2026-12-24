@@ -252,8 +252,53 @@ class NationalityBadge extends StatelessWidget {
 
   const NationalityBadge({super.key, required this.nationality});
 
+  static String _localizeCountry(String code) {
+    switch (code.trim().toUpperCase()) {
+      case 'EG':
+        return 'مصر';
+      case 'SA':
+        return 'السعودية';
+      case 'SY':
+        return 'سوريا';
+      case 'MA':
+        return 'المغرب';
+      case 'AE':
+        return 'الإمارات';
+      case 'KW':
+        return 'الكويت';
+      case 'JO':
+        return 'الأردن';
+      case 'PS':
+        return 'فلسطين';
+      case 'YE':
+        return 'اليمن';
+      case 'SD':
+        return 'السودان';
+      case 'DZ':
+        return 'الجزائر';
+      case 'TN':
+        return 'تونس';
+      case 'IQ':
+        return 'العراق';
+      case 'OM':
+        return 'عُمان';
+      case 'QA':
+        return 'قطر';
+      case 'BH':
+        return 'البحرين';
+      case 'LB':
+        return 'لبنان';
+      case 'LY':
+        return 'ليبيا';
+      default:
+        return code.toUpperCase();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final display = _localizeCountry(nationality);
+    if (display.isEmpty) return const SizedBox.shrink();
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
       decoration: BoxDecoration(
@@ -261,12 +306,12 @@ class NationalityBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(6.r),
       ),
       child: Text(
-        nationality.toUpperCase(),
+        display,
         style: AppTextStyles.overline.copyWith(
           fontSize: 9.sp,
           color: AppColors.textSecondaryColor,
           fontWeight: FontWeight.w800,
-          letterSpacing: 0.5,
+          fontFamily: 'Cairo',
         ),
       ),
     );

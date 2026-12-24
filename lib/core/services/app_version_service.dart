@@ -1,12 +1,27 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:wrattel/core/cache/shared_pref.dart';
+import 'package:wrattel/core/cache/shared_pref_keys.dart';
 import 'package:wrattel/core/di/dependency_injection.dart';
 import 'package:wrattel/core/models/app_version_response.dart';
 import 'package:wrattel/core/networking/api_services.dart';
+import 'package:wrattel/core/networking/internet_connection_service.dart';
 import 'package:wrattel/core/routing/routes_name.dart';
 import 'package:wrattel/core/widgets/app_update_dialog.dart';
+
+class AppUpdatePrompt {
+  final AppVersionData data;
+  final String? fallbackMessage;
+
+  const AppUpdatePrompt({
+    required this.data,
+    this.fallbackMessage,
+  });
+}
 
 /// Checks app version against the backend `/v1/app-version` endpoint and
 /// coordinates optional / forced (`HTTP 426`) update prompts.
@@ -15,19 +30,23 @@ class AppVersionService {
 
   static final AppVersionService instance = AppVersionService._();
 
+  static const Duration _checkCooldown = Duration(minutes: 2);
+  static const Duration _optionalUpdateCooldown = Duration(hours: 24);
+
+  /// Active force-update prompt observed by [ForceUpdateOverlay] above [Navigator].
+  final ValueNotifier<AppUpdatePrompt?> forceUpdateNotifier =
+      ValueNotifier<AppUpdatePrompt?>(null);
+
   String _currentVersion = '';
   int _currentBuildNumber = 0;
   bool _isInitialized = false;
 
   bool _isChecking = false;
-  DateTime? _lastCheckTime;
+  DateTime? _lastSuccessfulCheckTime;
 
-  bool _isDialogVisible = false;
-  bool _isShowingForceDialog = false;
+  bool _isOptionalDialogVisible = false;
   int? _dismissedOptionalBuild;
-
-  AppVersionData? _pendingForceData;
-  String? _pendingFallbackMessage;
+  StreamSubscription<bool>? _connectivitySub;
 
   String get currentVersion => _currentVersion;
   int get currentBuildNumber => _currentBuildNumber;
@@ -35,6 +54,7 @@ class AppVersionService {
       _currentBuildNumber > 0 ? '$_currentBuildNumber' : '';
   String get platform => Platform.isIOS ? 'ios' : 'android';
   String get appType => 'student';
+  bool get isForceUpdateActive => forceUpdateNotifier.value != null;
 
   /// Loads and caches app version & build number from the native bundle.
   Future<void> init() async {
@@ -52,14 +72,30 @@ class AppVersionService {
     }
   }
 
-  /// Calls `GET /api/v1/app-version` (public endpoint) and displays an update
-  /// dialog if a forced or optional update is required/available.
-  Future<void> checkForUpdate({bool forceCheck = false}) async {
-    if (_isChecking || _isShowingForceDialog) return;
+  /// Listens for internet restoration so missed startup checks run automatically.
+  void startConnectivityListener() {
+    _connectivitySub ??= InternetConnectionService().connectionChange.listen(
+      (isConnected) {
+        if (isConnected) {
+          checkForUpdate();
+        }
+      },
+    );
+  }
 
-    if (!forceCheck && _lastCheckTime != null) {
-      final sinceLast = DateTime.now().difference(_lastCheckTime!);
-      if (sinceLast < const Duration(minutes: 2)) {
+  Future<void> disposeConnectivityListener() async {
+    await _connectivitySub?.cancel();
+    _connectivitySub = null;
+  }
+
+  /// Calls `GET /api/v1/app-version` (public endpoint) and displays an update
+  /// prompt if a forced or optional update is required/available.
+  Future<void> checkForUpdate({bool forceCheck = false}) async {
+    if (_isChecking) return;
+
+    if (!forceCheck && _lastSuccessfulCheckTime != null) {
+      final sinceLast = DateTime.now().difference(_lastSuccessfulCheckTime!);
+      if (sinceLast < _checkCooldown) {
         return;
       }
     }
@@ -73,7 +109,7 @@ class AppVersionService {
         _currentBuildNumber,
         _currentVersion,
       );
-      _lastCheckTime = DateTime.now();
+      _lastSuccessfulCheckTime = DateTime.now();
 
       final data = response.data;
       if (!response.status || data == null) return;
@@ -91,22 +127,29 @@ class AppVersionService {
               _currentBuildNumber < data.latestBuildNumber!);
 
       if (isForce) {
-        _presentDialog(
-          data,
-          isForce: true,
-          fallbackMessage: response.message,
+        _activateForceUpdate(
+          AppUpdatePrompt(data: data, fallbackMessage: response.message),
         );
-      } else if (isUpdateAvailable) {
-        final targetBuild = data.latestBuildNumber;
-        if (targetBuild != null && _dismissedOptionalBuild == targetBuild) {
-          return;
-        }
-        _presentDialog(
+        return;
+      }
+
+      // If admin lifted a forced block from dashboard, unblock cleanly.
+      if (isForceUpdateActive) {
+        forceUpdateNotifier.value = null;
+      }
+
+      if (isUpdateAvailable && !_shouldSuppressOptionalUpdate(data)) {
+        _presentOptionalDialog(
           data,
-          isForce: false,
           fallbackMessage: response.message,
         );
       }
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 426) {
+        handleUpgradeRequired(e.response?.data);
+        return;
+      }
+      debugPrint('⚠️ AppVersionService.checkForUpdate DioException: $e');
     } catch (e) {
       debugPrint('⚠️ AppVersionService.checkForUpdate error: $e');
     } finally {
@@ -144,67 +187,109 @@ class AppVersionService {
       );
     }
 
-    _presentDialog(
-      data,
-      isForce: true,
-      fallbackMessage: fallbackMessage,
+    _activateForceUpdate(
+      AppUpdatePrompt(data: data, fallbackMessage: fallbackMessage),
     );
   }
 
-  /// Shows any queued force-update prompt if the navigator was not ready yet.
-  void consumePendingForceUpdate() {
-    final pending = _pendingForceData;
-    if (pending == null) return;
-    final msg = _pendingFallbackMessage;
-    _pendingForceData = null;
-    _pendingFallbackMessage = null;
-    _presentDialog(pending, isForce: true, fallbackMessage: msg);
+  void _activateForceUpdate(AppUpdatePrompt next) {
+    _dismissOptionalDialogIfOpen();
+
+    final current = forceUpdateNotifier.value;
+    if (current != null && !_shouldReplacePrompt(current, next)) {
+      return;
+    }
+    forceUpdateNotifier.value = next;
   }
 
-  void _presentDialog(
+  bool _shouldReplacePrompt(AppUpdatePrompt current, AppUpdatePrompt next) {
+    final curStore = current.data.storeUrl?.trim() ?? '';
+    final nextStore = next.data.storeUrl?.trim() ?? '';
+    final curVer = current.data.latestVersion?.trim() ?? '';
+    final nextVer = next.data.latestVersion?.trim() ?? '';
+    final curMsg = current.data.messageAr?.trim() ?? '';
+    final nextMsg = next.data.messageAr?.trim() ?? '';
+
+    return (curStore.isEmpty && nextStore.isNotEmpty) ||
+        (curVer.isEmpty && nextVer.isNotEmpty) ||
+        (curMsg.isEmpty && nextMsg.isNotEmpty);
+  }
+
+  void _dismissOptionalDialogIfOpen() {
+    if (!_isOptionalDialogVisible) return;
+    final context = RoutesName.navigatorKey.currentContext;
+    if (context != null) {
+      try {
+        Navigator.of(context, rootNavigator: true).pop();
+      } catch (_) {}
+    }
+    _isOptionalDialogVisible = false;
+  }
+
+  bool _shouldSuppressOptionalUpdate(AppVersionData data) {
+    final targetBuild = data.latestBuildNumber;
+    if (targetBuild == null || targetBuild <= 0) return false;
+
+    if (_dismissedOptionalBuild == targetBuild) return true;
+
+    final savedBuild = SharedPrefHelper.getData(
+      key: SharedPrefKeys.optionalUpdateDismissedBuild,
+    );
+    final savedAtMs = SharedPrefHelper.getData(
+      key: SharedPrefKeys.optionalUpdateDismissedAt,
+    );
+
+    if (savedBuild is int && savedBuild == targetBuild && savedAtMs is int) {
+      final elapsed = DateTime.now().millisecondsSinceEpoch - savedAtMs;
+      if (elapsed >= 0 && elapsed < _optionalUpdateCooldown.inMilliseconds) {
+        _dismissedOptionalBuild = targetBuild;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Future<void> _recordOptionalUpdateDismissed(AppVersionData data) async {
+    final targetBuild = data.latestBuildNumber;
+    if (targetBuild == null || targetBuild <= 0) return;
+    _dismissedOptionalBuild = targetBuild;
+    await SharedPrefHelper.saveData(
+      key: SharedPrefKeys.optionalUpdateDismissedBuild,
+      value: targetBuild,
+    );
+    await SharedPrefHelper.saveData(
+      key: SharedPrefKeys.optionalUpdateDismissedAt,
+      value: DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  void _presentOptionalDialog(
     AppVersionData data, {
-    required bool isForce,
     String? fallbackMessage,
   }) {
+    if (isForceUpdateActive || _isOptionalDialogVisible) return;
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (isForceUpdateActive || _isOptionalDialogVisible) return;
       final context = RoutesName.navigatorKey.currentContext;
-      if (context == null) {
-        if (isForce) {
-          _pendingForceData = data;
-          _pendingFallbackMessage = fallbackMessage;
-        }
-        return;
-      }
+      if (context == null) return;
 
-      if (_isDialogVisible) {
-        if (_isShowingForceDialog || !isForce) {
-          return;
-        }
-        // Upgrade an already-open optional dialog to a forced one
-        try {
-          Navigator.of(context, rootNavigator: true).pop();
-        } catch (_) {}
-        _isDialogVisible = false;
-      }
-
-      _isDialogVisible = true;
-      _isShowingForceDialog = isForce;
+      _isOptionalDialogVisible = true;
 
       showDialog<void>(
         context: context,
-        barrierDismissible: !isForce,
+        barrierDismissible: true,
         useRootNavigator: true,
         builder: (_) => AppUpdateDialog(
           data: data,
-          isForce: isForce,
+          isForce: false,
           fallbackMessage: fallbackMessage,
           onLaterPressed: () {
-            _dismissedOptionalBuild = data.latestBuildNumber;
+            unawaited(_recordOptionalUpdateDismissed(data));
           },
         ),
       ).whenComplete(() {
-        _isDialogVisible = false;
-        _isShowingForceDialog = false;
+        _isOptionalDialogVisible = false;
       });
     });
   }

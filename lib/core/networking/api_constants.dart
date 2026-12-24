@@ -38,7 +38,6 @@ class ApiConstant {
   static const String teacherProfile = 'student/teachers/{id}';
   static const String toggleFavorite = 'student/favorites/toggle';
   static const String getFavorites = 'student/favorites';
-  static const String userPackages = 'student/user-packages';
   static const String myUpcomingBookings = 'student/my-bookings/upcoming';
   static const String myBookingHistory = 'student/my-bookings/history';
   static const String teacherAvailableSlots = 'student/{id}/available-slots';
@@ -58,7 +57,7 @@ class ApiConstant {
   static const String rateTeacher = 'student/rate-teacher';
   static const String cancelBooking = 'student/cancel-booking';
   static const String contactSettings = 'student/contact-settings';
-  static const String calls = 'student/calls';
+  static const String sessionsLog = 'student/sessions-log';
   static const String registerDevice = 'v1/devices/register';
   static const String unregisterDevice = 'v1/devices/unregister';
   static const String notifications = 'v1/notifications';

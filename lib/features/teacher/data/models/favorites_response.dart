@@ -66,6 +66,13 @@ class FavoriteTeacherModel {
   final String? country;
   @JsonKey(name: 'experience_years')
   final int? experienceYears;
+  @JsonKey(name: 'is_online')
+  final bool? isOnline;
+  final num? rating;
+  @JsonKey(name: 'reviews_count')
+  final int? reviewsCount;
+  @JsonKey(name: 'is_favorite')
+  final bool? isFavorite;
 
   FavoriteTeacherModel({
     required this.id,
@@ -74,6 +81,10 @@ class FavoriteTeacherModel {
     this.qualification,
     this.country,
     this.experienceYears,
+    this.isOnline,
+    this.rating,
+    this.reviewsCount,
+    this.isFavorite,
   });
 
   factory FavoriteTeacherModel.fromJson(Map<String, dynamic> json) =>

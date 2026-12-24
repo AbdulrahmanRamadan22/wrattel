@@ -24,23 +24,33 @@ class _WrattelAppState extends State<WrattelApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AppVersionService.instance.startConnectivityListener();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AppVersionService.instance.consumePendingForceUpdate();
       AppVersionService.instance.checkForUpdate(forceCheck: true);
     });
   }
 
   @override
   void dispose() {
+    AppVersionService.instance.disposeConnectivityListener();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
+  Future<bool> didPopRoute() async {
+    if (AppVersionService.instance.isForceUpdateActive) {
+      return true;
+    }
+    return super.didPopRoute();
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      AppVersionService.instance.consumePendingForceUpdate();
-      AppVersionService.instance.checkForUpdate();
+      AppVersionService.instance.checkForUpdate(
+        forceCheck: AppVersionService.instance.isForceUpdateActive,
+      );
     }
   }
 

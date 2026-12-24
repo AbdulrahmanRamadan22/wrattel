@@ -1,4 +1,4 @@
-import 'package:wrattel/features/packages/data/models/user_packages_response.dart';
+import 'package:wrattel/features/mybalance/data/models/wallet_response.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import 'package:wrattel/features/booking/data/models/booking_response.dart';
 import '../../../../core/networking/api_error_model.dart';
@@ -44,19 +44,19 @@ final class GetTracksFailure extends HomeState {
   final ApiErrorModel error;
   const GetTracksFailure(this.error);
 }
-// ── User Packages & Balance ──────────────────────────────────────────────────
-final class GetUserPackagesLoading extends HomeState {
-  const GetUserPackagesLoading();
+// ── Wallet & Balance ────────────────────────────────────────────────────────
+final class GetWalletLoading extends HomeState {
+  const GetWalletLoading();
 }
 
-final class GetUserPackagesSuccess extends HomeState {
-  final UserPackagesResponse response;
-  const GetUserPackagesSuccess(this.response);
+final class GetWalletSuccess extends HomeState {
+  final WalletResponse response;
+  const GetWalletSuccess(this.response);
 }
 
-final class GetUserPackagesFailure extends HomeState {
+final class GetWalletFailure extends HomeState {
   final ApiErrorModel error;
-  const GetUserPackagesFailure(this.error);
+  const GetWalletFailure(this.error);
 }
 
 // ── Private Call ────────────────────────────────────────────────────────────

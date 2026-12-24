@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../../core/cache/shared_pref.dart';
 import '../../core/cache/shared_pref_keys.dart';
@@ -23,10 +24,9 @@ class DioFactory {
           'Accept': 'application/json', // ✅ أضف ده
           'Content-Type': 'application/json', // ✅ وده
         };
-      // addDioHeaders();
       addAppVersionInterceptor();
-      addDioInterceptor();
       addTokenInterceptor();
+      addDioInterceptor();
       addAuthInterceptor();
       addRateLimitRetryInterceptor();
 
@@ -53,13 +53,40 @@ class DioFactory {
   }
 
   static void addDioInterceptor() {
+    if (!kDebugMode) return;
+
     dio?.interceptors.add(
       PrettyDioLogger(
-        requestBody: true,
+        request: true,
         requestHeader: true,
+        requestBody: true,
         responseHeader: true,
+        responseBody: true,
+        error: true,
+        compact: false,
+        maxWidth: 150,
+        enabled: kDebugMode,
+        logPrint: _debugLogPrint,
       ),
     );
+  }
+
+  /// Prints full text via [debugPrint] in <= 850-char chunks so Android logcat
+  /// never truncates long responses or drops lines in debug builds.
+  static void _debugLogPrint(Object object) {
+    const int maxChunk = 850;
+    final text = object.toString();
+    for (final line in text.split('\n')) {
+      if (line.length <= maxChunk) {
+        debugPrint(line);
+      } else {
+        for (int i = 0; i < line.length; i += maxChunk) {
+          final end =
+              (i + maxChunk < line.length) ? i + maxChunk : line.length;
+          debugPrint(line.substring(i, end));
+        }
+      }
+    }
   }
 
   static void addTokenInterceptor() {
@@ -98,9 +125,7 @@ class DioFactory {
           return handler.next(options);
         },
         onError: (DioException e, handler) {
-          final isVersionCheck =
-              e.requestOptions.path.toLowerCase().contains('app-version');
-          if (!isVersionCheck && e.response?.statusCode == 426) {
+          if (e.response?.statusCode == 426) {
             AppVersionService.instance.handleUpgradeRequired(
               e.response?.data,
             );
@@ -128,7 +153,7 @@ class DioFactory {
                   (e.response?.data is Map &&
                       e.response?.data['message'] == 'Unauthenticated.'))) {
             // Clear token
-            await SharedPrefHelper.removeData(key: SharedPrefKeys.token);
+            await SharedPrefHelper.removeSecuredData(key: SharedPrefKeys.token);
             // Redirect to login
             RoutesName.navigatorKey.currentState?.pushNamedAndRemoveUntil(
               RoutesName.loginScreen,

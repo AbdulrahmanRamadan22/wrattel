@@ -10,17 +10,45 @@ final class CallsInitial extends CallsState {
 }
 
 final class CallsLoading extends CallsState {
-  const CallsLoading();
+  final int tabIndex;
+  const CallsLoading({this.tabIndex = 0});
+}
+
+class SessionsTabSnapshot {
+  final List<UnifiedSession> sessions;
+  final int totalSessions;
+  final double averageRating;
+  final bool hasMore;
+  final bool isLoadingMore;
+  final bool isLoaded;
+
+  const SessionsTabSnapshot({
+    this.sessions = const [],
+    this.totalSessions = 0,
+    this.averageRating = 0.0,
+    this.hasMore = false,
+    this.isLoadingMore = false,
+    this.isLoaded = false,
+  });
 }
 
 final class CallsSuccess extends CallsState {
-  final List<UnifiedSession> calls;
-  final bool hasMore;
-  final bool isLoadingMore;
-  const CallsSuccess(this.calls, {this.hasMore = false, this.isLoadingMore = false});
+  final Map<int, SessionsTabSnapshot> tabs;
+  final String? loadMoreError;
+  final int loadMoreErrorId;
+
+  const CallsSuccess({
+    required this.tabs,
+    this.loadMoreError,
+    this.loadMoreErrorId = 0,
+  });
+
+  SessionsTabSnapshot snapshotForTab(int tabIndex) =>
+      tabs[tabIndex] ?? const SessionsTabSnapshot();
 }
 
 final class CallsError extends CallsState {
   final ApiErrorModel errorModel;
-  const CallsError(this.errorModel);
+  final int tabIndex;
+  const CallsError(this.errorModel, {this.tabIndex = 0});
 }

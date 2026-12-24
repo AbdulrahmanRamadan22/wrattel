@@ -1,4 +1,4 @@
-import 'package:wrattel/features/packages/data/models/user_packages_response.dart';
+import 'package:wrattel/features/mybalance/data/models/wallet_response.dart';
 import 'package:wrattel/features/teacher/data/models/teachers_response.dart';
 import 'package:wrattel/features/booking/data/models/booking_response.dart';
 import '../../../../core/networking/api_error_handler.dart';
@@ -32,9 +32,9 @@ class HomeRepo {
     }
   }
 
-  Future<ApiResult<UserPackagesResponse>> getUserPackages(int page, int perPage) async {
+  Future<ApiResult<WalletResponse>> getWallet() async {
     try {
-      final response = await _apiServices.getUserPackages(page, perPage);
+      final response = await _apiServices.getWallet();
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

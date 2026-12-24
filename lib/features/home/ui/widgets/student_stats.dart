@@ -15,17 +15,12 @@ class StudentStats extends StatelessWidget {
     return BlocBuilder<HomeCubit, HomeState>(
       builder: (context, state) {
         final cubit = context.read<HomeCubit>();
-        final summary = cubit.packageSummary;
-        
-        final bool isLoading = state is GetUserPackagesLoading;
-        
-        final int remainingMins = (summary?.totalRemainingMinutes ?? 0).toInt();
-        final int originalMins = (summary?.totalOriginalMinutes ?? 0).toInt();
-        final int learningMins = originalMins - remainingMins;
-        final int totalActiveRemainingMinutes = (summary?.totalActiveRemainingMinutes ?? 0).toInt();
-              
+        final summary = cubit.walletSummary;
 
+        final bool isLoading = state is GetWalletLoading;
 
+        final int availableMinutes = summary?.availableMinutes ?? 0;
+        final int usedMinutes = summary?.usedMinutes ?? 0;
 
         return AppShimmer(
           isLoading: isLoading && summary == null,
@@ -39,7 +34,7 @@ class StudentStats extends StatelessWidget {
                 Expanded(
                   child: StatItem(
                     label: 'ساعات التعلم',
-                    value: '$learningMins دقيقة',
+                    value: '$usedMinutes دقيقة',
                     icon: Icons.access_time_filled_rounded,
                     bg: const Color(0xFFE0F2F1), // Light Teal
                     color: const Color(0xFF009688), // Teal
@@ -49,7 +44,7 @@ class StudentStats extends StatelessWidget {
                 Expanded(
                   child: StatItem(
                     label: 'الرصيد المتبقي',
-                    value: '$totalActiveRemainingMinutes دقيقة',
+                    value: '$availableMinutes دقيقة',
                     icon: Icons.timer_rounded,
                     bg: const Color(0xFFFFF8E1), // Light Amber
                     color: const Color(0xFFFFC107), // Amber

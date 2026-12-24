@@ -98,6 +98,7 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
     if (state == AppLifecycleState.resumed) {
       // Whenever the app is resumed or brought back to foreground, check for any new notifications
       getIt<NotificationsCubit>().getNotifications(isRefresh: true);
+      FcmService.instance.registerDeviceToken();
     }
   }
 
