@@ -306,9 +306,29 @@ class _ApiServices implements ApiServices {
   }
 
   @override
-  Future<TeachersResponse> getTrackTeachers(int trackId) async {
+  Future<TeachersResponse> getTrackTeachers(
+    int trackId,
+    int page,
+    int perPage,
+    String? name,
+    String? nationality,
+    String? language,
+    String? status,
+    String? riwaya,
+    double? rating,
+  ) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'page': page,
+      r'per_page': perPage,
+      r'search': name,
+      r'nationality': nationality,
+      r'language': language,
+      r'status': status,
+      r'riwaya': riwaya,
+      r'rating': rating,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<TeachersResponse>(

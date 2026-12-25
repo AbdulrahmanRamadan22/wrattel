@@ -43,9 +43,29 @@ class TeacherRepo {
     }
   }
 
-  Future<ApiResult<TeachersResponse>> getTrackTeachers(int trackId) async {
+  Future<ApiResult<TeachersResponse>> getTrackTeachers({
+    required int trackId,
+    int page = 1,
+    int perPage = 15,
+    String? name,
+    String? nationality,
+    String? language,
+    String? status,
+    String? riwaya,
+    double? rating,
+  }) async {
     try {
-      final response = await _apiServices.getTrackTeachers(trackId);
+      final response = await _apiServices.getTrackTeachers(
+        trackId,
+        page,
+        perPage,
+        name,
+        nationality,
+        language,
+        status,
+        riwaya,
+        rating,
+      );
       return Success(response);
     } catch (error) {
       return Failure(ApiErrorHandler.handle(error));

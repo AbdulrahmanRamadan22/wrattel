@@ -78,7 +78,13 @@ class GetTrackTeachersLoading extends TeacherState {}
 
 class GetTrackTeachersSuccess extends TeacherState {
   final List<TeacherModelPublic> teachers;
-  const GetTrackTeachersSuccess({required this.teachers});
+  final bool hasMore;
+  final bool isLoadingMore;
+  const GetTrackTeachersSuccess({
+    required this.teachers,
+    this.hasMore = false,
+    this.isLoadingMore = false,
+  });
 }
 
 class GetTrackTeachersError extends TeacherState {
@@ -758,8 +764,25 @@ class TeacherCubit extends Cubit<TeacherState> {
     }
   }
 
-  final List<TeacherModelPublic> _trackTeachers = [];
-  List<TeacherModelPublic> get trackTeachers => _trackTeachers;
+  final _TeachersTabBucket _trackTab = _TeachersTabBucket();
+  List<TeacherModelPublic> get trackTeachers => _trackTab.teachers;
+  bool get trackHasMore => _trackTab.hasMore;
+  bool get isLoadingMoreTrack => _trackTab.isLoadingMore;
+
+  int? _currentTrackId;
+  String? trackSearch;
+  String? trackNationality;
+  String? trackLanguage;
+  String? trackStatus;
+  String? trackRiwaya;
+  double? trackRating;
+
+  String? get _effectiveTrackStatus {
+    if (trackStatus == null || trackStatus == 'الكل') return null;
+    if (trackStatus == 'متصل الآن' || trackStatus == 'متصل') return 'online';
+    if (trackStatus == 'غير متصل') return 'offline';
+    return trackStatus;
+  }
 
   void _setTeacherFavoriteInCaches(int teacherId, bool isFav) {
     final allIdx = _allTab.teachers.indexWhere((t) => t.id == teacherId);
@@ -772,10 +795,10 @@ class TeacherCubit extends Cubit<TeacherState> {
       _onlineTab.teachers[onlineIdx] =
           _onlineTab.teachers[onlineIdx].copyWith(isFavorite: isFav);
     }
-    final trackIdx = _trackTeachers.indexWhere((t) => t.id == teacherId);
+    final trackIdx = _trackTab.teachers.indexWhere((t) => t.id == teacherId);
     if (trackIdx != -1) {
-      _trackTeachers[trackIdx] =
-          _trackTeachers[trackIdx].copyWith(isFavorite: isFav);
+      _trackTab.teachers[trackIdx] =
+          _trackTab.teachers[trackIdx].copyWith(isFavorite: isFav);
     }
     if (_currentTeacherProfile?.id == teacherId) {
       _currentTeacherProfile =
@@ -783,39 +806,159 @@ class TeacherCubit extends Cubit<TeacherState> {
     }
   }
 
-  Future<void> getTrackTeachers(int trackId, {String? trackName}) async {
-    emit(GetTrackTeachersLoading());
-    final result = await _teacherRepo.getTrackTeachers(trackId);
+  void _emitTrackSuccess() {
+    if (isClosed) return;
+    emit(GetTrackTeachersSuccess(
+      teachers: List<TeacherModelPublic>.unmodifiable(_trackTab.teachers),
+      hasMore: _trackTab.hasMore,
+      isLoadingMore: _trackTab.isLoadingMore,
+    ));
+  }
+
+  Future<void> getTrackTeachers(
+    int trackId, {
+    String? trackName,
+    bool isRefresh = true,
+    bool showLoading = true,
+  }) async {
+    if (_currentTrackId != trackId) {
+      _currentTrackId = trackId;
+      trackSearch = null;
+      trackNationality = null;
+      trackLanguage = null;
+      trackStatus = null;
+      trackRiwaya = null;
+      trackRating = null;
+      _trackTab.teachers.clear();
+      _trackTab.hasMore = false;
+      _trackTab.isLoaded = false;
+    }
+
+    if (!isRefresh && _trackTab.isLoaded && _trackTab.teachers.isNotEmpty) {
+      _emitTrackSuccess();
+      return;
+    }
+
+    final int requestId = ++_trackTab.requestId;
+    _trackTab.isLoadingMore = false;
+    if (showLoading || _trackTab.teachers.isEmpty) {
+      emit(GetTrackTeachersLoading());
+    }
+
+    final result = await _teacherRepo.getTrackTeachers(
+      trackId: trackId,
+      page: 1,
+      perPage: _teachersPerPage,
+      name: trackSearch,
+      nationality: trackNationality == 'الكل' ? null : trackNationality,
+      language: trackLanguage == 'الكل' ? null : trackLanguage,
+      status: _effectiveTrackStatus,
+      riwaya: trackRiwaya == 'الكل' ? null : trackRiwaya,
+      rating: (trackRating != null && trackRating! > 0) ? trackRating : null,
+    );
+
+    if (isClosed || requestId != _trackTab.requestId) return;
+
+    _favoriteIds = _teacherRepo.getLocalFavoriteIds();
 
     switch (result) {
       case Success(data: final response):
-        final rawTeachers = response.data?.teachers ?? [];
-        final filteredTeachers = rawTeachers.where((t) {
-          final teacherSpecialties = t.specialties ?? [];
-          if (teacherSpecialties.isEmpty) return false;
-          return teacherSpecialties.any((specialty) {
-            bool idMatch = specialty.id == trackId;
-            bool nameMatch = trackName != null &&
-                (specialty.name
-                            ?.toLowerCase()
-                            .contains(trackName.toLowerCase()) ==
-                        true ||
-                    trackName
-                        .toLowerCase()
-                        .contains(specialty.name?.toLowerCase() ?? ''));
-            return idMatch || nameMatch;
-          });
-        }).toList();
-
-        _trackTeachers
+        _trackTab.isLoaded = true;
+        final teachers = response.data?.teachers ?? [];
+        _trackTab.currentPage = 1;
+        _trackTab.updatePagination(response.data?.pagination, teachers.length);
+        _trackTab.teachers
           ..clear()
-          ..addAll(filteredTeachers);
-        await _syncFavoritesFromTeachers(filteredTeachers);
-        emit(GetTrackTeachersSuccess(
-          teachers: List<TeacherModelPublic>.unmodifiable(_trackTeachers),
-        ));
+          ..addAll(teachers);
+        await _syncFavoritesFromTeachers(teachers);
+        _emitTrackSuccess();
       case Failure(error: final error):
-        emit(GetTrackTeachersError(errorHandler: error));
+        if (_trackTab.teachers.isEmpty) {
+          emit(GetTrackTeachersError(errorHandler: error));
+        } else {
+          _emitTrackSuccess();
+        }
+    }
+  }
+
+  Future<void> loadMoreTrackTeachers() async {
+    final trackId = _currentTrackId;
+    if (trackId == null || _trackTab.isLoadingMore || !_trackTab.hasMore) {
+      return;
+    }
+
+    final int requestId = _trackTab.requestId;
+    final int nextPage = _trackTab.currentPage + 1;
+    _trackTab.isLoadingMore = true;
+    _emitTrackSuccess();
+
+    final result = await _teacherRepo.getTrackTeachers(
+      trackId: trackId,
+      page: nextPage,
+      perPage: _teachersPerPage,
+      name: trackSearch,
+      nationality: trackNationality == 'الكل' ? null : trackNationality,
+      language: trackLanguage == 'الكل' ? null : trackLanguage,
+      status: _effectiveTrackStatus,
+      riwaya: trackRiwaya == 'الكل' ? null : trackRiwaya,
+      rating: (trackRating != null && trackRating! > 0) ? trackRating : null,
+    );
+
+    if (isClosed || requestId != _trackTab.requestId) return;
+
+    _trackTab.isLoadingMore = false;
+    switch (result) {
+      case Success(data: final response):
+        final newTeachers = response.data?.teachers ?? [];
+        final existingIds = _trackTab.teachers.map((t) => t.id).toSet();
+        final uniqueNew =
+            newTeachers.where((t) => !existingIds.contains(t.id)).toList();
+        _trackTab.teachers.addAll(uniqueNew);
+        _trackTab.currentPage = nextPage;
+        _trackTab.updatePagination(
+          response.data?.pagination,
+          newTeachers.length,
+        );
+        await _syncFavoritesFromTeachers(uniqueNew);
+        _emitTrackSuccess();
+      case Failure():
+        _emitTrackSuccess();
+    }
+  }
+
+  void updateTrackFilters({
+    String? name,
+    String? nationality,
+    String? language,
+    String? status,
+    String? riwaya,
+    double? rating,
+  }) {
+    final trackId = _currentTrackId;
+    if (trackId == null) return;
+
+    if (name != null) trackSearch = name.trim().isEmpty ? null : name.trim();
+    if (nationality != null) trackNationality = nationality;
+    if (language != null) trackLanguage = language;
+    if (status != null) trackStatus = status;
+    if (riwaya != null) trackRiwaya = riwaya;
+    if (rating != null) {
+      trackRating = rating <= 0 ? null : rating;
+    }
+
+    getTrackTeachers(trackId, isRefresh: true, showLoading: true);
+  }
+
+  void clearTrackFilters() {
+    final trackId = _currentTrackId;
+    trackSearch = null;
+    trackNationality = null;
+    trackLanguage = null;
+    trackStatus = null;
+    trackRiwaya = null;
+    trackRating = null;
+    if (trackId != null) {
+      getTrackTeachers(trackId, isRefresh: true, showLoading: true);
     }
   }
 
@@ -981,10 +1124,10 @@ class TeacherCubit extends Cubit<TeacherState> {
           _favoriteTeachers[favIndex].copyWith(isOnline: isOnline);
     }
     final trackIndex =
-        _trackTeachers.indexWhere((t) => _matchesTeacherId(t, teacherId));
+        _trackTab.teachers.indexWhere((t) => _matchesTeacherId(t, teacherId));
     if (trackIndex != -1) {
-      _trackTeachers[trackIndex] =
-          _trackTeachers[trackIndex].copyWith(isOnline: isOnline);
+      _trackTab.teachers[trackIndex] =
+          _trackTab.teachers[trackIndex].copyWith(isOnline: isOnline);
     }
 
     // 2. Notify HomeCubit

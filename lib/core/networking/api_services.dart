@@ -127,10 +127,18 @@ abstract class ApiServices {
     @Query('rating') double? rating,
   );
   
-  /// Get teachers for a specific track
+  /// Get teachers for a specific track with pagination and filters
   @GET(ApiConstant.trackTeachers)
   Future<TeachersResponse> getTrackTeachers(
     @Path("id") int trackId,
+    @Query('page') int page,
+    @Query('per_page') int perPage,
+    @Query('search') String? name,
+    @Query('nationality') String? nationality,
+    @Query('language') String? language,
+    @Query('status') String? status,
+    @Query('riwaya') String? riwaya,
+    @Query('rating') double? rating,
   );
 
   /// Get teacher profile by ID
