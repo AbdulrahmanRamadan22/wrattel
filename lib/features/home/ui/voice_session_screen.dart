@@ -383,6 +383,10 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
               });
               if (isNewJoin) {
                 CallSoundHelper.playTeacherJoined(_engine);
+                try {
+                  _engine.setEnableSpeakerphone(_speakerOn);
+                  _engine.adjustPlaybackSignalVolume(200);
+                } catch (_) {}
               }
             }
           },
@@ -485,6 +489,14 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
             },
           );
       _addLog('enableAudio() done, setting speaker=$_speakerOn');
+      try {
+        await _engine
+            .adjustPlaybackSignalVolume(200)
+            .timeout(const Duration(seconds: 3));
+        _addLog('adjustPlaybackSignalVolume(200) done');
+      } catch (e) {
+        _addLog('adjustPlaybackSignalVolume() err/timeout: $e');
+      }
       try {
         await _engine
             .setDefaultAudioRouteToSpeakerphone(_speakerOn)
@@ -795,6 +807,7 @@ class _VoiceSessionScreenState extends State<VoiceSessionScreen>
     if (_engineInitialized) {
       try {
         await _engine.setEnableSpeakerphone(_speakerOn);
+        await _engine.adjustPlaybackSignalVolume(200);
       } catch (e) {
         debugPrint('⚠️ VoiceSessionScreen: setEnableSpeakerphone error: $e');
       }
