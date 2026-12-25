@@ -51,6 +51,9 @@ class _SearchFieldState extends State<SearchField> {
   }
 
   void _onTextChanged(String value) {
+    if (value.isEmpty) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
     if (widget.onChanged == null) return;
     _debounceTimer?.cancel();
     _debounceTimer = Timer(widget.debounceDuration, () {

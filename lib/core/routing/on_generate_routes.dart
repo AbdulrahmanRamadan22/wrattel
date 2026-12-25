@@ -268,7 +268,7 @@ Route<dynamic>? onGenerateRoutes(RouteSettings settings) {
       return MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: getIt<TeacherCubit>()..getTrackTeachers(trackId, trackName: trackName),
-          child: TrackTeachersScreen(trackName: trackName),
+          child: TrackTeachersScreen(trackId: trackId, trackName: trackName),
         ),
       );
     case RoutesName.paymentWebViewScreen:

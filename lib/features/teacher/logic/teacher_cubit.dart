@@ -74,6 +74,18 @@ class GetTeacherProfileFailure extends TeacherState {
   const GetTeacherProfileFailure({required this.errorHandler});
 }
 
+class GetTrackTeachersLoading extends TeacherState {}
+
+class GetTrackTeachersSuccess extends TeacherState {
+  final List<TeacherModelPublic> teachers;
+  const GetTrackTeachersSuccess({required this.teachers});
+}
+
+class GetTrackTeachersError extends TeacherState {
+  final ApiErrorModel errorHandler;
+  const GetTrackTeachersError({required this.errorHandler});
+}
+
 class _TeachersTabBucket {
   final List<TeacherModelPublic> teachers = [];
   int currentPage = 1;
@@ -113,15 +125,33 @@ class TeacherCubit extends Cubit<TeacherState> {
   bool isLoaded = false;
   bool _isPusherInitialized = false;
   int? _currentSubscribedUserId;
+  bool _isTeachersStatusSubscribed = false;
+
+  void enterTeachersScreen() {
+    if (_isTeachersStatusSubscribed) return;
+    _isTeachersStatusSubscribed = true;
+    _pusherService.subscribeToChannel(EnvConfig.pusherTeacherStatusChannel);
+  }
+
+  void leaveTeachersScreen() {
+    if (!_isTeachersStatusSubscribed) return;
+    _isTeachersStatusSubscribed = false;
+    _pusherService.unsubscribeFromChannel(EnvConfig.pusherTeacherStatusChannel);
+  }
 
   void initPusher(int userId) {
     if (_isPusherInitialized) {
       if (userId != 0 && _currentSubscribedUserId != userId) {
+        final previousId = _currentSubscribedUserId;
+        if (previousId != null && previousId != 0) {
+          _pusherService.unsubscribeFromChannel(
+            'private-App.Models.User.$previousId',
+          );
+          _pusherService.unsubscribeFromChannel('private-student.$previousId');
+        }
         _currentSubscribedUserId = userId;
         _pusherService.subscribeToChannel('private-App.Models.User.$userId');
         _pusherService.subscribeToChannel('private-student.$userId');
-        _pusherService.subscribeToChannel('user.$userId');
-        _pusherService.subscribeToChannel('student.$userId');
       }
       return;
     }
@@ -344,15 +374,12 @@ class TeacherCubit extends Cubit<TeacherState> {
         }
       },
     );
-    _pusherService.subscribeToChannel(EnvConfig.pusherTeacherStatusChannel);
-    // Group channels from backend spec
+    // Group channels from backend spec (teachers-status is subscribed only while on TeachersScreen)
     _pusherService.subscribeToChannel('private-group.students');
-    
+
     if (userId != 0) {
       _pusherService.subscribeToChannel('private-App.Models.User.$userId');
       _pusherService.subscribeToChannel('private-student.$userId');
-      _pusherService.subscribeToChannel('user.$userId');
-      _pusherService.subscribeToChannel('student.$userId');
     }
   }
 
@@ -731,6 +758,9 @@ class TeacherCubit extends Cubit<TeacherState> {
     }
   }
 
+  final List<TeacherModelPublic> _trackTeachers = [];
+  List<TeacherModelPublic> get trackTeachers => _trackTeachers;
+
   void _setTeacherFavoriteInCaches(int teacherId, bool isFav) {
     final allIdx = _allTab.teachers.indexWhere((t) => t.id == teacherId);
     if (allIdx != -1) {
@@ -742,6 +772,11 @@ class TeacherCubit extends Cubit<TeacherState> {
       _onlineTab.teachers[onlineIdx] =
           _onlineTab.teachers[onlineIdx].copyWith(isFavorite: isFav);
     }
+    final trackIdx = _trackTeachers.indexWhere((t) => t.id == teacherId);
+    if (trackIdx != -1) {
+      _trackTeachers[trackIdx] =
+          _trackTeachers[trackIdx].copyWith(isFavorite: isFav);
+    }
     if (_currentTeacherProfile?.id == teacherId) {
       _currentTeacherProfile =
           _currentTeacherProfile!.copyWith(isFavorite: isFav);
@@ -749,14 +784,11 @@ class TeacherCubit extends Cubit<TeacherState> {
   }
 
   Future<void> getTrackTeachers(int trackId, {String? trackName}) async {
-    emit(TeacherLoading());
+    emit(GetTrackTeachersLoading());
     final result = await _teacherRepo.getTrackTeachers(trackId);
 
     switch (result) {
       case Success(data: final response):
-        isLoaded = true;
-        _allTab.teachers.clear();
-
         final rawTeachers = response.data?.teachers ?? [];
         final filteredTeachers = rawTeachers.where((t) {
           final teacherSpecialties = t.specialties ?? [];
@@ -775,14 +807,15 @@ class TeacherCubit extends Cubit<TeacherState> {
           });
         }).toList();
 
-        _allTab.teachers.addAll(filteredTeachers);
-        _allTab.isLoaded = true;
-        emit(TeacherSuccess(
-          teachers: _allTab.teachers,
-          pagination: response.data?.pagination,
+        _trackTeachers
+          ..clear()
+          ..addAll(filteredTeachers);
+        await _syncFavoritesFromTeachers(filteredTeachers);
+        emit(GetTrackTeachersSuccess(
+          teachers: List<TeacherModelPublic>.unmodifiable(_trackTeachers),
         ));
       case Failure(error: final error):
-        emit(TeacherError(errorHandler: error));
+        emit(GetTrackTeachersError(errorHandler: error));
     }
   }
 
@@ -946,6 +979,12 @@ class TeacherCubit extends Cubit<TeacherState> {
     if (favIndex != -1) {
       _favoriteTeachers[favIndex] =
           _favoriteTeachers[favIndex].copyWith(isOnline: isOnline);
+    }
+    final trackIndex =
+        _trackTeachers.indexWhere((t) => _matchesTeacherId(t, teacherId));
+    if (trackIndex != -1) {
+      _trackTeachers[trackIndex] =
+          _trackTeachers[trackIndex].copyWith(isOnline: isOnline);
     }
 
     // 2. Notify HomeCubit

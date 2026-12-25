@@ -21,6 +21,7 @@ import 'package:wrattel/features/notifications/logic/notifications_state.dart';
 import 'package:wrattel/features/auth/logic/user_global_cubit.dart';
 import 'package:wrattel/features/profile/logic/profile_cubit.dart';
 import 'package:wrattel/features/profile/logic/profile_state.dart' hide NotificationsState;
+import '../../../core/networking/pusher_service.dart';
 import '../../../core/routing/routes_name.dart';
 import '../../../core/services/fcm_service.dart';
 import '../../../core/services/notification_navigation_service.dart';
@@ -88,6 +89,7 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
     if (LayoutScreen._tabSwitcher == _onItemTapped) {
       LayoutScreen._tabSwitcher = null;
     }
+    getIt<TeacherCubit>().leaveTeachersScreen();
     NotificationNavigationService.resetLayoutReady();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -96,9 +98,14 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      // Whenever the app is resumed or brought back to foreground, check for any new notifications
+      // Reconnect Pusher and refresh notifications when returning to foreground
+      PusherService().reconnect();
       getIt<NotificationsCubit>().getNotifications(isRefresh: true);
       FcmService.instance.registerDeviceToken();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      // Disconnect Pusher in background; background delivery uses FCM
+      PusherService().disconnectForBackground();
     }
   }
 
@@ -142,10 +149,17 @@ class _LayoutScreenState extends State<LayoutScreen> with WidgetsBindingObserver
   ];
 
   void _onItemTapped(int index) {
+    final previousIndex = _selectedIndex;
     setState(() {
       _selectedIndex = index;
       _visitedTabs.add(index);
     });
+
+    if (previousIndex == 1 && index != 1) {
+      getIt<TeacherCubit>().leaveTeachersScreen();
+    } else if (index == 1 && previousIndex != 1) {
+      getIt<TeacherCubit>().enterTeachersScreen();
+    }
 
     _loadDataForTab(index);
   }

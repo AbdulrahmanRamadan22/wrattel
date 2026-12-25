@@ -256,6 +256,7 @@ class _TeachersScreenState extends State<TeachersScreen>
   @override
   void initState() {
     super.initState();
+    context.read<TeacherCubit>().enterTeachersScreen();
     _tabController = TabController(length: 3, vsync: this)
       ..addListener(_onTabChanged);
     _searchController = TextEditingController(
@@ -271,6 +272,7 @@ class _TeachersScreenState extends State<TeachersScreen>
 
   @override
   void dispose() {
+    context.read<TeacherCubit>().leaveTeachersScreen();
     _tabController
       ..removeListener(_onTabChanged)
       ..dispose();
@@ -431,10 +433,35 @@ class _TeachersScreenState extends State<TeachersScreen>
 
 // ─── Filter Bottom Sheet ──────────────────────────────────────────────────────
 
+typedef TeacherFilterApplyCallback = void Function({
+  String? nationality,
+  String? language,
+  String? status,
+  String? riwaya,
+  double? rating,
+});
+
 class FilterBottomSheet extends StatefulWidget {
   final VoidCallback? onResetSearch;
+  final String? initialNationality;
+  final String? initialLanguage;
+  final String? initialStatus;
+  final String? initialRiwaya;
+  final double? initialRating;
+  final TeacherFilterApplyCallback? onApplyFilters;
+  final VoidCallback? onResetFilters;
 
-  const FilterBottomSheet({super.key, this.onResetSearch});
+  const FilterBottomSheet({
+    super.key,
+    this.onResetSearch,
+    this.initialNationality,
+    this.initialLanguage,
+    this.initialStatus,
+    this.initialRiwaya,
+    this.initialRating,
+    this.onApplyFilters,
+    this.onResetFilters,
+  });
 
   @override
   State<FilterBottomSheet> createState() => _FilterBottomSheetState();
@@ -469,13 +496,21 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
   @override
   void initState() {
     super.initState();
-    final cubit = context.read<TeacherCubit>();
-    selectedNationality = cubit.currentNationality;
-    selectedLanguage = cubit.currentLanguage;
-    selectedStatus = cubit.currentStatus;
-    selectedRiwaya = cubit.currentRiwaya;
-    selectedSpecialtyId = cubit.currentSpecialtyId;
-    selectedRating = cubit.currentRating;
+    if (widget.onApplyFilters != null) {
+      selectedNationality = widget.initialNationality;
+      selectedLanguage = widget.initialLanguage;
+      selectedStatus = widget.initialStatus;
+      selectedRiwaya = widget.initialRiwaya;
+      selectedRating = widget.initialRating;
+    } else {
+      final cubit = context.read<TeacherCubit>();
+      selectedNationality = cubit.currentNationality;
+      selectedLanguage = cubit.currentLanguage;
+      selectedStatus = cubit.currentStatus;
+      selectedRiwaya = cubit.currentRiwaya;
+      selectedSpecialtyId = cubit.currentSpecialtyId;
+      selectedRating = cubit.currentRating;
+    }
   }
 
   @override
@@ -530,17 +565,31 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
           FilterSheetActions(
             onReset: () {
               widget.onResetSearch?.call();
-              context.read<TeacherCubit>().clearFilters();
+              if (widget.onResetFilters != null) {
+                widget.onResetFilters!();
+              } else {
+                context.read<TeacherCubit>().clearFilters();
+              }
               Navigator.pop(context);
             },
             onApply: () {
-              context.read<TeacherCubit>().updateFilters(
-                nationality: selectedNationality ?? 'الكل',
-                language: selectedLanguage ?? 'الكل',
-                status: selectedStatus ?? 'الكل',
-                riwaya: selectedRiwaya ?? 'الكل',
-                rating: selectedRating ?? 0,
-              );
+              if (widget.onApplyFilters != null) {
+                widget.onApplyFilters!(
+                  nationality: selectedNationality ?? 'الكل',
+                  language: selectedLanguage ?? 'الكل',
+                  status: selectedStatus ?? 'الكل',
+                  riwaya: selectedRiwaya ?? 'الكل',
+                  rating: selectedRating ?? 0,
+                );
+              } else {
+                context.read<TeacherCubit>().updateFilters(
+                      nationality: selectedNationality ?? 'الكل',
+                      language: selectedLanguage ?? 'الكل',
+                      status: selectedStatus ?? 'الكل',
+                      riwaya: selectedRiwaya ?? 'الكل',
+                      rating: selectedRating ?? 0,
+                    );
+              }
               Navigator.pop(context);
             },
           ),
